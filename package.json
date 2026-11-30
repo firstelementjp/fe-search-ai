@@ -29,7 +29,7 @@
 		"@wordpress/scripts": "^37.2.0",
 		"esbuild": "^0.28.2",
 		"eslint": "^9.0.0",
-		"eslint-config-prettier": "^10.1.8",
+		"eslint-config-prettier": "^10.1.9",
 		"eslint-plugin-prettier": "^5.5.7",
 		"globals": "^17.14.0",
 		"prettier": "^3.10.1"
