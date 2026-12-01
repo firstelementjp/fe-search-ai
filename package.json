@@ -36,5 +36,8 @@
 	},
 	"dependencies": {
 		"dompurify": "3.4.16"
+	},
+	"overrides": {
+		"serialize-javascript": "^7.1.4"
 	}
 }
