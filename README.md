@@ -2,7 +2,7 @@
 
 ![FE Search AI Banner](docs/assets/images/img-sns-banner-100.jpg)
 
-[![Version](https://img.shields.io/badge/version-1.4.1-green.svg)](https://github.com/firstelementjp/fe-search-ai/releases)
+[![Version](https://img.shields.io/badge/version-1.5.0-green.svg)](https://github.com/firstelementjp/fe-search-ai/releases)
 [![License](https://img.shields.io/badge/License-GPLv2%2B-blue.svg)](https://www.gnu.org/licenses/gpl-2.0.html)
 [![WordPress](https://img.shields.io/badge/WordPress-6.6%2B-blue.svg)](https://wordpress.org/)
 [![PHP](https://img.shields.io/badge/PHP-7.4%2B-blue.svg)](https://www.php.net/)
@@ -12,15 +12,15 @@ AI-powered, conversational search for WordPress. This repository contains the pl
 
 ## ✨ Recent Highlights
 
+- Context-aware retrieval: a decision gate routes each question to index search, a direct answer, or a clarifying prompt, and vague follow-ups are expanded with entities from the conversation history
+- Configurable automatic indexing: real-time indexing on post save can be toggled, and an opt-in hook indexes bulk imports from FE CSV Import & Export in the background
+- Custom rerank endpoints (Pro): rerank through any Cohere-compatible API such as Jina AI, with a built-in connection test
+- End-to-end observability: sequence IDs correlate conversation logs, system logs, and retrieval traces, and token usage is logged per provider
 - Security hardening: bounded chat input sizes that cap paid AI API usage, admin XSS fix in the API key connection test, split admin/public AJAX nonces, and password-protected posts excluded from indexing
 - Stop button for streaming chat responses: aborting also cancels the upstream AI provider request, and partial text is kept with a "Response stopped." note
-- Reliable answer-language detection on multilingual sites: chat requests carry the page language via a `lang` parameter, and the `{answer_language}` prompt placeholder can be customized or removed
+- Reliable answer-language detection on multilingual sites: chat requests carry the page language via a `lang` parameter, and explicit language requests are detected across turns
 - Zero Data Retention posture: no server-side storage of conversation content by default, configurable retention for every record class, verified uninstall cleanup — see docs/privacy.md
-- Hardened frontend chat rendering with DOMPurify sanitization and safer link handling
-- Strengthened chat session IDs with cryptographic random generation
-- Sanitized chat history and reduced sensitive data in logs for stronger privacy
 - Retrieval trace scores for BM25, Qdrant, RRF, and Cohere ranking diagnostics
-- Sync index health metrics to identify stale or incomplete keyword indexes
 
 ## 📖 Overview
 

@@ -3,7 +3,7 @@ Contributors: firstelementjp
 Tags: ai, search, chat, semantic, vector
 Requires at least: 6.6
 Tested up to: 7.1
-Stable tag: 1.4.1
+Stable tag: 1.5.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -148,6 +148,15 @@ Yes, the plugin includes numerous customization options and filter hooks for dev
 
 == Changelog ==
 
+= 1.5.0 =
+* Added context-aware retrieval: a decision gate routes each question to index search, a direct answer, or a clarifying prompt, and vague follow-up questions are expanded with entities from the conversation history
+* Added Automatic Indexing settings: real-time indexing on post save can be disabled (on by default), and bulk imports from FE CSV Import & Export can be queued for background indexing (opt-in)
+* Pro now supports custom Cohere-compatible rerank endpoints such as Jina AI, with a connection test and configurable model name
+* Updated the default chat model to gpt-6-luna and refreshed Gemini and Claude model lineups; added a reasoning effort control and token usage logging for OpenAI-compatible providers
+* Keyword search initial candidates are now configurable, upstream HTTP errors surface in Claude/Gemini streams, and unreachable AI endpoints fail fast
+* Conversation logs now carry sequence IDs and the rewritten retrieval query for end-to-end observability; the sync screen gained a cancel button and unsaved-changes guard
+* Security: removed the unused @wordpress/scripts dev dependency, bumped dompurify to 3.5.0, and pinned serialize-javascript
+
 = 1.4.1 =
 * Fixed a cost-amplification (denial of wallet) issue where anonymous visitors could send unbounded questions and conversation history to paid AI providers; questions and history are now capped, with limits adjustable via the fe_search_ai_chat_input_limits filter
 * Fixed an admin-side XSS vector in the API key connection test by returning structured status data rendered via textContent instead of inserting remote endpoint output as HTML
@@ -242,6 +251,9 @@ Yes, the plugin includes numerous customization options and filter hooks for dev
 * Developer hooks and filters
 
 == Upgrade Notice ==
+
+= 1.5.0 =
+Feature release. Adds context-aware retrieval (questions are routed to search, direct answers, or clarifying prompts, and vague follow-ups are expanded from conversation context), configurable automatic indexing including an opt-in bulk-import hook, and Pro support for custom Cohere-compatible rerank endpoints. Review the new settings after updating.
 
 = 1.4.1 =
 Security release. Bounds chat input sizes to prevent AI API cost amplification, fixes an admin XSS vector in the API key connection test, splits admin/public AJAX nonces, and excludes password-protected posts from indexing. Updating is recommended.

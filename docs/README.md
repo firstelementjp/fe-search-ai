@@ -23,7 +23,7 @@ FE Search AI is designed for WordPress sites where visitors need quick, accurate
 
 ## Current release
 
-Version 1.4.1 is a security release: it bounds chat input sizes to prevent AI API cost amplification, fixes an admin XSS vector in the API key connection test, splits admin and public AJAX nonces, and excludes password-protected posts from indexing and chat context.
+Version 1.5.0 adds context-aware retrieval: a decision gate routes each question to index search, a direct answer, or a clarifying prompt, and vague follow-up questions are expanded with entities from the conversation history. Automatic indexing is now configurable (real-time on save plus an opt-in bulk-import hook for FE CSV Import & Export), and Pro can rerank through custom Cohere-compatible endpoints such as Jina AI.
 
 ## Recommended reading
 
