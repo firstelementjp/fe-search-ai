@@ -506,6 +506,15 @@ document.addEventListener('DOMContentLoaded', () => {
 				}
 			}
 
+			// If a model ID is provided, also include its value in the data
+			const modelId = button.dataset.modelId;
+			if (modelId) {
+				const modelInput = document.getElementById(modelId);
+				if (modelInput) {
+					postData.model = modelInput.value;
+				}
+			}
+
 			try {
 				const response = await wpPost('fe_search_ai_test_api_key', postData);
 				const data = response.data;
