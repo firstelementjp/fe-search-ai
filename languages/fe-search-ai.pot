@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: FE Search AI 1.3.0\n"
+"Project-Id-Version: FE Search AI 1.4.1\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/fe-search-ai\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-10-24T03:49:00+00:00\n"
+"POT-Creation-Date: 2026-12-02T13:46:57+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: fe-search-ai\n"
@@ -110,19 +110,23 @@ msgid "This will rebuild the index from scratch and may take some time. Do you w
 msgstr ""
 
 #: includes/admin/class-fe-search-ai-admin.php:244
-msgid "This will sync only new/updated/deleted content. Do you want to continue?"
+msgid "Synchronization cancelled."
 msgstr ""
 
 #: includes/admin/class-fe-search-ai-admin.php:245
-msgid "Are you sure you want to delete all synced data? This action cannot be undone."
+msgid "This will sync only new/updated/deleted content. Do you want to continue?"
 msgstr ""
 
 #: includes/admin/class-fe-search-ai-admin.php:246
+msgid "Are you sure you want to delete all synced data? This action cannot be undone."
+msgstr ""
+
+#: includes/admin/class-fe-search-ai-admin.php:247
 msgid "To enable user consent (opt-in), please select both the Terms of Service Page and Privacy Policy Page under Privacy > Legal Documents."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-admin.php:268
 #: includes/admin/class-fe-search-ai-admin.php:269
+#: includes/admin/class-fe-search-ai-admin.php:270
 #: includes/frontend/class-fe-search-ai-chat-ui.php:453
 #: includes/frontend/class-fe-search-ai-chat-ui.php:460
 msgid "Settings"
@@ -304,7 +308,7 @@ msgid "Pro License Key"
 msgstr ""
 
 #: includes/admin/class-fe-search-ai-license-settings.php:298
-#: assets/js/admin-scripts.js:804
+#: assets/js/admin-scripts.js:904
 msgid "Show"
 msgstr ""
 
@@ -544,1126 +548,1154 @@ msgstr ""
 msgid "Structured Output"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:454
+#: includes/admin/class-fe-search-ai-settings.php:450
+msgid "Contextual Query Expansion"
+msgstr ""
+
+#: includes/admin/class-fe-search-ai-settings.php:455
 #: includes/frontend/class-fe-search-ai-chat-ui.php:496
 msgid "Privacy and Data Handling"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:455
+#: includes/admin/class-fe-search-ai-settings.php:456
 msgid "Current Data Handling"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:456
+#: includes/admin/class-fe-search-ai-settings.php:457
 msgid "Legal Documents"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:462
+#: includes/admin/class-fe-search-ai-settings.php:463
 msgid "Qdrant Settings"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:465
 #: includes/admin/class-fe-search-ai-settings.php:466
+#: includes/admin/class-fe-search-ai-settings.php:467
 msgid "Reranker Settings"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:471
 #: includes/admin/class-fe-search-ai-settings.php:472
+#: includes/admin/class-fe-search-ai-settings.php:473
 msgid "Japanese Tokenizer"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:476
+#: includes/admin/class-fe-search-ai-settings.php:477
 msgid "Advanced Settings"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:477
+#: includes/admin/class-fe-search-ai-settings.php:478
 msgid "Assets Loading"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:478
+#: includes/admin/class-fe-search-ai-settings.php:479
 msgid "Debug Mode"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:479
+#: includes/admin/class-fe-search-ai-settings.php:480
 msgid "Log Retention (days)"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:480
+#: includes/admin/class-fe-search-ai-settings.php:481
 msgid "Retrieval Trace Persistence"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:483
+#: includes/admin/class-fe-search-ai-settings.php:484
 msgid "Data Management"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:484
+#: includes/admin/class-fe-search-ai-settings.php:485
 msgid "Delete Synced Data"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:485
+#: includes/admin/class-fe-search-ai-settings.php:486
 msgid "Delete System Logs"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:486
+#: includes/admin/class-fe-search-ai-settings.php:487
 msgid "Delete Retrieval Traces"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:490
+#: includes/admin/class-fe-search-ai-settings.php:491
 msgid "Delete Data on Uninstall"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:517
+#: includes/admin/class-fe-search-ai-settings.php:519
 msgid "Reranking improves answer quality and reduces the amount of context sent to the LLM by selecting the most relevant chunks."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:520
-#: includes/admin/class-fe-search-ai-settings.php:745
+#: includes/admin/class-fe-search-ai-settings.php:522
+#: includes/admin/class-fe-search-ai-settings.php:754
 msgid "Note:"
 msgstr ""
 
 #. translators: %s: Cohere Rerank API keys URL
-#: includes/admin/class-fe-search-ai-settings.php:525
+#: includes/admin/class-fe-search-ai-settings.php:527
 #, php-format
 msgid "<a href=\"%s\" target=\"_blank\" rel=\"noopener\">Cohere Rerank</a> free account Trial keys can be used for free but have rate limits and are not licensed for commercial use. Please obtain a Production key for commercial purposes."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:542
+#: includes/admin/class-fe-search-ai-settings.php:544
 msgid "Enable reranker (recommended)"
 msgstr ""
 
 #. translators: 1: opening link tag, 2: closing link tag
-#: includes/admin/class-fe-search-ai-settings.php:550
+#: includes/admin/class-fe-search-ai-settings.php:552
 #, php-format
 msgid "Please configure the Cohere API key in the %1$sAPI Keys section%2$s."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:559
+#: includes/admin/class-fe-search-ai-settings.php:561
 msgid "Top N chunks for LLM"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:562
+#: includes/admin/class-fe-search-ai-settings.php:564
 msgid "Only the top N reranked chunks will be sent to the LLM."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:566
+#: includes/admin/class-fe-search-ai-settings.php:568
 msgid "Initial candidates (vector search)"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:569
+#: includes/admin/class-fe-search-ai-settings.php:571
 msgid "How many candidates to retrieve from the vector search before reranking."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:573
+#: includes/admin/class-fe-search-ai-settings.php:575
+msgid "Initial candidates (keyword search)"
+msgstr ""
+
+#: includes/admin/class-fe-search-ai-settings.php:578
+msgid "How many candidates to retrieve from the keyword index before reranking. Applies when vector search via Qdrant is not in use."
+msgstr ""
+
+#: includes/admin/class-fe-search-ai-settings.php:582
 msgid "Hybrid candidate limit"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:576
+#: includes/admin/class-fe-search-ai-settings.php:585
 msgid "When hybrid search is enabled, retrieve this many candidates from both vector and keyword search before RRF and reranking."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:580
+#: includes/admin/class-fe-search-ai-settings.php:589
 msgid "Rerank timeout (sec)"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:624
+#: includes/admin/class-fe-search-ai-settings.php:633
 msgid "WordPress database"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:629
+#: includes/admin/class-fe-search-ai-settings.php:638
 msgid "Choose where chunk data (and, when applicable, vector data) are stored."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:645
+#: includes/admin/class-fe-search-ai-settings.php:654
 msgid "Performs simple and fast keyword search. No vector database required, easy to deploy and operate."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:658
+#: includes/admin/class-fe-search-ai-settings.php:667
 msgid "Qdrant (external vector database)"
 msgstr ""
 
 #. translators: 1: opening link tag, 2: closing link tag
-#: includes/admin/class-fe-search-ai-settings.php:666
+#: includes/admin/class-fe-search-ai-settings.php:675
 #, php-format
 msgid "Please configure the Qdrant endpoint, API key, and collection in the %1$sAdvanced settings tab%2$s."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:676
+#: includes/admin/class-fe-search-ai-settings.php:685
 msgid "Qdrant connection settings are configured in the Advanced settings tab."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:678
+#: includes/admin/class-fe-search-ai-settings.php:687
 msgid "To use Qdrant, configure the endpoint, API key, and collection in the Advanced settings tab."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:707
+#: includes/admin/class-fe-search-ai-settings.php:716
 msgid "Enable hybrid search"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:711
+#: includes/admin/class-fe-search-ai-settings.php:720
 msgid "Hybrid search uses both the WordPress keyword index and Qdrant vector search. When enabled, both data storage options are required."
 msgstr ""
 
 #. translators: %s: Link to Qdrant Cloud
-#: includes/admin/class-fe-search-ai-settings.php:739
+#: includes/admin/class-fe-search-ai-settings.php:748
 #, php-format
 msgid "Configure the connection to your %1$s or self-hosted Qdrant instance."
 msgstr ""
 
 #. translators: %s: 'free' in bold
-#: includes/admin/class-fe-search-ai-settings.php:749
+#: includes/admin/class-fe-search-ai-settings.php:758
 #, php-format
 msgid "With Qdrant Cloud %s accounts, collections may be deleted after a period of inactivity."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:750
+#: includes/admin/class-fe-search-ai-settings.php:759
 msgid "free"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:757
+#: includes/admin/class-fe-search-ai-settings.php:766
 msgid "Qdrant Endpoint"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:769
+#: includes/admin/class-fe-search-ai-settings.php:778
 msgid "Enter the base URL of your Qdrant HTTP API (including port)."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:775
+#: includes/admin/class-fe-search-ai-settings.php:784
 msgid "Qdrant API Key"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:786
+#: includes/admin/class-fe-search-ai-settings.php:795
 msgid "If you leave this field empty, the previously saved API key will be kept."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:792
+#: includes/admin/class-fe-search-ai-settings.php:801
 msgid "Collection Name"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:804
+#: includes/admin/class-fe-search-ai-settings.php:813
 msgid "The Qdrant collection name used for this site. It should match the collection used during synchronization."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:827
+#: includes/admin/class-fe-search-ai-settings.php:836
 msgid "OpenAI（GPT）"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:828
+#: includes/admin/class-fe-search-ai-settings.php:837
 msgid "Anthropic (Claude)"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:829
+#: includes/admin/class-fe-search-ai-settings.php:838
 msgid "Google (Gemini)"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:856
+#: includes/admin/class-fe-search-ai-settings.php:865
 msgid "Select the AI that generates answers for the user."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:901
+#: includes/admin/class-fe-search-ai-settings.php:910
 msgid "Select the AI that reranks search results for improved relevance."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:955
+#: includes/admin/class-fe-search-ai-settings.php:964
 msgid "Select the embedding AI model used for content search. This model generates vector data from content and user questions, which is used to determine the relevance between user questions and content."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:975
+#: includes/admin/class-fe-search-ai-settings.php:984
 msgid "Enter your OpenAI API key."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:981
+#: includes/admin/class-fe-search-ai-settings.php:990
 msgid "Enter your Anthropic API key."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:987
+#: includes/admin/class-fe-search-ai-settings.php:996
 msgid "Enter your Google Cloud API key."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:993
+#: includes/admin/class-fe-search-ai-settings.php:1002
 msgid "Enter your Cohere API key."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:999
+#: includes/admin/class-fe-search-ai-settings.php:1008
 msgid "Enter your API keys for the AI providers you want to use."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1004
+#: includes/admin/class-fe-search-ai-settings.php:1013
 msgid "API usage limits and costs"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1008
+#: includes/admin/class-fe-search-ai-settings.php:1017
 msgid "Generate an API key in the dashboard of each AI provider you plan to use and enter it in the fields below. These APIs are billed based on usage. Before enabling the chat, please review each provider's pricing. To help prevent unexpected token usage due to misconfiguration or abuse, this plugin applies built-in rate limits."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1010
+#: includes/admin/class-fe-search-ai-settings.php:1019
 msgid "Default API usage limits"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1012
+#: includes/admin/class-fe-search-ai-settings.php:1021
 msgid "Per IP address: 50 requests per hour"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1013
+#: includes/admin/class-fe-search-ai-settings.php:1022
 msgid "Per site (total): 1,000 requests per day"
 msgstr ""
 
 #. translators: 1: opening code tag, 2: closing code tag, 3: opening link tag, 4: closing link tag.
-#: includes/admin/class-fe-search-ai-settings.php:1019
+#: includes/admin/class-fe-search-ai-settings.php:1028
 #, php-format
 msgid "You can change these limits from your theme or another plugin using the %1$sfe_search_ai_rate_limit_settings%2$s filter hook. For full sample code, please refer to the %3$sdocumentation%4$s."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1033
+#: includes/admin/class-fe-search-ai-settings.php:1042
 msgid "Provider"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1034
+#: includes/admin/class-fe-search-ai-settings.php:1043
 msgid "API Key"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1035
+#: includes/admin/class-fe-search-ai-settings.php:1044
 msgid "Connection Test"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1036
+#: includes/admin/class-fe-search-ai-settings.php:1045
 msgid "Model"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1066
+#: includes/admin/class-fe-search-ai-settings.php:1075
 msgid "Create API Key"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1082
+#: includes/admin/class-fe-search-ai-settings.php:1091
 msgid "Test"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1097
+#: includes/admin/class-fe-search-ai-settings.php:1106
 msgid "Change Model"
 msgstr ""
 
 #. translators: %s: Link to the Pro version.
-#: includes/admin/class-fe-search-ai-settings.php:1117
+#: includes/admin/class-fe-search-ai-settings.php:1126
 #, php-format
 msgid "Model selection available in %s version."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1122
+#: includes/admin/class-fe-search-ai-settings.php:1131
 msgid "Pro"
 msgstr ""
 
 #. translators: %s: The wp-config.php constant name wrapped in code tags.
-#: includes/admin/class-fe-search-ai-settings.php:1148
+#: includes/admin/class-fe-search-ai-settings.php:1157
 #, php-format
 msgid "API keys are encrypted using the %s constant and stored in the database."
 msgstr ""
 
 #. translators: %s: The wp-config.php constant name wrapped in code tags.
-#: includes/admin/class-fe-search-ai-settings.php:1156
+#: includes/admin/class-fe-search-ai-settings.php:1165
 #, php-format
 msgid "API keys are encrypted using WordPress's AUTH_KEY and stored in the database. Please re-save your API keys if WordPress salts are rotated. Define the %s constant in wp-config.php to take priority and stay unaffected by salt rotation."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1184
+#: includes/admin/class-fe-search-ai-settings.php:1193
 msgid "Select the post types to target for AI search and the related data to include in chunk data passed to AI. If no items are checked under \"include in Chunk Data\" for a post type, that post type will be skipped during synchronization."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1220
+#: includes/admin/class-fe-search-ai-settings.php:1229
 msgid "Post Data"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1221
+#: includes/admin/class-fe-search-ai-settings.php:1230
 msgid "Include in Chunk Data"
 msgstr ""
 
 #. translators: 1: field label, 2: field name
 #. translators: 1: taxonomy label, 2: taxonomy name
-#: includes/admin/class-fe-search-ai-settings.php:1229
-#: includes/admin/class-fe-search-ai-settings.php:1242
-#: includes/admin/class-fe-search-ai-settings.php:1255
-#: includes/admin/class-fe-search-ai-settings.php:1268
-#: includes/admin/class-fe-search-ai-settings.php:1296
+#: includes/admin/class-fe-search-ai-settings.php:1238
+#: includes/admin/class-fe-search-ai-settings.php:1251
+#: includes/admin/class-fe-search-ai-settings.php:1264
+#: includes/admin/class-fe-search-ai-settings.php:1277
+#: includes/admin/class-fe-search-ai-settings.php:1305
 #, php-format
 msgid "%1$s (%2$s)"
 msgstr ""
 
 #. translators: 1: field label, 2: field name
-#: includes/admin/class-fe-search-ai-settings.php:1229
+#: includes/admin/class-fe-search-ai-settings.php:1238
 msgid "Post Title"
 msgstr ""
 
 #. translators: 1: field label, 2: field name
-#: includes/admin/class-fe-search-ai-settings.php:1242
+#: includes/admin/class-fe-search-ai-settings.php:1251
 msgid "Post Content"
 msgstr ""
 
 #. translators: 1: field label, 2: field name
-#: includes/admin/class-fe-search-ai-settings.php:1255
+#: includes/admin/class-fe-search-ai-settings.php:1264
 msgid "Post Date"
 msgstr ""
 
 #. translators: 1: field label, 2: field name
-#: includes/admin/class-fe-search-ai-settings.php:1268
+#: includes/admin/class-fe-search-ai-settings.php:1277
 msgid "Post Author"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1317
+#: includes/admin/class-fe-search-ai-settings.php:1326
 msgid "Include only specified term IDs"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1321
+#: includes/admin/class-fe-search-ai-settings.php:1330
 msgid "Exclude specified term IDs"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1324
-#: includes/admin/class-fe-search-ai-settings.php:1769
-#: includes/admin/class-fe-search-ai-settings.php:1786
+#: includes/admin/class-fe-search-ai-settings.php:1333
+#: includes/admin/class-fe-search-ai-settings.php:1784
+#: includes/admin/class-fe-search-ai-settings.php:1801
 msgid "e.g."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1326
+#: includes/admin/class-fe-search-ai-settings.php:1335
 msgid "Comma-separated term IDs. Leave empty to include all terms."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1417
+#: includes/admin/class-fe-search-ai-settings.php:1426
 msgid "Last Bulk Sync"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1424
+#: includes/admin/class-fe-search-ai-settings.php:1433
 msgid "Last Realtime Sync"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1430
+#: includes/admin/class-fe-search-ai-settings.php:1439
 msgid "Indexed Posts"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1432
-#: includes/admin/class-fe-search-ai-settings.php:2352
-#: includes/admin/class-fe-search-ai-settings.php:2615
+#: includes/admin/class-fe-search-ai-settings.php:1441
+#: includes/admin/class-fe-search-ai-settings.php:2394
+#: includes/admin/class-fe-search-ai-settings.php:2657
 msgid "posts"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1436
+#: includes/admin/class-fe-search-ai-settings.php:1445
 msgid "Vectors"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1441
+#: includes/admin/class-fe-search-ai-settings.php:1450
 msgid "Keyword Token Count Missing"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1446
+#: includes/admin/class-fe-search-ai-settings.php:1455
 msgid "Average Keyword Tokens"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1451
+#: includes/admin/class-fe-search-ai-settings.php:1460
 msgid "Keyword Index Rows"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1493
+#: includes/admin/class-fe-search-ai-settings.php:1502
 msgid "Sync Changes (Recommended)"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1496
+#: includes/admin/class-fe-search-ai-settings.php:1505
 msgid "Rebuild Index"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1512
+#: includes/admin/class-fe-search-ai-settings.php:1508
+msgid "Cancel Sync"
+msgstr ""
+
+#: includes/admin/class-fe-search-ai-settings.php:1511
+msgid "Settings have unsaved changes. Save before syncing."
+msgstr ""
+
+#: includes/admin/class-fe-search-ai-settings.php:1527
 msgid "\"Sync Changes\" processes only new, updated, or deleted content. \"Rebuild Index\" syncs everything from scratch."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1530
+#: includes/admin/class-fe-search-ai-settings.php:1545
 msgid "This will delete all synced vector data and keyword indexes. AI search will no longer work until you sync again."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1533
+#: includes/admin/class-fe-search-ai-settings.php:1548
 msgid "Delete all synced data"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1552
+#: includes/admin/class-fe-search-ai-settings.php:1567
 msgid "This will delete all system logs stored in the `{prefix}fe_search_ai_system_logs` table. Use this if logs have grown unexpectedly large or contain information you no longer wish to keep."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1555
+#: includes/admin/class-fe-search-ai-settings.php:1570
 msgid "Delete all system logs"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1572
-#: includes/admin/class-fe-search-ai-settings.php:1612
+#: includes/admin/class-fe-search-ai-settings.php:1587
+#: includes/admin/class-fe-search-ai-settings.php:1627
 msgid "You do not have sufficient permissions to perform this action."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1577
+#: includes/admin/class-fe-search-ai-settings.php:1592
 msgid "All system logs have been deleted."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1592
+#: includes/admin/class-fe-search-ai-settings.php:1607
 msgid "This will delete all retrieval trace records stored in the `{prefix}fe_search_ai_retrieval_traces` and `{prefix}fe_search_ai_retrieval_trace_items` tables."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1595
+#: includes/admin/class-fe-search-ai-settings.php:1610
 msgid "Delete all retrieval traces"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1617
+#: includes/admin/class-fe-search-ai-settings.php:1632
 msgid "All retrieval traces have been deleted."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1660
+#: includes/admin/class-fe-search-ai-settings.php:1675
 msgid "Enable floating chat"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1668
+#: includes/admin/class-fe-search-ai-settings.php:1683
 msgid "Login status"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1676
+#: includes/admin/class-fe-search-ai-settings.php:1691
 msgid "Show to logged-in users"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1684
+#: includes/admin/class-fe-search-ai-settings.php:1699
 msgid "Show to non-logged-in users"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1690
+#: includes/admin/class-fe-search-ai-settings.php:1705
 msgid "Display device"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1697
+#: includes/admin/class-fe-search-ai-settings.php:1712
 msgid "Show on PC"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1704
+#: includes/admin/class-fe-search-ai-settings.php:1719
 msgid "Show on Mobile"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1711
+#: includes/admin/class-fe-search-ai-settings.php:1726
 msgid "Conditions for Displaying the Chat"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1720
+#: includes/admin/class-fe-search-ai-settings.php:1735
 msgid "Home"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1728
+#: includes/admin/class-fe-search-ai-settings.php:1743
 msgid "Archive"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1736
+#: includes/admin/class-fe-search-ai-settings.php:1751
 msgid "Search result page"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1744
+#: includes/admin/class-fe-search-ai-settings.php:1759
 msgid "404 page"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1752
+#: includes/admin/class-fe-search-ai-settings.php:1767
 msgid "Single pages"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1757
+#: includes/admin/class-fe-search-ai-settings.php:1772
 msgid "Overwrite rules by individual ID"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1761
+#: includes/admin/class-fe-search-ai-settings.php:1776
 msgid "Display only with these post IDs"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1772
+#: includes/admin/class-fe-search-ai-settings.php:1787
 msgid "If you enter the ID here, other display rules will be ignored."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1778
+#: includes/admin/class-fe-search-ai-settings.php:1793
 msgid "Do not display with these post IDs."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1821
-#: includes/admin/class-fe-search-ai-settings.php:1866
+#: includes/admin/class-fe-search-ai-settings.php:1836
+#: includes/admin/class-fe-search-ai-settings.php:1881
 msgid "days"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1824
+#: includes/admin/class-fe-search-ai-settings.php:1839
 msgid "Number of days to keep system diagnostic logs. Older entries are deleted automatically by the daily rotation. Conversation log retention is configured separately in the Pro Privacy settings."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1851
+#: includes/admin/class-fe-search-ai-settings.php:1866
 msgid "Store retrieval trace records in the database"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1855
+#: includes/admin/class-fe-search-ai-settings.php:1870
 msgid "Retention:"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1869
+#: includes/admin/class-fe-search-ai-settings.php:1884
 msgid "Traces store hashed queries, post IDs, and ranking scores for search quality analysis — never question or answer text. Disabled by default."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1904
-#: includes/ajax/class-fe-search-ai-sync-handler.php:2744
+#: includes/admin/class-fe-search-ai-settings.php:1908
+msgid "Expand retrieval queries with conversation context"
+msgstr ""
+
+#: includes/admin/class-fe-search-ai-settings.php:1911
+msgid "When a follow-up question omits the subject (e.g. \"Is there a cheaper plan?\"), entity terms from recent conversation history are appended to the retrieval query. Enabled by default. The expanded query is used only for search — the AI still receives the original question. When the Pro LLM Query Expansion option is enabled, this serves as the fallback."
+msgstr ""
+
+#: includes/admin/class-fe-search-ai-settings.php:1946
+#: includes/ajax/class-fe-search-ai-sync-handler.php:2902
 msgid "Built-in (TinySegmenter)"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1905
+#: includes/admin/class-fe-search-ai-settings.php:1947
 msgid "Yahoo! Japanese MA API"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1915
+#: includes/admin/class-fe-search-ai-settings.php:1957
 msgid "PHP Version Notice"
 msgstr ""
 
 #. translators: 1: current PHP version, 2: required PHP version
-#: includes/admin/class-fe-search-ai-settings.php:1919
+#: includes/admin/class-fe-search-ai-settings.php:1961
 #, php-format
 msgid "Your server is running PHP %1$s. The built-in TinySegmenter requires PHP %2$s or higher. Please configure the Yahoo! Japanese MA API below for Japanese tokenization."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1933
+#: includes/admin/class-fe-search-ai-settings.php:1975
 msgid "Requires PHP 8.0+"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1939
+#: includes/admin/class-fe-search-ai-settings.php:1981
 msgid "Select the tokenizer used for Japanese keyword extraction in indexing and search."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1940
+#: includes/admin/class-fe-search-ai-settings.php:1982
 msgid "<strong>Note:</strong> Not used when using vector database."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1945
+#: includes/admin/class-fe-search-ai-settings.php:1987
 msgid "Yahoo! App ID (optional)"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1955
+#: includes/admin/class-fe-search-ai-settings.php:1997
 msgid "Used when the Yahoo! Japanese MA API is selected. This value is stored in the plugin settings."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1957
+#: includes/admin/class-fe-search-ai-settings.php:1999
 msgid "Get your App ID"
 msgstr ""
 
 #. translators: 1: constant name, 2: truncated value
-#: includes/admin/class-fe-search-ai-settings.php:1963
+#: includes/admin/class-fe-search-ai-settings.php:2005
 #, php-format
 msgid "%1$s is defined in wp-config.php and will be used with priority over this field. (Current constant starts with: %2$s)"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1969
+#: includes/admin/class-fe-search-ai-settings.php:2011
 msgid "If you also define FE_SEARCH_AI_YAHOO_APP_ID in wp-config.php, that constant will override this field."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1990
+#: includes/admin/class-fe-search-ai-settings.php:2032
 msgid "Instead of automatically displaying the floating chat window based on the conditions above, you can also embed the chat anywhere on your site using the shortcode. To do so, paste the following shortcode into the content of the page where you want to display the chat."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:2039
+#: includes/admin/class-fe-search-ai-settings.php:2081
 #: includes/core/class-fe-search-ai-multilingual.php:208
 msgid "Chat window title"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:2050
+#: includes/admin/class-fe-search-ai-settings.php:2092
 #: includes/core/class-fe-search-ai-multilingual.php:209
 msgid "First greeting"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:2060
+#: includes/admin/class-fe-search-ai-settings.php:2102
 #: includes/core/class-fe-search-ai-multilingual.php:210
 msgid "Input field placeholders"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:2071
+#: includes/admin/class-fe-search-ai-settings.php:2113
 #: includes/core/class-fe-search-ai-multilingual.php:211
 msgid "Submit button text"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:2098
+#: includes/admin/class-fe-search-ai-settings.php:2140
 msgid "Bubble / Send Button Color"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:2099
+#: includes/admin/class-fe-search-ai-settings.php:2141
 msgid "Base color applied to the floating chat bubble and the send button."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:2112
+#: includes/admin/class-fe-search-ai-settings.php:2154
 msgid "Use a gradient for the bubble color"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:2114
+#: includes/admin/class-fe-search-ai-settings.php:2156
 msgid "When enabled, the bubble color is rendered as a gradient between the start and end colors below."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:2133
+#: includes/admin/class-fe-search-ai-settings.php:2175
 msgid "Gradient start color"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:2152
+#: includes/admin/class-fe-search-ai-settings.php:2194
 msgid "Gradient end color"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:2157
+#: includes/admin/class-fe-search-ai-settings.php:2199
 msgid "Gradient angle (degrees)"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:2180
+#: includes/admin/class-fe-search-ai-settings.php:2222
 msgid "Animate the bubble"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:2182
+#: includes/admin/class-fe-search-ai-settings.php:2224
 msgid "Slowly animates the bubble gradient to add subtle motion. The animation style is fixed."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:2202
+#: includes/admin/class-fe-search-ai-settings.php:2244
 msgid "Chat window background color"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:2203
+#: includes/admin/class-fe-search-ai-settings.php:2245
 msgid "Background color for the chat window and message area."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:2224
+#: includes/admin/class-fe-search-ai-settings.php:2266
 msgid "Base text color"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:2225
+#: includes/admin/class-fe-search-ai-settings.php:2267
 msgid "Default text color used for chat content and labels."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:2258
+#: includes/admin/class-fe-search-ai-settings.php:2300
 msgid "Load default plugin CSS"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:2261
+#: includes/admin/class-fe-search-ai-settings.php:2303
 msgid "Uncheck this if you want to style the chat UI entirely with your own theme's CSS."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:2271
+#: includes/admin/class-fe-search-ai-settings.php:2313
 msgid "Load default plugin JavaScript"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:2274
+#: includes/admin/class-fe-search-ai-settings.php:2316
 msgid "Uncheck this only if you are completely replacing the chat UI HTML and handling the API communication with your own JavaScript."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:2300
+#: includes/admin/class-fe-search-ai-settings.php:2342
 msgid "If you want to sync only certain posts, enter the post IDs separated by commas (e.g. 10, 25, 103).<br><strong>Note:</strong> When you enter post IDs here, only those posts are prioritized as sync targets. The per-post-type “Sync Targets” settings (which metadata to include, etc.) are still applied."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:2326
+#: includes/admin/class-fe-search-ai-settings.php:2368
 msgid "If you want to exclude posts from synchronization, enter the post IDs separated by commas (e.g., 15, 30)."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:2355
+#: includes/admin/class-fe-search-ai-settings.php:2397
 msgid "Limits the number of posts to be synchronized to the specified number, starting from the most recent."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:2356
+#: includes/admin/class-fe-search-ai-settings.php:2398
 msgid "Set this if you are trying to synchronize on a trial basis or want to reduce API costs.<br><strong>-1</strong> will synchronize all eligible posts."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:2378
+#: includes/admin/class-fe-search-ai-settings.php:2420
 msgid "Uninstallation settings"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:2387
+#: includes/admin/class-fe-search-ai-settings.php:2429
 msgid "Completely remove all database tables and settings when removing (uninstalling) a plugin."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:2391
+#: includes/admin/class-fe-search-ai-settings.php:2433
 msgid "Check this box if you want to stop using this plugin completely, rather than just temporarily disabling it."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:2392
+#: includes/admin/class-fe-search-ai-settings.php:2434
 msgid "If you leave this box unchecked, your previous settings and sync data will be restored when you reinstall the plugin."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:2438
+#: includes/admin/class-fe-search-ai-settings.php:2480
 msgid "Select the post types you want to include in AI search."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:2557
+#: includes/admin/class-fe-search-ai-settings.php:2599
 msgid "Customize the instructions (system prompts) for the AI assistant. If left blank, the standard prompt will be used."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:2560
+#: includes/admin/class-fe-search-ai-settings.php:2602
 msgid "The {answer_language} placeholder in the Language Rule section is replaced with the resolved answer language code. Keep the section to let the plugin choose the language, or rewrite/remove it to control the answer language yourself."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:2583
+#: includes/admin/class-fe-search-ai-settings.php:2625
 msgid "Enable structured output when supported by the selected AI provider."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:2586
+#: includes/admin/class-fe-search-ai-settings.php:2628
 msgid "When enabled, the plugin requests structured data (JSON format) from providers that support Structured Output. Unsupported providers or models will be requested to respond in standard text format."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:2617
+#: includes/admin/class-fe-search-ai-settings.php:2659
 msgid "Enter the number of posts to process in one batch during synchronization. A smaller number is less likely to cause timeouts on shared servers. (Default: 10, Recommended: 10-100)"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:2632
+#: includes/admin/class-fe-search-ai-settings.php:2674
 msgid "Debug Mode is active. Operational system logs are being stored. Review Privacy > Current Data Handling and delete logs when troubleshooting is complete."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:2637
+#: includes/admin/class-fe-search-ai-settings.php:2679
 msgid "Enable Debug Mode"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:2645
+#: includes/admin/class-fe-search-ai-settings.php:2687
 msgid "When enabled, detailed operational logs will be saved to the `{prefix}fe_search_ai_system_logs` table (e.g. wp_fe_search_ai_system_logs if your table prefix is wp_). Only enable this when troubleshooting issues, as it can impact performance."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:2665
+#: includes/admin/class-fe-search-ai-settings.php:2707
 msgid "The name of the site you want the AI to recognize. If left blank, the site title will be used."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:2684
+#: includes/admin/class-fe-search-ai-settings.php:2726
 msgid "Example:"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:2685
+#: includes/admin/class-fe-search-ai-settings.php:2727
 msgid "This website provides [type of content or service]."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:2686
+#: includes/admin/class-fe-search-ai-settings.php:2728
 msgid "The main content consists of [articles, products, job listings, FAQs, documentation, etc.]."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:2688
+#: includes/admin/class-fe-search-ai-settings.php:2730
 msgid "Each item may include metadata such as:"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:2689
+#: includes/admin/class-fe-search-ai-settings.php:2731
 msgid "- [Metadata field 1]"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:2690
+#: includes/admin/class-fe-search-ai-settings.php:2732
 msgid "- [Metadata field 2]"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:2691
+#: includes/admin/class-fe-search-ai-settings.php:2733
 msgid "- [Metadata field 3]"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:2693
+#: includes/admin/class-fe-search-ai-settings.php:2735
 msgid "Users typically ask questions to [main user intent]."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:2694
+#: includes/admin/class-fe-search-ai-settings.php:2736
 msgid "When relevant, use the metadata to filter, compare, and summarize the results."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:2700
+#: includes/admin/class-fe-search-ai-settings.php:2742
 msgid "Describe what this site provides, what kind of content is searchable, which metadata fields are important, and what users are usually trying to find. If left blank, the site tagline will be used."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3153
+#: includes/admin/class-fe-search-ai-settings.php:3204
 msgid "Typing Animation Speed"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3155
+#: includes/admin/class-fe-search-ai-settings.php:3206
 msgid "Smooth"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3163
+#: includes/admin/class-fe-search-ai-settings.php:3214
 msgid "Fast"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3170
+#: includes/admin/class-fe-search-ai-settings.php:3221
 msgid "Adjust the typing animation speed of the AI's response."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3175
+#: includes/admin/class-fe-search-ai-settings.php:3226
 msgid "Send Key Settings (Default)"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3178
+#: includes/admin/class-fe-search-ai-settings.php:3229
 msgid "Enter (Shift+Enter for newline)"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3181
+#: includes/admin/class-fe-search-ai-settings.php:3232
 msgid "Shift+Enter (Enter for newline)"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3184
+#: includes/admin/class-fe-search-ai-settings.php:3235
 msgid "Cmd/Ctrl+Enter (Enter for newline)"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3213
+#: includes/admin/class-fe-search-ai-settings.php:3264
 msgid "Text shown at the bottom of the chat window, next to the settings icon. Leave blank to use the default text."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3242
+#: includes/admin/class-fe-search-ai-settings.php:3293
 msgid "Use the current page as chat context"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3245
+#: includes/admin/class-fe-search-ai-settings.php:3296
 msgid "When enabled, a \"viewing\" chip appears in the chat window on single posts and pages. The page content is prioritized as context so questions like \"how much is this?\" are answered for the page being viewed. Visitors can remove the chip to exclude the page from context."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3263
+#: includes/admin/class-fe-search-ai-settings.php:3314
 msgid "Chat input and recent conversation history are sent to the configured AI services to generate responses. Conversation history is also stored temporarily in the visitor’s browser session."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3271
+#: includes/admin/class-fe-search-ai-settings.php:3322
 msgid "receives visitor input"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3290
+#: includes/admin/class-fe-search-ai-settings.php:3341
 msgid "Server-side retention"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3291
+#: includes/admin/class-fe-search-ai-settings.php:3342
 msgid "Period"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3296
+#: includes/admin/class-fe-search-ai-settings.php:3347
 msgid "System diagnostic logs"
 msgstr ""
 
 #. translators: %d: number of days
-#: includes/admin/class-fe-search-ai-settings.php:3301
-#: includes/admin/class-fe-search-ai-settings.php:3314
-#: includes/admin/class-fe-search-ai-settings.php:3329
+#: includes/admin/class-fe-search-ai-settings.php:3352
+#: includes/admin/class-fe-search-ai-settings.php:3365
+#: includes/admin/class-fe-search-ai-settings.php:3380
 #, php-format
 msgid "%d days"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3303
-#: includes/admin/class-fe-search-ai-settings.php:3316
-#: includes/admin/class-fe-search-ai-settings.php:3331
-#: includes/admin/class-fe-search-ai-settings.php:3357
-#: includes/admin/class-fe-search-ai-settings.php:3361
-#: includes/admin/class-fe-search-ai-settings.php:3362
+#: includes/admin/class-fe-search-ai-settings.php:3354
+#: includes/admin/class-fe-search-ai-settings.php:3367
+#: includes/admin/class-fe-search-ai-settings.php:3382
+#: includes/admin/class-fe-search-ai-settings.php:3408
+#: includes/admin/class-fe-search-ai-settings.php:3412
+#: includes/admin/class-fe-search-ai-settings.php:3413
 msgid "Disabled"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3309
+#: includes/admin/class-fe-search-ai-settings.php:3360
 msgid "Retrieval traces"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3322
+#: includes/admin/class-fe-search-ai-settings.php:3373
 msgid "Conversation logs (Pro)"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3326
-#: includes/admin/class-fe-search-ai-settings.php:3341
+#: includes/admin/class-fe-search-ai-settings.php:3377
+#: includes/admin/class-fe-search-ai-settings.php:3392
 msgid "Not available (Pro)"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3337
+#: includes/admin/class-fe-search-ai-settings.php:3388
 msgid "Consent records (Pro)"
 msgstr ""
 
 #. translators: %d: number of days
-#: includes/admin/class-fe-search-ai-settings.php:3344
+#: includes/admin/class-fe-search-ai-settings.php:3395
 #, php-format
 msgid "%d days after revocation/obsolescence"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3350
+#: includes/admin/class-fe-search-ai-settings.php:3401
 msgid "Rate-limit counters"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3351
+#: includes/admin/class-fe-search-ai-settings.php:3402
 msgid "Keyed IP hash, 1 hour"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3356
+#: includes/admin/class-fe-search-ai-settings.php:3407
 msgid "System diagnostic logging:"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3357
+#: includes/admin/class-fe-search-ai-settings.php:3408
 msgid "Enabled"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3361
+#: includes/admin/class-fe-search-ai-settings.php:3412
 msgid "Optional conversation analytics:"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3361
+#: includes/admin/class-fe-search-ai-settings.php:3412
 msgid "Available by visitor opt-in"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3362
+#: includes/admin/class-fe-search-ai-settings.php:3413
 msgid "Diagnostic conversation summaries:"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3362
+#: includes/admin/class-fe-search-ai-settings.php:3413
 msgid "Enabled when Debug Mode is active"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3364
+#: includes/admin/class-fe-search-ai-settings.php:3415
 msgid "Review each provider’s terms, privacy policy, retention, and international transfer practices before enabling it. This summary is informational and does not replace a site-specific legal review."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3365
+#: includes/admin/class-fe-search-ai-settings.php:3416
 msgid "Open the Advanced settings tab to delete stored plugin data."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3384
+#: includes/admin/class-fe-search-ai-settings.php:3435
 msgid "Terms of Service Page"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3394
-#: includes/admin/class-fe-search-ai-settings.php:3412
+#: includes/admin/class-fe-search-ai-settings.php:3445
+#: includes/admin/class-fe-search-ai-settings.php:3463
 msgid "Not selected"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3402
+#: includes/admin/class-fe-search-ai-settings.php:3453
 msgid "Privacy Policy Page"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3419
+#: includes/admin/class-fe-search-ai-settings.php:3470
 msgid "If not selected, the page set in WordPress's standard privacy settings will be used."
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-chat-handler.php:174
+#: includes/ajax/class-fe-search-ai-chat-handler.php:199
 msgid "You have exceeded the request limit. Please try again later."
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-chat-handler.php:186
+#: includes/ajax/class-fe-search-ai-chat-handler.php:211
 msgid "The site-wide request limit for today has been reached."
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-chat-handler.php:252
+#: includes/ajax/class-fe-search-ai-chat-handler.php:277
 msgid "Privacy consent is required before using this chat."
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-chat-handler.php:690
+#: includes/ajax/class-fe-search-ai-chat-handler.php:1065
 msgid "Error: OpenAI API key not set."
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-chat-handler.php:819
+#: includes/ajax/class-fe-search-ai-chat-handler.php:1210
 msgid "Error: Connection failed."
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-chat-handler.php:836
+#: includes/ajax/class-fe-search-ai-chat-handler.php:1227
 msgid "Error: API request failed."
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-chat-handler.php:974
+#: includes/ajax/class-fe-search-ai-chat-handler.php:1406
 msgid "Error: Failed to receive a response from the AI provider."
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-chat-handler.php:1379
+#: includes/ajax/class-fe-search-ai-chat-handler.php:1842
 msgid "Error: Google API key is not set."
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-chat-handler.php:1637
+#: includes/ajax/class-fe-search-ai-chat-handler.php:2165
 msgid "Error: Anthropic API key not set."
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-chat-handler.php:2439
+#: includes/ajax/class-fe-search-ai-chat-handler.php:3151
 msgid "Session ID is required."
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-chat-handler.php:2494
+#: includes/ajax/class-fe-search-ai-chat-handler.php:3206
 msgid "Log ID is required."
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-chat-handler.php:2499
+#: includes/ajax/class-fe-search-ai-chat-handler.php:3211
 msgid "Invalid rating."
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-chat-handler.php:2506
+#: includes/ajax/class-fe-search-ai-chat-handler.php:3218
 msgid "Conversation log table is not available."
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-chat-handler.php:2512
+#: includes/ajax/class-fe-search-ai-chat-handler.php:3224
 msgid "This conversation log is not available."
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-chat-handler.php:2530
+#: includes/ajax/class-fe-search-ai-chat-handler.php:3242
 msgid "Failed to save rating."
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-chat-handler.php:2559
+#: includes/ajax/class-fe-search-ai-chat-handler.php:3276
 msgid "Provider missing."
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-chat-handler.php:2589
-#: includes/ajax/class-fe-search-ai-chat-handler.php:2635
-#: includes/ajax/class-fe-search-ai-chat-handler.php:2678
-#: includes/ajax/class-fe-search-ai-chat-handler.php:2740
+#: includes/ajax/class-fe-search-ai-chat-handler.php:3306
+#: includes/ajax/class-fe-search-ai-chat-handler.php:3352
+#: includes/ajax/class-fe-search-ai-chat-handler.php:3395
+#: includes/ajax/class-fe-search-ai-chat-handler.php:3457
 msgid "API key is missing."
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-chat-handler.php:2601
-#: includes/ajax/class-fe-search-ai-chat-handler.php:2644
-#: includes/ajax/class-fe-search-ai-chat-handler.php:2703
-#: includes/ajax/class-fe-search-ai-chat-handler.php:2752
+#: includes/ajax/class-fe-search-ai-chat-handler.php:3318
+#: includes/ajax/class-fe-search-ai-chat-handler.php:3361
+#: includes/ajax/class-fe-search-ai-chat-handler.php:3420
+#: includes/ajax/class-fe-search-ai-chat-handler.php:3469
 msgid "Authentication failed."
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-chat-handler.php:2757
+#: includes/ajax/class-fe-search-ai-chat-handler.php:3474
 msgid "Unknown provider."
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-chat-handler.php:2763
+#: includes/ajax/class-fe-search-ai-chat-handler.php:3486
 msgid "Connection successful"
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-chat-handler.php:2765
+#: includes/ajax/class-fe-search-ai-chat-handler.php:3493
 msgid "Connection failed"
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-chat-handler.php:2804
-#: includes/ajax/class-fe-search-ai-chat-handler.php:2857
+#: includes/ajax/class-fe-search-ai-chat-handler.php:3534
+#: includes/ajax/class-fe-search-ai-chat-handler.php:3587
 msgid "[REDACTED]"
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-sync-handler.php:374
+#: includes/ajax/class-fe-search-ai-sync-handler.php:366
 msgid "Sync settings have changed. Please use \"Rebuild All\" to apply the new settings."
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-sync-handler.php:416
+#: includes/ajax/class-fe-search-ai-sync-handler.php:410
 msgid "No previous sync baseline found. Please run \"Rebuild Index\" once before using \"Sync Changes\"."
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-sync-handler.php:733
+#: includes/ajax/class-fe-search-ai-sync-handler.php:741
 msgid "All sync data has been deleted."
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-sync-handler.php:1011
-#: includes/ajax/class-fe-search-ai-sync-handler.php:2114
+#: includes/ajax/class-fe-search-ai-sync-handler.php:1256
+#: includes/ajax/class-fe-search-ai-sync-handler.php:2434
 msgid "The OpenAI API key is not configured."
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-sync-handler.php:1039
-#: includes/ajax/class-fe-search-ai-sync-handler.php:1080
-#: includes/ajax/class-fe-search-ai-sync-handler.php:1124
-#: includes/ajax/class-fe-search-ai-sync-handler.php:2181
-#: includes/ajax/class-fe-search-ai-sync-handler.php:2295
+#: includes/ajax/class-fe-search-ai-sync-handler.php:1290
+#: includes/ajax/class-fe-search-ai-sync-handler.php:1333
+#: includes/ajax/class-fe-search-ai-sync-handler.php:1379
+#: includes/ajax/class-fe-search-ai-sync-handler.php:2501
+#: includes/ajax/class-fe-search-ai-sync-handler.php:2615
 msgid "API Error"
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-sync-handler.php:1056
-#: includes/ajax/class-fe-search-ai-sync-handler.php:2231
+#: includes/ajax/class-fe-search-ai-sync-handler.php:1307
+#: includes/ajax/class-fe-search-ai-sync-handler.php:2551
 msgid "The Google Cloud API key is not configured."
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-sync-handler.php:1097
+#: includes/ajax/class-fe-search-ai-sync-handler.php:1350
 msgid "The Anthropic API key is not configured."
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-sync-handler.php:2168
-#: includes/ajax/class-fe-search-ai-sync-handler.php:2282
+#: includes/ajax/class-fe-search-ai-sync-handler.php:2488
+#: includes/ajax/class-fe-search-ai-sync-handler.php:2602
 msgid "Unknown API Error"
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-sync-handler.php:2684
+#: includes/ajax/class-fe-search-ai-sync-handler.php:2842
 msgid "Your site language is not fully optimized for keyword search. We welcome contributions for new languages!"
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-sync-handler.php:2685
+#: includes/ajax/class-fe-search-ai-sync-handler.php:2843
 msgid "Contribute on GitHub"
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-sync-handler.php:2733
+#: includes/ajax/class-fe-search-ai-sync-handler.php:2891
 msgid "Japanese Tokenizer Status"
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-sync-handler.php:2738
+#: includes/ajax/class-fe-search-ai-sync-handler.php:2896
 msgid "Yahoo! Japanese MA API (App ID configured)"
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-sync-handler.php:2741
+#: includes/ajax/class-fe-search-ai-sync-handler.php:2899
 msgid "Yahoo! Japanese MA API (App ID missing)"
 msgstr ""
 
@@ -1817,35 +1849,35 @@ msgstr ""
 msgid "and"
 msgstr ""
 
-#: assets/js/admin-scripts.js:398
+#: assets/js/admin-scripts.js:483
 msgid "Please enter an API key."
 msgstr ""
 
-#: assets/js/admin-scripts.js:428
-#: assets/js/admin-scripts.js:460
-#: assets/js/admin-scripts.js:499
-#: assets/js/admin-scripts.js:538
-#: assets/js/admin-scripts.js:577
+#: assets/js/admin-scripts.js:528
+#: assets/js/admin-scripts.js:560
+#: assets/js/admin-scripts.js:599
+#: assets/js/admin-scripts.js:638
+#: assets/js/admin-scripts.js:677
 msgid "A communication error has occurred."
 msgstr ""
 
-#: assets/js/admin-scripts.js:475
+#: assets/js/admin-scripts.js:575
 msgid "Are you sure you want to delete all conversation logs? This action cannot be undone."
 msgstr ""
 
-#: assets/js/admin-scripts.js:514
+#: assets/js/admin-scripts.js:614
 msgid "Are you sure you want to delete all system logs? This action cannot be undone."
 msgstr ""
 
-#: assets/js/admin-scripts.js:553
+#: assets/js/admin-scripts.js:653
 msgid "Are you sure you want to delete all retrieval traces? This action cannot be undone."
 msgstr ""
 
-#: assets/js/admin-scripts.js:803
+#: assets/js/admin-scripts.js:903
 msgid "Hide"
 msgstr ""
 
-#: assets/js/admin-scripts.js:850
+#: assets/js/admin-scripts.js:950
 msgid "An error occurred during activation. Please try again."
 msgstr ""
 
@@ -1854,7 +1886,7 @@ msgid "Network error occurred. Please check your connection."
 msgstr ""
 
 #: assets/js/frontend-scripts.js:90
-#: assets/js/frontend-scripts.js:1643
+#: assets/js/frontend-scripts.js:1662
 msgid "Rate limit exceeded. Please try again later."
 msgstr ""
 
@@ -1867,7 +1899,7 @@ msgid "Data parsing error occurred. Please try again."
 msgstr ""
 
 #: assets/js/frontend-scripts.js:96
-#: assets/js/frontend-scripts.js:1635
+#: assets/js/frontend-scripts.js:1654
 msgid "An error occurred. Please try again."
 msgstr ""
 
@@ -1883,16 +1915,16 @@ msgstr ""
 msgid "You have reached the message limit for this session. Please refresh the page to start a new conversation."
 msgstr ""
 
-#: assets/js/frontend-scripts.js:869
-#: assets/js/frontend-scripts.js:874
+#: assets/js/frontend-scripts.js:873
+#: assets/js/frontend-scripts.js:878
 msgid "Response stopped."
 msgstr ""
 
-#: assets/js/frontend-scripts.js:1164
-#: assets/js/frontend-scripts.js:1359
+#: assets/js/frontend-scripts.js:1181
+#: assets/js/frontend-scripts.js:1376
 msgid "Thank you for your feedback!"
 msgstr ""
 
-#: assets/js/frontend-scripts.js:1276
+#: assets/js/frontend-scripts.js:1293
 msgid "References"
 msgstr ""
