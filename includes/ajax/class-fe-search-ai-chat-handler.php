@@ -531,6 +531,7 @@ class FE_Search_AI_Chat_Handler {
 					'meta' => [
 						'context_found' => $context_found,
 						'provider'      => $provider,
+						'sequence_id'   => $sequence_id,
 					],
 				]
 			) . "\n\n";
@@ -3072,8 +3073,10 @@ All of your responses must be written in the language corresponding to the langu
 			$log_row                      = apply_filters( 'fe_search_ai_conversation_log_payload', $log_row, $session_id );
 			$allowed_keys                 = [
 				'session_id'        => true,
+				'sequence_id'       => true,
 				'question'          => true,
 				'answer'            => true,
+				'rewritten_query'   => true,
 				'context_found'     => true,
 				'purpose'           => true,
 				'consent_record_id' => true,

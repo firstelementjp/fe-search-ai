@@ -905,6 +905,7 @@ function initFEAIChat() {
 
 		fullResponse = '';
 		let contextFound = false;
+		let sequenceId = '';
 		let isFirstChunk = true;
 		let currentLogId = null;
 		let references = null;
@@ -963,6 +964,9 @@ function initFEAIChat() {
 										const jsonData = JSON.parse(dataContent);
 										if (jsonData.meta) {
 											contextFound = jsonData.meta.context_found;
+											if (jsonData.meta.sequence_id) {
+												sequenceId = jsonData.meta.sequence_id;
+											}
 										}
 										if (jsonData.text) {
 											if (isFirstChunk) {
@@ -1042,7 +1046,12 @@ function initFEAIChat() {
 									);
 
 									// Log conversation and get the log ID back
-									logConversation(question, fullResponse, contextFound)
+									logConversation(
+										question,
+										fullResponse,
+										contextFound,
+										sequenceId
+									)
 										.then(logId => {
 											currentLogId = logId;
 											if (currentLogId) {
@@ -1097,6 +1106,9 @@ function initFEAIChat() {
 										const jsonData = JSON.parse(dataContent);
 										if (jsonData.meta) {
 											contextFound = jsonData.meta.context_found;
+											if (jsonData.meta.sequence_id) {
+												sequenceId = jsonData.meta.sequence_id;
+											}
 										}
 										if (jsonData.text) {
 											if (isFirstChunk) {
@@ -1390,9 +1402,10 @@ function initFEAIChat() {
 	 * @param {string}  question     - The user's question.
 	 * @param {string}  answer       - The AI's full answer.
 	 * @param {boolean} contextFound - Whether context was found.
+	 * @param {string}  sequenceId   - The request's sequence ID for trace correlation.
 	 * @return {Promise<number|null>} The ID of the newly created log entry.
 	 */
-	async function logConversation(question, answer, contextFound) {
+	async function logConversation(question, answer, contextFound, sequenceId) {
 		const questionLength = typeof question === 'string' ? question.length : 0;
 		const consentState = getConsentState();
 		const analyticsEnabled = Boolean(
@@ -1418,6 +1431,7 @@ function initFEAIChat() {
 					answer_length:
 						typeof answer === 'string' ? answer.replace(/<|>/g, '').length : 0,
 					context_found: contextFound ? '1' : '0',
+					sequence_id: sequenceId || '',
 				});
 
 				if (response.success && response.data && response.data.log_id) {

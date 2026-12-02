@@ -238,10 +238,12 @@ class LoggerTest extends TestCase {
 			'INFO',
 			'Test extended forbidden keys',
 			[
-				'raw'           => 'x',
-				'messages'      => [ 'a' ],
-				'response_body' => 'y',
-				'nested'        => [
+				'raw'             => 'x',
+				'messages'        => [ 'a' ],
+				'response_body'   => 'y',
+				'query'           => 'q',
+				'rewritten_query' => 'rq',
+				'nested'          => [
 					'text' => 'z',
 					'safe' => 1,
 				],
@@ -258,6 +260,8 @@ class LoggerTest extends TestCase {
 		$this->assertArrayNotHasKey( 'raw', $data, 'Forbidden key "raw" should be filtered' );
 		$this->assertArrayNotHasKey( 'messages', $data, 'Forbidden key "messages" should be filtered' );
 		$this->assertArrayNotHasKey( 'response_body', $data, 'Forbidden key "response_body" should be filtered' );
+		$this->assertArrayNotHasKey( 'query', $data, 'Forbidden key "query" should be filtered' );
+		$this->assertArrayNotHasKey( 'rewritten_query', $data, 'Forbidden key "rewritten_query" should be filtered' );
 		$this->assertArrayNotHasKey( 'text', $data['nested'], 'Nested forbidden key "text" should be filtered' );
 		$this->assertArrayHasKey( 'safe', $data['nested'], 'Nested safe key should remain' );
 	}
