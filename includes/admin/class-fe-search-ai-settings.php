@@ -502,6 +502,7 @@ class FE_Search_AI_Settings {
 		$enabled                = isset( $rerank['enabled'] ) ? ! empty( $rerank['enabled'] ) : true;
 		$top_n                  = isset( $rerank['top_n'] ) ? (int) $rerank['top_n'] : 5;
 		$initial_k              = isset( $rerank['initial_k'] ) ? (int) $rerank['initial_k'] : 50;
+		$keyword_initial_k      = isset( $rerank['keyword_initial_k'] ) ? min( max( (int) $rerank['keyword_initial_k'], 5 ), 200 ) : 100;
 		$hybrid_candidate_limit = isset( $rerank['hybrid_candidate_limit'] ) ? min( max( (int) $rerank['hybrid_candidate_limit'], 5 ), 200 ) : 50;
 		$timeout_sec            = isset( $rerank['timeout_sec'] ) ? (int) $rerank['timeout_sec'] : 15;
 
@@ -568,6 +569,13 @@ class FE_Search_AI_Settings {
 					<td>
 						<input type="number" min="5" max="200" step="1" id="fe_search_ai_rerank_initial_k" name="fe_search_ai_settings[rerank][initial_k]" value="<?php echo esc_attr( $initial_k ); ?>" class="small-text">
 						<p class="description"><?php esc_html_e( 'How many candidates to retrieve from the vector search before reranking.', 'fe-search-ai' ); ?></p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="fe_search_ai_keyword_initial_k"><?php esc_html_e( 'Initial candidates (keyword search)', 'fe-search-ai' ); ?></label></th>
+					<td>
+						<input type="number" min="5" max="200" step="1" id="fe_search_ai_keyword_initial_k" name="fe_search_ai_settings[rerank][keyword_initial_k]" value="<?php echo esc_attr( $keyword_initial_k ); ?>" class="small-text">
+						<p class="description"><?php esc_html_e( 'How many candidates to retrieve from the keyword index before reranking. Applies when vector search via Qdrant is not in use.', 'fe-search-ai' ); ?></p>
 					</td>
 				</tr>
 				<tr>
@@ -2778,9 +2786,17 @@ class FE_Search_AI_Settings {
 			$hybrid_candidate_limit = 200;
 		}
 
+		$keyword_initial_k = absint( $rerank_input['keyword_initial_k'] ?? ( $existing_rerank['keyword_initial_k'] ?? 100 ) );
+		if ( $keyword_initial_k < 5 ) {
+			$keyword_initial_k = 5;
+		} elseif ( $keyword_initial_k > 200 ) {
+			$keyword_initial_k = 200;
+		}
+
 		$new_input['rerank']['enabled']                = ! empty( $rerank_input['enabled'] );
 		$new_input['rerank']['top_n']                  = absint( $rerank_input['top_n'] ?? ( $existing_rerank['top_n'] ?? 5 ) );
 		$new_input['rerank']['initial_k']              = absint( $rerank_input['initial_k'] ?? ( $existing_rerank['initial_k'] ?? 50 ) );
+		$new_input['rerank']['keyword_initial_k']      = $keyword_initial_k;
 		$new_input['rerank']['hybrid_candidate_limit'] = $hybrid_candidate_limit;
 		$new_input['rerank']['timeout_sec']            = absint( $rerank_input['timeout_sec'] ?? ( $existing_rerank['timeout_sec'] ?? 15 ) );
 		$new_input['rerank']['model']                  = 'rerank-v3.5';
