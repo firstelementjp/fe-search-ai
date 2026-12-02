@@ -1845,7 +1845,7 @@ class FE_Search_AI_Chat_Handler {
 			return;
 		}
 
-		$model = 'gemini-2.5-flash'; // Default
+		$model = 'gemini-3.5-flash-lite'; // Default
 		if ( $this->is_license_active ) {
 			// Read Gemini model settings from Pro options (fe_search_ai_pro_settings).
 			$pro_settings   = get_option( 'fe_search_ai_pro_settings', [] );
@@ -2169,7 +2169,7 @@ class FE_Search_AI_Chat_Handler {
 			return;
 		}
 
-		$model = 'claude-haiku-4-5-20251001'; // Default
+		$model = 'claude-sonnet-5-5'; // Default
 		if ( $this->is_license_active ) {
 			// Read Pro settings for model selection.
 			$pro_settings    = get_option( 'fe_search_ai_pro_settings', [] );
@@ -3395,7 +3395,7 @@ All of your responses must be written in the language corresponding to the langu
 						$error_message = __( 'API key is missing.', 'fe-search-ai' );
 						break;
 					}
-					$model    = 'claude-haiku-4-5-20251001';
+					$model    = 'claude-haiku-5-5';
 					$response = wp_remote_post(
 						'https://api.anthropic.com/v1/messages',
 						[

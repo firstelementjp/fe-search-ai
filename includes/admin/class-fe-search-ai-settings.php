@@ -988,13 +988,13 @@ class FE_Search_AI_Settings {
 				'name'          => 'Anthropic (Claude)',
 				'api_url'       => 'https://console.anthropic.com/',
 				'description'   => __( 'Enter your Anthropic API key.', 'fe-search-ai' ),
-				'default_model' => 'claude-haiku-4-5-20251001',
+				'default_model' => 'claude-sonnet-5-5',
 			],
 			'google'    => [
 				'name'          => 'Google (Gemini)',
 				'api_url'       => 'https://console.cloud.google.com/apis/credentials',
 				'description'   => __( 'Enter your Google Cloud API key.', 'fe-search-ai' ),
-				'default_model' => 'gemini-2.5-flash',
+				'default_model' => 'gemini-3.5-flash-lite',
 			],
 			'cohere'    => [
 				'name'          => 'Cohere (Rerank)',
