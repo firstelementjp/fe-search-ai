@@ -194,7 +194,12 @@ class ContextualRetrievalTest extends TestCase {
 			[ 'role' => 'assistant', 'content' => 'どの使い方について知りたいですか？たとえば、会員登録や利用規約、プライバシーポリシーについてご案内できます。' ],
 		];
 		$result = FE_Search_AI_Contextual_Retrieval::build_retrieval_query( $question, $history, [] );
-		$this->assertSame( $question, $result );
+		$this->assertStringContainsString( $question, $result );
+		// Offered entities (assistant suggestions) are dropped, while the
+		// user-stated "使い方" topic may still anchor the query.
+		$this->assertStringNotContainsString( 'プライバシーポリシー', $result );
+		$this->assertStringNotContainsString( '規約', $result );
+		$this->assertStringNotContainsString( '会員', $result );
 	}
 
 	/**
@@ -213,7 +218,7 @@ class ContextualRetrievalTest extends TestCase {
 		];
 		$result = FE_Search_AI_Contextual_Retrieval::build_retrieval_query( $question, $history, [] );
 		$this->assertStringContainsString( '使い方を教えて', $result );
-		$this->assertStringContainsString( '会員登録', $result );
+		$this->assertStringContainsString( '会員', $result );
 	}
 
 	/**
@@ -250,6 +255,47 @@ class ContextualRetrievalTest extends TestCase {
 		$result = FE_Search_AI_Contextual_Retrieval::build_retrieval_query( $question, $history, [] );
 		$this->assertSame( '東京のエンジニアの仕事を探している', explode( ' ', $result )[0] );
 		$this->assertStringNotContainsString( '教えて 東京', $result );
+	}
+
+	/**
+	 * Test that a filler question anchors to the last substantive user
+	 * message even when the frontend echoes the current question inside
+	 * the history payload — the echoed entry must not become the query
+	 * base itself.
+	 *
+	 * @since 1.5.0
+	 * @return void
+	 */
+	public function test_filler_question_ignores_echoed_self_in_history() {
+		$question = '教えて';
+		$history  = [
+			[ 'role' => 'user', 'content' => '東京のエンジニアの仕事を探している' ],
+			[ 'role' => 'assistant', 'content' => 'どのような条件をお探しですか？' ],
+			// The frontend appends the current question to history.
+			[ 'role' => 'user', 'content' => '教えて' ],
+		];
+		$result = FE_Search_AI_Contextual_Retrieval::build_retrieval_query( $question, $history, [] );
+		$this->assertStringContainsString( '東京のエンジニアの仕事を探している', $result );
+		$this->assertStringNotContainsString( '教えて 教えて', $result );
+	}
+
+	/**
+	 * Test that an entity-free substantive question does not get its own
+	 * text appended twice when the history payload echoes it.
+	 *
+	 * @since 1.5.0
+	 * @return void
+	 */
+	public function test_entity_free_question_not_doubled_by_echo() {
+		$question = 'もっと安いのは？';
+		$history  = [
+			[ 'role' => 'user', 'content' => '会員登録プランを教えて' ],
+			[ 'role' => 'user', 'content' => 'もっと安いのは？' ],
+		];
+		$result = FE_Search_AI_Contextual_Retrieval::build_retrieval_query( $question, $history, [] );
+		$this->assertStringContainsString( 'もっと安いのは？', $result );
+		$this->assertStringContainsString( '会員登録プランを教えて', $result );
+		$this->assertStringNotContainsString( 'もっと安いのは？ もっと安いのは？', $result );
 	}
 
 	/**
@@ -367,7 +413,9 @@ class ContextualRetrievalTest extends TestCase {
 			[ 'role' => 'assistant', 'content' => 'どの使い方について知りたいですか？たとえば、会員登録や利用規約、プライバシーポリシーについてご案内できます。' ],
 		];
 		$details = FE_Search_AI_Contextual_Retrieval::decide_with_details( '教えて', $history, [] );
-		$this->assertSame( 3, $details['offered_entity_count'] );
+		// Tokenizer-level entities: 会員, 登録, 利用, 規約,
+		// プライバシーポリシー, 案内 (使い方 also appears in the user turn).
+		$this->assertSame( 6, $details['offered_entity_count'] );
 	}
 
 	/**
@@ -417,7 +465,9 @@ class ContextualRetrievalTest extends TestCase {
 	}
 
 	/**
-	 * Test extract_entities picks up katakana runs and kanji compounds.
+	 * Test extract_entities picks up Japanese content morphemes via the
+	 * configured tokenizer, including short kanji terms below the old
+	 * four-character threshold.
 	 *
 	 * @since 1.5.0
 	 * @return void
@@ -425,7 +475,25 @@ class ContextualRetrievalTest extends TestCase {
 	public function test_extract_entities_finds_japanese_terms() {
 		$entities = FE_Search_AI_Contextual_Retrieval::extract_entities( 'ベクトル検索と店頭販売の設定について' );
 		$this->assertContains( 'ベクトル', $entities );
-		$this->assertContains( '店頭販売', $entities );
+		$this->assertContains( '店頭', $entities );
+		$this->assertContains( '販売', $entities );
+	}
+
+	/**
+	 * Test extract_entities finds short kanji terms that the previous
+	 * four-character threshold could not detect ("岡山県" splits to
+	 * "岡山" + len-1 "県", "求人" is two chars).
+	 *
+	 * @since 1.5.0
+	 * @return void
+	 */
+	public function test_extract_entities_finds_short_kanji_terms() {
+		$entities = FE_Search_AI_Contextual_Retrieval::extract_entities( '岡山県の求人を教えて' );
+		$this->assertContains( '岡山', $entities );
+		$this->assertContains( '求人', $entities );
+		// Verb stems ending in hiragana are not entities.
+		$this->assertNotContains( '教え', $entities );
+		$this->assertNotContains( 'て', $entities );
 	}
 
 	/**
@@ -470,8 +538,12 @@ class ContextualRetrievalTest extends TestCase {
 			}
 		);
 		$entities = FE_Search_AI_Contextual_Retrieval::extract_entities( '中途採用と店頭販売について' );
+		// The tokenizer splits the compound, but the containment rule
+		// still honors the registered stop term.
 		$this->assertNotContains( '中途採用', $entities );
-		$this->assertContains( '店頭販売', $entities );
+		$this->assertNotContains( '採用', $entities );
+		$this->assertContains( '店頭', $entities );
+		$this->assertContains( '販売', $entities );
 	}
 
 	/**
@@ -486,13 +558,15 @@ class ContextualRetrievalTest extends TestCase {
 				'total_chunks' => 10,
 				'frequencies'  => [
 					'ベクトル' => 9,
-					'店頭販売' => 2,
+					'店頭'   => 2,
+					'販売'   => 2,
 				],
 			]
 		);
 		$entities = FE_Search_AI_Contextual_Retrieval::extract_entities( 'ベクトル検索と店頭販売' );
 		$this->assertNotContains( 'ベクトル', $entities );
-		$this->assertContains( '店頭販売', $entities );
+		$this->assertContains( '店頭', $entities );
+		$this->assertContains( '販売', $entities );
 	}
 
 	/**
@@ -550,7 +624,8 @@ class ContextualRetrievalTest extends TestCase {
 			]
 		);
 		$entities = FE_Search_AI_Contextual_Retrieval::extract_entities( '店頭販売' );
-		$this->assertContains( '店頭販売', $entities );
+		$this->assertContains( '店頭', $entities );
+		$this->assertContains( '販売', $entities );
 	}
 
 	/**
@@ -663,12 +738,38 @@ class ContextualRetrievalTest extends TestCase {
 	/**
 	 * Test that an underspecified first question is decided as clarify.
 	 *
+	 * Only pure-filler questions clarify now; a question carrying any
+	 * substantive content retrieves even when it contains no extractable
+	 * entity.
+	 *
 	 * @since 1.5.0
 	 * @return void
 	 */
 	public function test_decide_vague_question_returns_clarify() {
 		$this->assertSame(
 			FE_Search_AI_Contextual_Retrieval::DECISION_CLARIFY,
+			FE_Search_AI_Contextual_Retrieval::decide( '教えてください', [], [] )
+		);
+	}
+
+	/**
+	 * Test that a question carrying non-filler content retrieves even when
+	 * no entity can be extracted from it.
+	 *
+	 * Japanese short kanji terms ("岡山県" is 3 chars, "求人" is 2) never
+	 * reach the 4-char entity threshold, but they are still real content
+	 * the retriever can match — regression test for entity_free clarify.
+	 *
+	 * @since 1.5.0
+	 * @return void
+	 */
+	public function test_decide_short_kanji_question_retrieves() {
+		$this->assertSame(
+			FE_Search_AI_Contextual_Retrieval::DECISION_RETRIEVE,
+			FE_Search_AI_Contextual_Retrieval::decide( '岡山県の求人を教えて', [], [] )
+		);
+		$this->assertSame(
+			FE_Search_AI_Contextual_Retrieval::DECISION_RETRIEVE,
 			FE_Search_AI_Contextual_Retrieval::decide( '使い方を教えて', [], [] )
 		);
 	}
@@ -684,6 +785,33 @@ class ContextualRetrievalTest extends TestCase {
 			FE_Search_AI_Contextual_Retrieval::DECISION_RETRIEVE,
 			FE_Search_AI_Contextual_Retrieval::decide( 'FE Search AI Proの価格は？', [], [] )
 		);
+	}
+
+	/**
+	 * Test that a filler follow-up retrieves when an earlier user message
+	 * carries the topic (prior_context), but clarifies when history only
+	 * contains small talk.
+	 *
+	 * @since 1.5.0
+	 * @return void
+	 */
+	public function test_decide_filler_followup_uses_prior_context() {
+		$history = [
+			[ 'role' => 'user', 'content' => '岡山県の求人を教えて' ],
+			[ 'role' => 'assistant', 'content' => '岡山県の求人情報です。' ],
+		];
+		$details = FE_Search_AI_Contextual_Retrieval::decide_with_details( '教えて', $history, [] );
+		$this->assertSame( FE_Search_AI_Contextual_Retrieval::DECISION_RETRIEVE, $details['decision'] );
+		$this->assertSame( 'prior_context', $details['reason'] );
+
+		// Small-talk-only history is not a topic anchor.
+		$history = [
+			[ 'role' => 'user', 'content' => 'こんにちは' ],
+			[ 'role' => 'assistant', 'content' => 'こんにちは！' ],
+		];
+		$details = FE_Search_AI_Contextual_Retrieval::decide_with_details( '教えて', $history, [] );
+		$this->assertSame( FE_Search_AI_Contextual_Retrieval::DECISION_CLARIFY, $details['decision'] );
+		$this->assertSame( 'filler_question', $details['reason'] );
 	}
 
 	/**
@@ -732,7 +860,7 @@ class ContextualRetrievalTest extends TestCase {
 		];
 		$details = FE_Search_AI_Contextual_Retrieval::decide_with_details( 'もっと安いのは？', $history, [] );
 		$this->assertSame( FE_Search_AI_Contextual_Retrieval::DECISION_RETRIEVE, $details['decision'] );
-		$this->assertSame( 'entities', $details['reason'] );
+		$this->assertSame( 'content', $details['reason'] );
 		$this->assertSame( 0, $details['question_entity_count'] );
 		$this->assertGreaterThan( 0, $details['history_entity_count'] );
 
@@ -760,10 +888,10 @@ class ContextualRetrievalTest extends TestCase {
 		$this->assertSame( FE_Search_AI_Contextual_Retrieval::DECISION_RETRIEVE, $details['decision'] );
 		$this->assertSame( 'clarify_guard', $details['reason'] );
 
-		// Entity-free first turn -> clarify.
-		$details = FE_Search_AI_Contextual_Retrieval::decide_with_details( '使い方を教えて', [], [] );
+		// Filler-only first turn -> clarify.
+		$details = FE_Search_AI_Contextual_Retrieval::decide_with_details( '教えてください', [], [] );
 		$this->assertSame( FE_Search_AI_Contextual_Retrieval::DECISION_CLARIFY, $details['decision'] );
-		$this->assertSame( 'entity_free', $details['reason'] );
+		$this->assertSame( 'filler_question', $details['reason'] );
 
 		// Filter override keeps the heuristic values alongside the reason.
 		add_filter(
@@ -772,11 +900,11 @@ class ContextualRetrievalTest extends TestCase {
 				return 'retrieve';
 			}
 		);
-		$details = FE_Search_AI_Contextual_Retrieval::decide_with_details( '使い方を教えて', [], [] );
+		$details = FE_Search_AI_Contextual_Retrieval::decide_with_details( '教えてください', [], [] );
 		$this->assertSame( FE_Search_AI_Contextual_Retrieval::DECISION_RETRIEVE, $details['decision'] );
 		$this->assertSame( 'filter_override', $details['reason'] );
 		$this->assertSame( FE_Search_AI_Contextual_Retrieval::DECISION_CLARIFY, $details['heuristic_decision'] );
-		$this->assertSame( 'entity_free', $details['heuristic_reason'] );
+		$this->assertSame( 'filler_question', $details['heuristic_reason'] );
 	}
 
 	/**

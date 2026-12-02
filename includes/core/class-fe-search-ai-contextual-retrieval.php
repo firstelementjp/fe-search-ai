@@ -206,6 +206,12 @@ class FE_Search_AI_Contextual_Retrieval {
 
 		if ( '' !== $question && ! empty( $history ) && self::is_contextual_query_enabled( $settings ) ) {
 
+			// The frontend echoes the current question inside the history
+			// payload; strip it so "previous turn" helpers see only real
+			// prior context. The original $history is still passed to the
+			// retrieval-query filter unchanged.
+			$prior_history = self::history_without_current( $history, $question );
+
 			/**
 			 * Filters how many recent history messages are scanned for entities.
 			 *
@@ -220,7 +226,7 @@ class FE_Search_AI_Contextual_Retrieval {
 			}
 
 			$question_has_entities = ! empty( self::extract_entities( $question ) );
-			$entity_pool           = self::collect_history_entities( array_slice( $history, -$message_limit ) );
+			$entity_pool           = self::collect_history_entities( array_slice( $prior_history, -$message_limit ) );
 			$scored                = [];
 			foreach ( $entity_pool as $key => $entry ) {
 				// Entities that only appear in assistant questions are "offered"
@@ -248,7 +254,7 @@ class FE_Search_AI_Contextual_Retrieval {
 			// expanded query away from the topic under discussion.
 			$base = $question;
 			if ( ! $question_has_entities ) {
-				$last_user = self::last_user_message_text( array_slice( $history, -$message_limit ) );
+				$last_user = self::last_user_message_text( array_slice( $prior_history, -$message_limit ) );
 				if ( '' !== $last_user ) {
 					$base = self::question_is_filler( $question )
 						? $last_user
@@ -324,15 +330,18 @@ class FE_Search_AI_Contextual_Retrieval {
 	/**
 	 * Decides how a question should be handled before retrieval runs.
 	 *
-	 * Heuristic order:
+	 * The gate is intentionally coarse: skipping retrieval is destructive,
+	 * so it only fires on high-precision signals. Heuristic order:
 	 * 1. Small talk (greetings, thanks, acknowledgements) -> answer directly.
-	 * 2. No entity candidates in the question or recent history -> ask the
-	 *    visitor to clarify what they want, unless the previous assistant turn
-	 *    was already a clarifying question.
+	 * 2. Pure-filler questions ("教えて", "特に希望なし") -> ask the visitor
+	 *    to clarify, unless the previous assistant turn was already a
+	 *    clarifying question or an earlier user message carries a topic
+	 *    contextual expansion can anchor retrieval to.
 	 * 3. Everything else -> run retrieval.
 	 *
-	 * The `fe_search_ai_retrieval_decision` filter can override the result,
-	 * e.g. to plug in a model-based decision such as TypeSafe's Jev.
+	 * Finer-grained judgment (vague but non-filler questions) is delegated
+	 * to external decision models via the `fe_search_ai_retrieval_decision`
+	 * filter, e.g. TypeSafe's Jev.
 	 *
 	 * @since 1.5.0
 	 * @param string $question Sanitized user question.
@@ -347,21 +356,24 @@ class FE_Search_AI_Contextual_Retrieval {
 	}
 
 	/**
-	 * Decides how a question should be handled, with diagnostic counts.
+	 * Decides how a question should be handled, with diagnostic details.
 	 *
-	 * Same decision logic as decide() but also returns the entity counts
-	 * that drove it, so callers can log safe numeric metadata explaining
-	 * why a turn retrieved, answered, or asked for clarification.
+	 * Same decision logic as decide() but also returns the signals used,
+	 * so callers can log safe metadata explaining why a turn retrieved,
+	 * answered, or asked for clarification. Entity counts are still
+	 * computed for diagnostics and for external decision models reading
+	 * $details, but the verdict itself only depends on whether the
+	 * question carries any retrievable (non-filler) content.
 	 *
 	 * @since 1.5.0
 	 * @param string $question Sanitized user question.
 	 * @param array  $history  Sanitized conversation history.
 	 * @param array  $settings Plugin settings array.
 	 * @return array {
-	 *     decision, reason (small_talk|entities|clarify_guard|entity_free|
-	 *     empty_question|filter_override), heuristic_decision,
+	 *     decision, reason (small_talk|content|prior_context|clarify_guard|
+	 *     filler_question|empty_question|filter_override), heuristic_decision,
 	 *     heuristic_reason, question_entity_count, history_entity_count,
-	 *     offered_entity_count
+	 *     offered_entity_count, question_is_filler
 	 * }.
 	 */
 	public static function decide_with_details( $question, array $history, array $settings ) {
@@ -371,14 +383,19 @@ class FE_Search_AI_Contextual_Retrieval {
 		$question_entities = [];
 		$history_entities  = [];
 		$offered_count     = 0;
+		$is_filler         = false;
 
 		if ( '' !== $question ) {
 			if ( self::is_small_talk( $question ) ) {
 				$decision = self::DECISION_ANSWER;
 				$reason   = 'small_talk';
 			} else {
+				// Strip the echoed current question the frontend appends
+				// to the history payload so prior-context signals only
+				// reflect real earlier turns.
+				$prior_history     = self::history_without_current( $history, $question );
 				$question_entities = self::extract_entities( $question );
-				$entity_pool       = self::collect_history_entities( array_slice( $history, -self::DEFAULT_HISTORY_MESSAGES ) );
+				$entity_pool       = self::collect_history_entities( array_slice( $prior_history, -self::DEFAULT_HISTORY_MESSAGES ) );
 				$history_entities  = array_values(
 					array_map(
 						function ( $entry ) {
@@ -395,15 +412,24 @@ class FE_Search_AI_Contextual_Retrieval {
 						}
 					)
 				);
-				if ( ! empty( $question_entities ) || ! empty( $history_entities ) ) {
-					$reason = 'entities';
-				} elseif ( self::last_assistant_was_clarifying( $history ) ) {
-					// Entity-free reply to an assistant question is treated as
+				$is_filler         = self::question_is_filler( $question );
+				if ( ! $is_filler ) {
+					// Any non-filler content is a retrieval signal; finer
+					// "is this specific enough" judgment is left to
+					// external decision models.
+					$reason = 'content';
+				} elseif ( self::last_assistant_was_clarifying( $prior_history ) ) {
+					// A filler reply to an assistant question is treated as
 					// an answer to that question, not a new vague topic.
 					$reason = 'clarify_guard';
+				} elseif ( self::has_substantive_user_message( $prior_history ) ) {
+					// A vague follow-up after a substantive user message is
+					// anchored by contextual query expansion, so retrieval
+					// still runs.
+					$reason = 'prior_context';
 				} else {
 					$decision = self::DECISION_CLARIFY;
-					$reason   = 'entity_free';
+					$reason   = 'filler_question';
 				}
 			}
 		}
@@ -433,6 +459,7 @@ class FE_Search_AI_Contextual_Retrieval {
 			'question_entity_count' => count( $question_entities ),
 			'history_entity_count'  => count( $history_entities ),
 			'offered_entity_count'  => $offered_count,
+			'question_is_filler'    => $is_filler,
 		];
 
 		$decision = (string) apply_filters( 'fe_search_ai_retrieval_decision', $decision, $question, $history, $settings, $details );
@@ -456,6 +483,7 @@ class FE_Search_AI_Contextual_Retrieval {
 			'question_entity_count' => count( $question_entities ),
 			'history_entity_count'  => count( $history_entities ),
 			'offered_entity_count'  => $offered_count,
+			'question_is_filler'    => $is_filler,
 		];
 	}
 
@@ -587,14 +615,27 @@ class FE_Search_AI_Contextual_Retrieval {
 	 */
 	private static function collect_history_entities( array $messages ) {
 		$entities = [];
+		$contents = [];
+		$metas    = [];
 		foreach ( $messages as $message ) {
 			if ( ! is_array( $message ) || empty( $message['content'] ) || ! is_string( $message['content'] ) ) {
 				continue;
 			}
 			$role       = isset( $message['role'] ) ? (string) $message['role'] : '';
-			$from_user  = 'user' === $role;
-			$from_offer = 'assistant' === $role && self::text_is_question( $message['content'] );
-			foreach ( self::extract_entities( $message['content'] ) as $entity ) {
+			$contents[] = $message['content'];
+			$metas[]    = [
+				'from_user'  => 'user' === $role,
+				'from_offer' => 'assistant' === $role && self::text_is_question( $message['content'] ),
+			];
+		}
+
+		// Entities are extracted in one batched call so Japanese texts share
+		// a single tokenizer request.
+		$extracted = self::extract_entities_many( $contents );
+		foreach ( $extracted as $i => $terms ) {
+			$from_user  = $metas[ $i ]['from_user'];
+			$from_offer = $metas[ $i ]['from_offer'];
+			foreach ( $terms as $entity ) {
 				$key = mb_strtolower( $entity );
 				if ( ! isset( $entities[ $key ] ) ) {
 					$entities[ $key ] = [
@@ -679,23 +720,60 @@ class FE_Search_AI_Contextual_Retrieval {
 	}
 
 	/**
-	 * Returns the default filler terms treated as carrying no search intent.
+	 * Returns the filler terms merged from all i18n files.
+	 *
+	 * Each `includes/i18n/{locale}.php` file may declare a `weak_reply_terms`
+	 * list of filler/vague terms that carry no search intent ("教えて",
+	 * "特に希望なし", ...). Lists from every language are merged so visitor
+	 * text is filtered regardless of the site locale, mirroring
+	 * `small_talk` / `entity_stop_terms`.
 	 *
 	 * @since 1.5.0
-	 * @return string[]
+	 * @return string[] Filler terms stripped when detecting vague replies.
 	 */
 	private static function get_weak_reply_terms() {
-		return [
-			'特に希望なし', '特になし', '特にない', '特に', 'とくに',
-			'希望なし', '希望', 'なし', 'ない', '無し', 'ありません',
-			'ください', 'お願い', 'おねがい', '頼む', 'たのむ',
-			'教えて', 'おしえて', 'お聞かせ',
-			'ですか', 'ますか', 'でしょうか', 'でしょう', 'です', 'ます',
-			'うん', 'はい', 'いいえ', 'いや', 'ええ', 'そう',
-			'何でも', 'なんでも', 'どれでも', 'どちらでも', '全部', 'ぜんぶ', 'すべて',
-			'大丈夫', 'だいじょうぶ', '問題ない', '問題なし', 'いい',
-			'何', 'なん', 'なに', 'どれ',
-		];
+		$terms    = [];
+		$i18n_dir = FE_SEARCH_AI_PLUGIN_DIR . 'includes/i18n/';
+		$files    = glob( $i18n_dir . '*.php' );
+
+		if ( is_array( $files ) ) {
+			foreach ( $files as $file ) {
+				$lang_data = include $file;
+				if ( ! empty( $lang_data['weak_reply_terms'] ) && is_array( $lang_data['weak_reply_terms'] ) ) {
+					$terms = array_merge( $terms, $lang_data['weak_reply_terms'] );
+				}
+			}
+		}
+
+		return array_values( array_unique( array_map( 'strval', $terms ) ) );
+	}
+
+	/**
+	 * Drops the trailing history entry when it echoes the current question.
+	 *
+	 * The frontend pushes the question into session history before sending
+	 * the request, so the payload's last user message is always the current
+	 * question itself. Helpers scanning for "previous" turns must not treat
+	 * it as prior context, otherwise a vague question would anchor the
+	 * query to its own filler text instead of the last substantive user
+	 * message.
+	 *
+	 * @since 1.5.0
+	 * @param array  $history  Sanitized conversation history.
+	 * @param string $question Current user question.
+	 * @return array History with an echoed current question removed.
+	 */
+	private static function history_without_current( array $history, $question ) {
+		$last = end( $history );
+		if ( is_array( $last )
+			&& 'user' === ( $last['role'] ?? '' )
+			&& isset( $last['content'] )
+			&& is_string( $last['content'] )
+			&& trim( $last['content'] ) === trim( (string) $question )
+		) {
+			array_pop( $history );
+		}
+		return $history;
 	}
 
 	/**
@@ -714,6 +792,34 @@ class FE_Search_AI_Contextual_Retrieval {
 			return mb_substr( trim( $message['content'] ), 0, 200 );
 		}
 		return '';
+	}
+
+	/**
+	 * Whether the history contains at least one substantive user message.
+	 *
+	 * A message counts as substantive when it carries retrievable content:
+	 * not empty, not small talk, and not pure filler. Used by the decision
+	 * gate so a vague follow-up ("教えて", "特に希望なし") still retrieves
+	 * when an earlier user turn established the topic.
+	 *
+	 * @since 1.5.0
+	 * @param array $history Sanitized conversation history.
+	 * @return bool
+	 */
+	private static function has_substantive_user_message( array $history ) {
+		foreach ( $history as $message ) {
+			if ( ! is_array( $message ) || 'user' !== ( $message['role'] ?? '' ) ) {
+				continue;
+			}
+			$content = isset( $message['content'] ) && is_string( $message['content'] ) ? trim( $message['content'] ) : '';
+			if ( '' === $content ) {
+				continue;
+			}
+			if ( ! self::is_small_talk( $content ) && ! self::question_is_filler( $content ) ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -747,83 +853,188 @@ class FE_Search_AI_Contextual_Retrieval {
 	/**
 	 * Extracts entity candidates from free text deterministically.
 	 *
-	 * Candidates come from four patterns: quoted spans, Latin phrases that
-	 * contain an uppercase letter or digit, katakana runs of three or more
-	 * characters, and kanji compounds of four or more characters. Generic
-	 * terms in the stop list are removed.
+	 * Candidates come from quoted spans, Latin phrases that contain an
+	 * uppercase letter or digit, and — for Japanese text — morphemes
+	 * produced by the configured tokenizer (TinySegmenter or the Yahoo MA
+	 * API, following the same setting as the keyword index). Stop words
+	 * from the shared i18n lists and the entity-specific stop terms are
+	 * removed. When no Japanese tokenizer is available, katakana runs and
+	 * kanji compounds of two or more characters serve as the fallback.
 	 *
 	 * @since 1.5.0
 	 * @param string $text Source text.
 	 * @return string[] Unique candidate terms in order of appearance.
 	 */
 	public static function extract_entities( $text ) {
-		$text = (string) $text;
-		if ( '' === $text ) {
-			return [];
-		}
+		$result = self::extract_entities_many( [ $text ] );
+		return $result[0] ?? [];
+	}
 
-		$candidates = [];
-
-		// Quoted spans: 「...」, 『...』, “...”, "...".
-		if ( preg_match_all( '/[「『“"]([^」』”"]{2,40})[」』”"]/u', $text, $matches ) ) {
-			foreach ( $matches[1] as $quoted ) {
-				$quoted = trim( $quoted );
-				if ( '' !== $quoted ) {
-					$candidates[] = $quoted;
-				}
-			}
-		}
-
-		// Latin phrases: keep runs containing an uppercase letter or digit so
-		// brand names like "FE Search AI Pro" survive while plain English
-		// sentence text is dropped.
-		if ( preg_match_all( '/[A-Za-z0-9][A-Za-z0-9+&._-]*(?:\s+[A-Za-z0-9+&._-]+)*/u', $text, $matches ) ) {
-			foreach ( $matches[0] as $phrase ) {
-				$phrase = self::trim_latin_phrase( $phrase );
-				if ( '' !== $phrase && mb_strlen( $phrase ) >= 3 && preg_match( '/[A-Z0-9]/', $phrase ) ) {
-					$candidates[] = $phrase;
-				}
-			}
-		}
-
-		// Katakana runs of three or more characters.
-		if ( preg_match_all( '/[ァ-ヶー]{3,}/u', $text, $matches ) ) {
-			foreach ( $matches[0] as $katakana ) {
-				$candidates[] = $katakana;
-			}
-		}
-
-		// Kanji compounds of four or more characters.
-		if ( preg_match_all( '/[一-龯々]{4,}/u', $text, $matches ) ) {
-			foreach ( $matches[0] as $kanji ) {
-				$candidates[] = $kanji;
-			}
-		}
+	/**
+	 * Extracts entity candidates from multiple texts in one batch.
+	 *
+	 * Japanese texts are tokenized in a single batched call so the Yahoo MA
+	 * path costs only one API request per batch regardless of message
+	 * count, honoring the API's rate limit.
+	 *
+	 * @since 1.5.0
+	 * @param string[] $texts Source texts.
+	 * @return array Token lists aligned with the input order.
+	 */
+	public static function extract_entities_many( array $texts ) {
+		$texts = array_map( 'strval', $texts );
 
 		/**
 		 * Filters the generic stop terms removed from entity candidates.
 		 *
+		 * The default list merges the entity-specific stop terms with the
+		 * shared `stop_words` dictionaries from every i18n file, so the
+		 * `fe_search_ai_stop_words` filter (e.g. Pro custom stop words)
+		 * applies here as well.
+		 *
 		 * @since 1.5.0
 		 *
 		 * @param string[] $stop_terms Default stop terms.
-		 * @param string   $text       Source text.
+		 * @param string   $text       Source text ('' for batched calls).
 		 */
-		$stop_terms = (array) apply_filters( 'fe_search_ai_contextual_query_stop_terms', self::get_entity_stop_terms(), $text );
+		$stop_terms = (array) apply_filters(
+			'fe_search_ai_contextual_query_stop_terms',
+			array_merge( self::get_entity_stop_terms(), self::get_weak_reply_terms(), FE_Search_AI_Tokenizer::stop_terms_all_locales() ),
+			''
+		);
 		$stop_map   = [];
 		foreach ( $stop_terms as $term ) {
 			$stop_map[ mb_strtolower( (string) $term ) ] = true;
 		}
 
-		$unique = [];
-		foreach ( $candidates as $candidate ) {
-			$key = mb_strtolower( $candidate );
-			if ( isset( $stop_map[ $key ] ) || isset( $unique[ $key ] ) ) {
-				continue;
+		// Collect Japanese texts for one batched tokenizer call.
+		$ja_indexes = [];
+		foreach ( $texts as $i => $text ) {
+			if ( '' !== $text && preg_match( '/[\x{3040}-\x{30FF}\x{4E00}-\x{9FFF}]/u', $text ) ) {
+				$ja_indexes[] = $i;
 			}
-			$unique[ $key ] = $candidate;
+		}
+		$ja_tokens      = [];
+		$tokenizer_live = FE_Search_AI_Tokenizer::ja_tokenizer_available();
+		if ( $tokenizer_live && ! empty( $ja_indexes ) ) {
+			$ja_tokens = FE_Search_AI_Tokenizer::tokenize_ja_many(
+				array_map(
+					function ( $i ) use ( $texts ) {
+						return $texts[ $i ];
+					},
+					$ja_indexes
+				)
+			);
 		}
 
-		return self::filter_common_terms( array_values( $unique ) );
+		$per_text = [];
+		foreach ( $texts as $i => $text ) {
+			$candidates = [];
+			if ( '' !== $text ) {
+				// Quoted spans: 「...」, 『...』, “...”, "...".
+				if ( preg_match_all( '/[「『“"]([^」』”"]{2,40})[」』”"]/u', $text, $matches ) ) {
+					foreach ( $matches[1] as $quoted ) {
+						$quoted = trim( $quoted );
+						if ( '' !== $quoted ) {
+							$candidates[] = $quoted;
+						}
+					}
+				}
+
+				// Latin phrases: keep runs containing an uppercase letter or
+				// digit so brand names like "FE Search AI Pro" survive while
+				// plain English sentence text is dropped.
+				if ( preg_match_all( '/[A-Za-z0-9][A-Za-z0-9+&._-]*(?:\s+[A-Za-z0-9+&._-]+)*/u', $text, $matches ) ) {
+					foreach ( $matches[0] as $phrase ) {
+						$phrase = self::trim_latin_phrase( $phrase );
+						if ( '' !== $phrase && mb_strlen( $phrase ) >= 3 && preg_match( '/[A-Z0-9]/', $phrase ) ) {
+							$candidates[] = $phrase;
+						}
+					}
+				}
+
+				$ja_pos = array_search( $i, $ja_indexes, true );
+				if ( false !== $ja_pos ) {
+					$tokens = $ja_tokens[ $ja_pos ] ?? [];
+					if ( ! empty( $tokens ) ) {
+						foreach ( $tokens as $token ) {
+							if ( mb_strlen( $token ) <= 1 ) {
+								continue;
+							}
+							// Tokens ending in hiragana are verb/adjective
+							// stems or pure-hiragana words ("教え", "知り",
+							// "安い", "もっと"); they carry no topical
+							// entity value for search anchoring.
+							if ( preg_match( '/[ぁ-ゖ]$/u', $token ) ) {
+								continue;
+							}
+							$candidates[] = $token;
+						}
+					} else {
+						// Tokenizer unavailable or returned nothing: fall
+						// back to katakana runs and kanji compounds.
+						if ( preg_match_all( '/[ァ-ヶー]{3,}/u', $text, $matches ) ) {
+							foreach ( $matches[0] as $katakana ) {
+								$candidates[] = $katakana;
+							}
+						}
+						if ( preg_match_all( '/[一-龯々]{2,}/u', $text, $matches ) ) {
+							foreach ( $matches[0] as $kanji ) {
+								$candidates[] = $kanji;
+							}
+						}
+					}
+				}
+			}
+
+			$unique = [];
+			foreach ( $candidates as $candidate ) {
+				$key = mb_strtolower( $candidate );
+				if ( isset( $stop_map[ $key ] ) || isset( $unique[ $key ] ) ) {
+					continue;
+				}
+				// A candidate contained inside a longer stop term (e.g.
+				// "採用" inside the custom stop word "中途採用") is dropped
+				// so compound stop terms still apply after the tokenizer
+				// splits them into morphemes.
+				$contained = false;
+				foreach ( $stop_terms as $stop_term ) {
+					$stop_key = mb_strtolower( (string) $stop_term );
+					if ( mb_strlen( $stop_key ) > mb_strlen( $key ) && false !== mb_strpos( $stop_key, $key ) ) {
+						$contained = true;
+						break;
+					}
+				}
+				if ( $contained ) {
+					continue;
+				}
+				$unique[ $key ] = $candidate;
+			}
+			$per_text[ $i ] = array_values( $unique );
+		}
+
+		// Run the document-frequency check once over the union of all
+		// candidates instead of once per text.
+		$union = [];
+		foreach ( $per_text as $list ) {
+			foreach ( $list as $candidate ) {
+				$union[ mb_strtolower( $candidate ) ] = $candidate;
+			}
+		}
+		$kept = array_fill_keys( array_map( 'mb_strtolower', self::filter_common_terms( array_values( $union ) ) ), true );
+
+		foreach ( $per_text as $i => $list ) {
+			$per_text[ $i ] = array_values(
+				array_filter(
+					$list,
+					function ( $candidate ) use ( $kept ) {
+						return isset( $kept[ mb_strtolower( $candidate ) ] );
+					}
+				)
+			);
+		}
+
+		return array_values( $per_text );
 	}
 
 	/**

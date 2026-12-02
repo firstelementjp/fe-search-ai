@@ -90,4 +90,19 @@ return [
 		'アップグレード',
 		'エンタープライズ',
 	],
+	// Filler/vague terms that carry no search intent on their own. A
+	// question reduced to these terms only is treated as a vague reply:
+	// dropped from the expanded query base and, with no substantive
+	// history, routed to the clarify decision.
+	'weak_reply_terms'  => [
+		'特に希望なし', '特になし', '特にない', '特に', 'とくに',
+		'希望なし', '希望', 'なし', 'ない', '無し', 'ありません',
+		'ください', 'お願い', 'おねがい', '頼む', 'たのむ',
+		'教えて', 'おしえて', 'お聞かせ',
+		'ですか', 'ますか', 'でしょうか', 'でしょう', 'です', 'ます',
+		'うん', 'はい', 'いいえ', 'いや', 'ええ', 'そう',
+		'何でも', 'なんでも', 'どれでも', 'どちらでも', '全部', 'ぜんぶ', 'すべて',
+		'大丈夫', 'だいじょうぶ', '問題ない', '問題なし', 'いい',
+		'何', 'なん', 'なに', 'どれ',
+	],
 ];

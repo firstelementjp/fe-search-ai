@@ -332,6 +332,7 @@ class FE_Search_AI_Chat_Handler {
 				'question_entity_count' => $decision_details['question_entity_count'],
 				'history_entity_count'  => $decision_details['history_entity_count'],
 				'offered_entity_count'  => $decision_details['offered_entity_count'],
+				'question_is_filler'    => (bool) $decision_details['question_is_filler'],
 			];
 			if ( 'filter_override' === $decision_details['reason'] ) {
 				$decision_log['heuristic_decision'] = $decision_details['heuristic_decision'];
