@@ -359,6 +359,75 @@ class ChatHandlerTest extends TestCase {
 	}
 
 	/**
+	 * Test explicit answer-language requests resolve to the requested code.
+	 *
+	 * @since 1.5.0
+	 * @return void
+	 */
+	public function test_requested_language_in_text_detects_requests() {
+		$method = new ReflectionMethod( 'FESearchAI\Ajax\FE_Search_AI_Chat_Handler', 'requested_language_in_text' );
+		$method->setAccessible( true );
+
+		// Japanese request phrasing.
+		$this->assertSame( 'en', $method->invoke( null, '英語でもOK？' ) );
+		$this->assertSame( 'en', $method->invoke( null, '英語で答えてください' ) );
+		$this->assertSame( 'ja', $method->invoke( null, '日本語にして' ) );
+		$this->assertSame( 'fr', $method->invoke( null, 'フランス語でお願いします' ) );
+
+		// Latin-script request phrasing.
+		$this->assertSame( 'en', $method->invoke( null, 'please answer in English' ) );
+		$this->assertSame( 'en', $method->invoke( null, 'English please' ) );
+		$this->assertSame( 'ja', $method->invoke( null, 'Can you respond in Japanese?' ) );
+
+		// Content mentions must not trigger a switch.
+		$this->assertSame( '', $method->invoke( null, '英語の仕事はありますか' ), 'A topic mention is not a language request' );
+		$this->assertSame( '', $method->invoke( null, '英語版はありますか' ) );
+		$this->assertSame( '', $method->invoke( null, 'Do you have jobs in English?' ), 'Content phrase without a request verb' );
+		$this->assertSame( '', $method->invoke( null, 'Are there any updates?' ) );
+	}
+
+	/**
+	 * Test an earlier explicit request persists for later turns until a
+	 * different language is requested.
+	 *
+	 * @since 1.5.0
+	 * @return void
+	 */
+	public function test_detect_requested_language_uses_history() {
+		$method = new ReflectionMethod( 'FESearchAI\Ajax\FE_Search_AI_Chat_Handler', 'detect_requested_language' );
+		$method->setAccessible( true );
+
+		$history = [
+			[ 'role' => 'user', 'content' => '英語でもOK？' ],
+			[ 'role' => 'assistant', 'content' => 'Sure, here is the list.' ],
+			[ 'role' => 'user', 'content' => '求人情報を教えて' ],
+		];
+
+		// A later plain Japanese question keeps the earlier English request.
+		$this->assertSame( 'en', $method->invoke( null, 'もっと詳しく教えて', $history ) );
+
+		// A newer explicit request overrides the older one.
+		$history[] = [ 'role' => 'user', 'content' => '日本語に戻して' ];
+		$this->assertSame( 'ja', $method->invoke( null, '続きを教えて', $history ) );
+	}
+
+	/**
+	 * Test an explicit language request wins over script detection in
+	 * resolve_answer_lang_code ("英語でもOK？" is itself Japanese text).
+	 *
+	 * @since 1.5.0
+	 * @return void
+	 */
+	public function test_resolve_answer_lang_code_prefers_explicit_request() {
+		$sync_handler = $this->createMock( 'FESearchAI\Ajax\FE_Search_AI_Sync_Handler' );
+		$handler      = new \FESearchAI\Ajax\FE_Search_AI_Chat_Handler( $sync_handler );
+		$method       = new ReflectionMethod( $handler, 'resolve_answer_lang_code' );
+		$method->setAccessible( true );
+
+		$this->assertSame( 'en', $method->invoke( $handler, '英語でもOK？', [] ), 'An explicit English request beats the ja script detection' );
+	}
+
+	/**
 	 * Test resolve_answer_lang_code honours the lang request parameter.
 	 *
 	 * @since 1.4.0
@@ -655,5 +724,96 @@ class ChatHandlerTest extends TestCase {
 
 		$short = apply_filters( 'fe_search_ai_preprocess_user_question', 'short question' );
 		$this->assertSame( 'short question', $short, 'Short questions should pass through unchanged' );
+	}
+
+	/**
+	 * Test the OpenAI reasoning effort resolver defaults and filter.
+	 *
+	 * @since 1.4.2
+	 * @return void
+	 */
+	public function test_resolve_openai_reasoning_effort_defaults_and_filter() {
+		// Default is empty so the provider default applies.
+		$this->assertSame( '', \FESearchAI\Ajax\FE_Search_AI_Chat_Handler::resolve_openai_reasoning_effort( 'gpt-6-luna', 'chat', 'openai' ) );
+
+		// Invalid values are ignored.
+		$invalid = function () {
+			return 'bogus';
+		};
+		add_filter( 'fe_search_ai_openai_reasoning_effort', $invalid );
+		try {
+			$this->assertSame( '', \FESearchAI\Ajax\FE_Search_AI_Chat_Handler::resolve_openai_reasoning_effort( 'gpt-6-luna' ) );
+		} finally {
+			remove_filter( 'fe_search_ai_openai_reasoning_effort', $invalid );
+		}
+
+		// Valid values pass through and the model/purpose args reach the filter.
+		$seen  = [];
+		$valid = function ( $effort, $model, $purpose ) use ( &$seen ) {
+			$seen = [ $model, $purpose ];
+			return 'low';
+		};
+		add_filter( 'fe_search_ai_openai_reasoning_effort', $valid, 10, 3 );
+		try {
+			$this->assertSame( 'low', \FESearchAI\Ajax\FE_Search_AI_Chat_Handler::resolve_openai_reasoning_effort( 'gpt-6-luna', 'summary' ) );
+			$this->assertSame( [ 'gpt-6-luna', 'summary' ], $seen );
+		} finally {
+			remove_filter( 'fe_search_ai_openai_reasoning_effort', $valid );
+		}
+	}
+
+	/**
+	 * Test Claude sampling parameter support detection and filter.
+	 *
+	 * @since 1.4.2
+	 * @return void
+	 */
+	public function test_claude_supports_sampling_params() {
+		$this->assertTrue( \FESearchAI\Ajax\FE_Search_AI_Chat_Handler::claude_supports_sampling_params( 'claude-haiku-4-5-20251001' ) );
+		$this->assertTrue( \FESearchAI\Ajax\FE_Search_AI_Chat_Handler::claude_supports_sampling_params( 'claude-sonnet-4-5' ) );
+		$this->assertTrue( \FESearchAI\Ajax\FE_Search_AI_Chat_Handler::claude_supports_sampling_params( 'claude-3-5-sonnet-20241022' ) );
+		$this->assertTrue( \FESearchAI\Ajax\FE_Search_AI_Chat_Handler::claude_supports_sampling_params( 'unrecognized-id' ) );
+
+		$this->assertFalse( \FESearchAI\Ajax\FE_Search_AI_Chat_Handler::claude_supports_sampling_params( 'claude-haiku-5-5' ) );
+		$this->assertFalse( \FESearchAI\Ajax\FE_Search_AI_Chat_Handler::claude_supports_sampling_params( 'claude-sonnet-5-5' ) );
+		$this->assertFalse( \FESearchAI\Ajax\FE_Search_AI_Chat_Handler::claude_supports_sampling_params( 'claude-fable-5-2' ) );
+		$this->assertFalse( \FESearchAI\Ajax\FE_Search_AI_Chat_Handler::claude_supports_sampling_params( 'claude-opus-6-0' ) );
+
+		$force = function () {
+			return true;
+		};
+		add_filter( 'fe_search_ai_claude_supports_sampling_params', $force );
+		try {
+			$this->assertTrue( \FESearchAI\Ajax\FE_Search_AI_Chat_Handler::claude_supports_sampling_params( 'claude-haiku-5-5' ) );
+		} finally {
+			remove_filter( 'fe_search_ai_claude_supports_sampling_params', $force );
+		}
+	}
+
+	/**
+	 * Test Gemini sampling parameter support detection and filter.
+	 *
+	 * @since 1.4.2
+	 * @return void
+	 */
+	public function test_gemini_supports_sampling_params() {
+		$this->assertTrue( \FESearchAI\Ajax\FE_Search_AI_Chat_Handler::gemini_supports_sampling_params( 'gemini-2.5-flash' ) );
+		$this->assertTrue( \FESearchAI\Ajax\FE_Search_AI_Chat_Handler::gemini_supports_sampling_params( 'gemini-2.5-pro' ) );
+		$this->assertTrue( \FESearchAI\Ajax\FE_Search_AI_Chat_Handler::gemini_supports_sampling_params( 'gemini-1.5-flash' ) );
+		$this->assertTrue( \FESearchAI\Ajax\FE_Search_AI_Chat_Handler::gemini_supports_sampling_params( 'unrecognized-id' ) );
+
+		$this->assertFalse( \FESearchAI\Ajax\FE_Search_AI_Chat_Handler::gemini_supports_sampling_params( 'gemini-3.5-flash-lite' ) );
+		$this->assertFalse( \FESearchAI\Ajax\FE_Search_AI_Chat_Handler::gemini_supports_sampling_params( 'gemini-3.6-flash' ) );
+		$this->assertFalse( \FESearchAI\Ajax\FE_Search_AI_Chat_Handler::gemini_supports_sampling_params( 'gemini-4-argon' ) );
+
+		$force = function () {
+			return true;
+		};
+		add_filter( 'fe_search_ai_gemini_supports_sampling_params', $force );
+		try {
+			$this->assertTrue( \FESearchAI\Ajax\FE_Search_AI_Chat_Handler::gemini_supports_sampling_params( 'gemini-3.5-flash-lite' ) );
+		} finally {
+			remove_filter( 'fe_search_ai_gemini_supports_sampling_params', $force );
+		}
 	}
 }

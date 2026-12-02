@@ -119,10 +119,36 @@ class FE_Search_AI_Cohere_Reranker {
 			return $trimmed;
 		}
 
-		$provider      = isset( $settings['provider'] ) && is_array( $settings['provider'] ) ? $settings['provider'] : [];
+		$provider     = isset( $settings['provider'] ) && is_array( $settings['provider'] ) ? $settings['provider'] : [];
+		$pro_active   = class_exists( '\\FESearchAI\\Core\\FE_Search_AI_License' ) && FE_Search_AI_License::is_pro_active();
+		$pro_settings = $pro_active ? get_option( 'fe_search_ai_pro_settings', [] ) : [];
+
+		// The Pro "Custom (Cohere-compatible)" rerank provider switches endpoint, key and model.
+		$use_custom      = $pro_active && 'custom' === (string) ( $provider['rerank'] ?? 'cohere' );
+		$custom_rerank   = isset( $pro_settings['provider']['custom_rerank'] ) && is_array( $pro_settings['provider']['custom_rerank'] )
+			? $pro_settings['provider']['custom_rerank']
+			: [];
+		$custom_endpoint = $use_custom ? trim( (string) ( $custom_rerank['endpoint'] ?? '' ) ) : '';
+		$endpoint        = '' !== $custom_endpoint ? $custom_endpoint : 'https://api.cohere.com/v1/rerank';
+
 		$encrypted_key = $provider['cohere_key'] ?? ( $rerank['cohere_api_key'] ?? '' );
 		$api_key       = FE_Search_AI_Encryption_Helper::decrypt( $encrypted_key );
-		if ( '' === trim( (string) $api_key ) ) {
+		if ( $use_custom ) {
+			$api_key = FE_Search_AI_Encryption_Helper::decrypt( $custom_rerank['api_key'] ?? '' );
+		}
+		if ( $use_custom && '' === $custom_endpoint ) {
+			$trimmed = array_slice( $chunks, 0, $top_n );
+			if ( self::is_debug_enabled() ) {
+				FE_Search_AI_Logger::log(
+					'DEBUG',
+					'Custom rerank provider selected but no endpoint is configured. Returning trimmed chunks in original order.',
+					[ 'candidates' => count( $chunks ), 'returned' => count( $trimmed ), 'top_n' => $top_n, 'items' => self::build_debug_items( $trimmed ) ]
+				);
+			}
+			return $trimmed;
+		}
+		// Custom endpoints may be keyless (self-hosted); the default Cohere API requires a key.
+		if ( '' === trim( (string) $api_key ) && ! $use_custom ) {
 			$trimmed = array_slice( $chunks, 0, $top_n );
 			if ( self::is_debug_enabled() ) {
 				FE_Search_AI_Logger::log(
@@ -139,8 +165,12 @@ class FE_Search_AI_Cohere_Reranker {
 			$timeout = 15;
 		}
 		$model = 'rerank-v3.5';
-		if ( class_exists( '\\FESearchAI\\Core\\FE_Search_AI_License' ) && FE_Search_AI_License::is_pro_active() ) {
-			$pro_settings   = get_option( 'fe_search_ai_pro_settings', [] );
+		if ( $pro_active && $use_custom ) {
+			$custom_model = trim( (string) ( $pro_settings['model']['custom_rerank_model'] ?? '' ) );
+			if ( '' !== $custom_model ) {
+				$model = sanitize_text_field( $custom_model );
+			}
+		} elseif ( $pro_active ) {
 			$model_settings = $pro_settings['model']['cohere_model'] ?? [];
 			$model_type     = $model_settings['type'] ?? '';
 			$custom_model   = $model_settings['custom'] ?? '';
@@ -178,7 +208,7 @@ class FE_Search_AI_Cohere_Reranker {
 			return $trimmed;
 		}
 
-		$cache_key = 'fe_search_ai_rerank_' . md5( $model . '|' . (string) $question . '|' . wp_json_encode( $documents ) );
+		$cache_key = 'fe_search_ai_rerank_' . md5( $endpoint . '|' . $model . '|' . (string) $question . '|' . wp_json_encode( $documents ) );
 		$cached    = get_transient( $cache_key );
 		if ( is_array( $cached ) ) {
 			$trimmed = array_slice( $cached, 0, $top_n );
@@ -193,7 +223,7 @@ class FE_Search_AI_Cohere_Reranker {
 		}
 
 		$start       = microtime( true );
-		$result      = self::request_rerank( $api_key, $question, $documents, $timeout, $model );
+		$result      = self::request_rerank( $api_key, $question, $documents, $timeout, $model, $endpoint );
 		$duration_ms = (int) round( ( microtime( true ) - $start ) * 1000 );
 
 		if ( is_wp_error( $result ) ) {
@@ -251,7 +281,7 @@ class FE_Search_AI_Cohere_Reranker {
 		FE_Search_AI_Logger::log_with_sequence(
 			'INFO',
 			'Cohere rerank succeeded.',
-			[ 'candidates' => count( $chunks ), 'documents' => count( $documents ), 'top_n' => $top_n, 'model' => $model, 'duration_ms' => $duration_ms ],
+			[ 'candidates' => count( $chunks ), 'documents' => count( $documents ), 'top_n' => $top_n, 'model' => $model, 'endpoint_host' => wp_parse_url( $endpoint, PHP_URL_HOST ), 'duration_ms' => $duration_ms ],
 			$sequence_id
 		);
 
@@ -267,9 +297,10 @@ class FE_Search_AI_Cohere_Reranker {
 	 * @param array  $documents Document strings.
 	 * @param int    $timeout   Request timeout.
 	 * @param string $model     Cohere rerank model.
+	 * @param string $endpoint  Rerank API endpoint URL.
 	 * @return array|\WP_Error
 	 */
-	private static function request_rerank( $api_key, $question, $documents, $timeout, $model = 'rerank-v3.5' ) {
+	private static function request_rerank( $api_key, $question, $documents, $timeout, $model = 'rerank-v3.5', $endpoint = 'https://api.cohere.com/v1/rerank' ) {
 		$body = [
 			'model'            => $model,
 			'query'            => (string) $question,
@@ -278,13 +309,15 @@ class FE_Search_AI_Cohere_Reranker {
 			'return_documents' => false,
 		];
 
+		$headers = [ 'Content-Type' => 'application/json' ];
+		if ( '' !== trim( (string) $api_key ) ) {
+			$headers['Authorization'] = 'Bearer ' . $api_key;
+		}
+
 		$response = wp_remote_post(
-			'https://api.cohere.com/v1/rerank',
+			$endpoint,
 			[
-				'headers' => [
-					'Content-Type'  => 'application/json',
-					'Authorization' => 'Bearer ' . $api_key,
-				],
+				'headers' => $headers,
 				'body'    => wp_json_encode( $body ),
 				'timeout' => $timeout,
 			]

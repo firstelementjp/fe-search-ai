@@ -75,6 +75,7 @@ add_action(
 		$sync_handler   = new FESearchAI\Ajax\FE_Search_AI_Sync_Handler();
 
 		\FESearchAI\Core\FE_Search_AI_Cohere_Reranker::register();
+		\FESearchAI\Core\FE_Search_AI_Contextual_Retrieval::register();
 		\FESearchAI\Core\FE_Search_AI_Retrieval_Trace_Recorder::register();
 		\FESearchAI\Core\FE_Search_AI_Multilingual::register();
 
@@ -128,6 +129,49 @@ add_filter(
 		return isset( $options['advanced']['log_retention_days'] ) ? max( 1, (int) $options['advanced']['log_retention_days'] ) : $days;
 	},
 	5
+);
+
+/**
+ * Shortens the DNS/connect phase timeout for requests to external AI API hosts.
+ *
+ * Requests does not expose a connect timeout through wp_remote_post(); it falls back to its
+ * 10-second default and then retries on a second transport, which can stall a
+ * chat turn for ~15s on DNS or connectivity issues. Failing fast lets the
+ * retrieval pipeline fall back to keyword-only results sooner. Custom endpoints
+ * (e.g. Qdrant, OpenAI-compatible providers) can be added via the hosts filter.
+ *
+ * @since 1.4.2
+ *
+ * @param resource $handle      cURL handle for the request.
+ * @param array    $parsed_args HTTP request arguments.
+ * @param string   $url         Request URL.
+ */
+add_action(
+	'http_api_curl',
+	static function ( $handle, $parsed_args, $url ) {
+		$ai_hosts = apply_filters(
+			'fe_search_ai_fast_fail_hosts',
+			[
+				'api.openai.com',
+				'api.anthropic.com',
+				'generativelanguage.googleapis.com',
+				'api.cohere.com',
+				'api.cohere.ai',
+			]
+		);
+
+		$host = wp_parse_url( $url, PHP_URL_HOST );
+		if ( ! is_string( $host ) || ! in_array( strtolower( $host ), array_map( 'strtolower', (array) $ai_hosts ), true ) ) {
+			return;
+		}
+
+		$connect_timeout_ms = (int) apply_filters( 'fe_search_ai_http_connect_timeout_ms', 5000 );
+		if ( $connect_timeout_ms > 0 ) {
+			curl_setopt( $handle, CURLOPT_CONNECTTIMEOUT_MS, $connect_timeout_ms );
+		}
+	},
+	10,
+	3
 );
 
 /**

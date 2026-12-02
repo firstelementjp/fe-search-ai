@@ -270,3 +270,26 @@ Optional announcement integrations (announce job in release.yml, all opt-in):
 - The Sync screen shows index health metrics and retrieval trace `source_counts`.
 - If final trace items lack BM25, check whether `wp_fe_search_ai_vectors.keyword_token_count` is zero while `keyword_index` rows exist. Running **Rebuild Index** normally resolves this.
 - Typical validation query: `店頭販売` should rank the expected post first/second after the index is rebuilt.
+
+## Roadmap: Observability & Evaluation Loop
+
+Planned for a release after the next one. Goal: give site owners (and ourselves) enough material to run a measure → evaluate → improve loop for answer quality, presented as a graphical WordPress UI.
+
+### Data foundation (done)
+
+- Conversation logs (`fe_search_ai_logs`) carry `sequence_id` since Pro DB 1.4.0, so each conversation row joins deterministically to `fe_search_ai_system_logs` events and `fe_search_ai_retrieval_traces`/`_items` on the same key.
+- Trace capture records per-candidate `scores`/`ranks`/`source` (BM25, Qdrant, RRF, Cohere) plus `query_hash`, `pipeline` flags, and `candidate_count` — ZDR-safe (no query text).
+- Conversation logs already store `context_found`, `rating` (thumbs up/down), `purpose`, and consent-gated `question`/`answer`/`rewritten_query`.
+- System logs are a per-request event timeline via `sequence_id` + `sequence_order` (rewrite, embedding, search, rerank, stream timings, fallback reasons).
+
+### Remaining work
+
+1. **Trace query layer** — read APIs the current write path lacks: `get_trace_by_sequence_id()`, trace-item fetch, and an admin AJAX/REST endpoint to expose them.
+2. **Drill-down UI** — from the Pro System Logs list, expand a conversation row into: retrieval pipeline breakdown (per-source hits, RRF merge, rerank deltas), per-candidate score/rank table, and the system-log event timeline for that `sequence_id`.
+3. **Dashboard** — aggregates over the same tables: request volume, `context_found` rate, rating distribution, fallback/error rates by provider, latency breakdown, index health.
+4. **Evaluation loop UX** — surface low-rated/failed conversations with their traces so a user can replay or tweak; longer-term, LLM-assisted suggestions (prompt/candidate-limit/model changes) driven by the aggregated signals.
+
+### Design constraints
+
+- Keep ZDR invariants: traces keep hash-only query representation; conversation text stays consent-gated; drill-downs render server-side only (no new outbound data).
+- The drill-down must respect existing retention periods — joined data may already be partially rotated.

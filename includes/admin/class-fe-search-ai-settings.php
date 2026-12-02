@@ -490,6 +490,7 @@ class FE_Search_AI_Settings {
 		add_settings_field( 'fe_search_ai_site_purpose', __( 'Site Purpose (AI)', 'fe-search-ai' ), [ $this, 'site_purpose_field_html' ], $page_slug, 'fe_search_ai_prompt_section' );
 		add_settings_field( 'fe_search_ai_system_prompt', __( 'Base System Prompt', 'fe-search-ai' ), [ $this, 'system_prompt_field_html' ], $page_slug, 'fe_search_ai_prompt_section' );
 		add_settings_field( 'fe_search_ai_structured_output', __( 'Structured Output', 'fe-search-ai' ), [ $this, 'structured_output_field_html' ], $page_slug, 'fe_search_ai_prompt_section' );
+		add_settings_field( 'fe_search_ai_contextual_query', __( 'Contextual Query Expansion', 'fe-search-ai' ), [ $this, 'contextual_query_field_html' ], $page_slug, 'fe_search_ai_prompt_section' );
 
 		// ------------------
 		// Privacy Tab
@@ -544,6 +545,7 @@ class FE_Search_AI_Settings {
 		$enabled                = isset( $rerank['enabled'] ) ? ! empty( $rerank['enabled'] ) : true;
 		$top_n                  = isset( $rerank['top_n'] ) ? (int) $rerank['top_n'] : 5;
 		$initial_k              = isset( $rerank['initial_k'] ) ? (int) $rerank['initial_k'] : 50;
+		$keyword_initial_k      = isset( $rerank['keyword_initial_k'] ) ? min( max( (int) $rerank['keyword_initial_k'], 5 ), 200 ) : 100;
 		$hybrid_candidate_limit = isset( $rerank['hybrid_candidate_limit'] ) ? min( max( (int) $rerank['hybrid_candidate_limit'], 5 ), 200 ) : 50;
 		$timeout_sec            = isset( $rerank['timeout_sec'] ) ? (int) $rerank['timeout_sec'] : 15;
 
@@ -610,6 +612,13 @@ class FE_Search_AI_Settings {
 					<td>
 						<input type="number" min="5" max="200" step="1" id="fe_search_ai_rerank_initial_k" name="fe_search_ai_settings[rerank][initial_k]" value="<?php echo esc_attr( $initial_k ); ?>" class="small-text">
 						<p class="description"><?php esc_html_e( 'How many candidates to retrieve from the vector search before reranking.', 'fe-search-ai' ); ?></p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="fe_search_ai_keyword_initial_k"><?php esc_html_e( 'Initial candidates (keyword search)', 'fe-search-ai' ); ?></label></th>
+					<td>
+						<input type="number" min="5" max="200" step="1" id="fe_search_ai_keyword_initial_k" name="fe_search_ai_settings[rerank][keyword_initial_k]" value="<?php echo esc_attr( $keyword_initial_k ); ?>" class="small-text">
+						<p class="description"><?php esc_html_e( 'How many candidates to retrieve from the keyword index before reranking. Applies when vector search via Qdrant is not in use.', 'fe-search-ai' ); ?></p>
 					</td>
 				</tr>
 				<tr>
@@ -1016,19 +1025,19 @@ class FE_Search_AI_Settings {
 				'name'          => 'OpenAI (GPT)',
 				'api_url'       => 'https://platform.openai.com/api-keys',
 				'description'   => __( 'Enter your OpenAI API key.', 'fe-search-ai' ),
-				'default_model' => 'gpt-5.4-mini',
+				'default_model' => 'gpt-6-luna',
 			],
 			'anthropic' => [
 				'name'          => 'Anthropic (Claude)',
 				'api_url'       => 'https://console.anthropic.com/',
 				'description'   => __( 'Enter your Anthropic API key.', 'fe-search-ai' ),
-				'default_model' => 'claude-haiku-4-5-20251001',
+				'default_model' => 'claude-sonnet-5-5',
 			],
 			'google'    => [
 				'name'          => 'Google (Gemini)',
 				'api_url'       => 'https://console.cloud.google.com/apis/credentials',
 				'description'   => __( 'Enter your Google Cloud API key.', 'fe-search-ai' ),
-				'default_model' => 'gemini-2.5-flash',
+				'default_model' => 'gemini-3.5-flash-lite',
 			],
 			'cohere'    => [
 				'name'          => 'Cohere (Rerank)',
@@ -1538,6 +1547,12 @@ class FE_Search_AI_Settings {
 					<button type="button" id="fe_search_ai_start_sync" class="button button-secondary">
 						<?php esc_html_e( 'Rebuild Index', 'fe-search-ai' ); ?>
 					</button>
+					<button type="button" id="fe_search_ai_cancel_sync" class="button" style="display:none;">
+						<?php esc_html_e( 'Cancel Sync', 'fe-search-ai' ); ?>
+					</button>
+					<span id="fe_search_ai_unsaved_notice" class="description" style="display:none; color:#d63638;">
+						<?php esc_html_e( 'Settings have unsaved changes. Save before syncing.', 'fe-search-ai' ); ?>
+					</span>
 				</div>
 
 				<div id="fe_search_ai_progress_container">
@@ -1910,6 +1925,33 @@ class FE_Search_AI_Settings {
 			</p>
 			<p class="description">
 				<?php esc_html_e( 'Traces store hashed queries, post IDs, and ranking scores for search quality analysis — never question or answer text. Disabled by default.', 'fe-search-ai' ); ?>
+			</p>
+		</fieldset>
+		<?php
+	}
+
+	/**
+	 * Renders the HTML for the contextual query expansion setting.
+	 *
+	 * Provides a checkbox to enable or disable deterministic entity expansion
+	 * of retrieval queries from recent conversation history. Enabled by
+	 * default so context-dependent follow-up questions retrieve relevant
+	 * content even when they omit the subject.
+	 *
+	 * @since 1.5.0
+	 * @return void
+	 */
+	public function contextual_query_field_html() {
+		$advanced_options = $this->options['advanced'] ?? [];
+		$is_enabled       = ! isset( $advanced_options['contextual_query'] ) || ! empty( $advanced_options['contextual_query'] );
+		?>
+		<fieldset>
+			<label>
+				<input type="checkbox" name="fe_search_ai_settings[advanced][contextual_query]" value="1" <?php checked( $is_enabled ); ?>>
+				<?php esc_html_e( 'Expand retrieval queries with conversation context', 'fe-search-ai' ); ?>
+			</label>
+			<p class="description">
+				<?php esc_html_e( 'When a follow-up question omits the subject (e.g. "Is there a cheaper plan?"), entity terms from recent conversation history are appended to the retrieval query. Enabled by default. The expanded query is used only for search — the AI still receives the original question. When the Pro LLM Query Expansion option is enabled, this serves as the fallback.', 'fe-search-ai' ); ?>
 			</p>
 		</fieldset>
 		<?php
@@ -2787,9 +2829,17 @@ class FE_Search_AI_Settings {
 			$hybrid_candidate_limit = 200;
 		}
 
+		$keyword_initial_k = absint( $rerank_input['keyword_initial_k'] ?? ( $existing_rerank['keyword_initial_k'] ?? 100 ) );
+		if ( $keyword_initial_k < 5 ) {
+			$keyword_initial_k = 5;
+		} elseif ( $keyword_initial_k > 200 ) {
+			$keyword_initial_k = 200;
+		}
+
 		$new_input['rerank']['enabled']                = ! empty( $rerank_input['enabled'] );
 		$new_input['rerank']['top_n']                  = absint( $rerank_input['top_n'] ?? ( $existing_rerank['top_n'] ?? 5 ) );
 		$new_input['rerank']['initial_k']              = absint( $rerank_input['initial_k'] ?? ( $existing_rerank['initial_k'] ?? 50 ) );
+		$new_input['rerank']['keyword_initial_k']      = $keyword_initial_k;
 		$new_input['rerank']['hybrid_candidate_limit'] = $hybrid_candidate_limit;
 		$new_input['rerank']['timeout_sec']            = absint( $rerank_input['timeout_sec'] ?? ( $existing_rerank['timeout_sec'] ?? 15 ) );
 		$new_input['rerank']['model']                  = 'rerank-v3.5';
@@ -2913,6 +2963,7 @@ class FE_Search_AI_Settings {
 		$new_input['advanced']['log_retention_days']             = min( 365, max( 1, absint( $input['advanced']['log_retention_days'] ?? 30 ) ) );
 		$new_input['advanced']['retrieval_trace_persistence']    = ! empty( $input['advanced']['retrieval_trace_persistence'] );
 		$new_input['advanced']['retrieval_trace_retention_days'] = min( 365, max( 1, absint( $input['advanced']['retrieval_trace_retention_days'] ?? 30 ) ) );
+		$new_input['advanced']['contextual_query']               = ! empty( $input['advanced']['contextual_query'] );
 
 		// License data is managed by a dedicated option (fe_search_ai_license).
 		// DB version is handled by the activator, not here.

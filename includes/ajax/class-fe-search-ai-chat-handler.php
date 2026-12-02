@@ -68,6 +68,30 @@ class FE_Search_AI_Chat_Handler {
 	private $context_post = null;
 
 	/**
+	 * Instruction appended to the system prompt for the current request.
+	 *
+	 * Set when the retrieval decision is "clarify" so the AI asks the visitor
+	 * what topic they mean instead of guessing.
+	 *
+	 * @since 1.5.0
+	 * @var string
+	 */
+	private $turn_instruction = '';
+
+	/**
+	 * Whether the retrieval pipeline was skipped for the current request.
+	 *
+	 * Set when the decision gate resolves to a non-retrieve intent
+	 * (answer, clarify, or a custom intent) so the empty-context
+	 * placeholder can state that no search was performed instead of
+	 * implying no matching content exists.
+	 *
+	 * @since 1.5.0
+	 * @var bool
+	 */
+	private $retrieval_skipped = false;
+
+	/**
 	 * Constructor: Initializes the chat handler with dependencies and hooks.
 	 *
 	 * Sets up the chat functionality by loading plugin options, checking license
@@ -297,6 +321,38 @@ class FE_Search_AI_Chat_Handler {
 			}
 			$history = $this->sanitize_chat_history( $history );
 
+			// Decide whether retrieval should run at all. Small talk is
+			// answered without context; underspecified questions get a
+			// clarifying instruction instead of a wasted search.
+			$decision_details   = \FESearchAI\Core\FE_Search_AI_Contextual_Retrieval::decide_with_details( $question, $history, is_array( $this->options ) ? $this->options : [] );
+			$retrieval_decision = $decision_details['decision'];
+			$decision_log       = [
+				'decision'              => $retrieval_decision,
+				'reason'                => $decision_details['reason'],
+				'question_entity_count' => $decision_details['question_entity_count'],
+				'history_entity_count'  => $decision_details['history_entity_count'],
+				'offered_entity_count'  => $decision_details['offered_entity_count'],
+				'question_is_filler'    => (bool) $decision_details['question_is_filler'],
+			];
+			if ( 'filter_override' === $decision_details['reason'] ) {
+				$decision_log['heuristic_decision'] = $decision_details['heuristic_decision'];
+				$decision_log['heuristic_reason']   = $decision_details['heuristic_reason'];
+			}
+			\FESearchAI\Core\FE_Search_AI_Logger::log_with_sequence(
+				'INFO',
+				'Retrieval decision made.',
+				$decision_log,
+				$sequence_id
+			);
+
+			// Resolve intent behavior (retrieve? turn instruction?) so future
+			// agentic intents can plug in via the behavior filter.
+			$intent_behavior = \FESearchAI\Core\FE_Search_AI_Contextual_Retrieval::resolve_intent_behavior( $retrieval_decision, $question, $history, is_array( $this->options ) ? $this->options : [] );
+			if ( '' !== $intent_behavior['instruction'] ) {
+				$this->turn_instruction = $intent_behavior['instruction'];
+			}
+			$this->retrieval_skipped = empty( $intent_behavior['retrieve'] );
+
 			// Resolve the page the visitor was viewing when the question was sent.
 			$this->context_post = $this->resolve_context_post( $request->get_param( 'context_post_id' ) );
 
@@ -311,113 +367,147 @@ class FE_Search_AI_Chat_Handler {
 				$sequence_id
 			);
 
-			// Context retrieval (keyword/vector search)
-			try {
+			$similar_chunks  = [];
+			$retrieval_start = microtime( true );
+
+			if ( empty( $intent_behavior['retrieve'] ) ) {
 				\FESearchAI\Core\FE_Search_AI_Logger::log_with_sequence(
 					'INFO',
-					'Starting context retrieval',
-					[],
+					'Context retrieval skipped by decision gate.',
+					[
+						'decision'        => $retrieval_decision,
+						'question_length' => strlen( $question ),
+					],
 					$sequence_id
 				);
+			} else {
 
-				$similar_chunks = $this->sync_handler->find_similar_chunks( $question );
+				// Context retrieval (keyword/vector search)
+				try {
+					\FESearchAI\Core\FE_Search_AI_Logger::log_with_sequence(
+						'INFO',
+						'Starting context retrieval',
+						[],
+						$sequence_id
+					);
 
-				/**
-				 * Filters the array of retrieved context chunks.
-				 *
-				 * This hook is applied after the database search (both keyword and vector)
-				 * is complete, but before the chunks are passed to the AI. It allows for
-				 * advanced manipulation of the context, such as re-ranking, filtering,
-				 * or adding external data.
-				 *
-				 * @since 0.9.0
-				 *
-				 * @param array  $similar_chunks An array of the retrieved chunk items.
-				 * @param string $question       The original user's question.
-				 */
-				// Make sequence ID available to filter callbacks
-				$GLOBALS['fe_search_ai_current_sequence_id'] = $sequence_id;
-				// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
-				// Hook name is properly prefixed with fe_search_ai_.
-				$similar_chunks = apply_filters( 'fe_search_ai_retrieved_chunks', $similar_chunks, $question );
-
-				// Guarantee that chunks from the page the visitor is viewing are
-				// represented in the context, so demonstratives like "this"
-				// resolve to that page even when retrieval prefers other content.
-				if ( $this->context_post instanceof \WP_Post && $this->sync_handler ) {
-					// Hook name is properly prefixed with fe_search_ai_.
-					$page_limit  = max( 1, (int) apply_filters( 'fe_search_ai_page_context_chunk_limit', 3, $question ) );
-					$page_chunks = $this->sync_handler->find_chunks_for_post( $question, $this->context_post->ID, $page_limit );
-					if ( ! empty( $page_chunks ) ) {
-						$seen = [];
-						foreach ( (array) $similar_chunks as $chunk ) {
-							$seen[ md5( (string) ( $chunk['content_chunk'] ?? '' ) ) ] = true;
-						}
-						$page_chunks    = array_values(
-							array_filter(
-								$page_chunks,
-								function ( $chunk ) use ( &$seen ) {
-									$key = md5( (string) ( $chunk['content_chunk'] ?? '' ) );
-									if ( isset( $seen[ $key ] ) ) {
-										return false;
-									}
-									$seen[ $key ] = true;
-									return true;
-								}
-							)
+					// Expand the retrieval query with entities from recent history so
+					// context-dependent follow-ups ("Is there a cheaper plan?") still
+					// anchor retrieval to the topic under discussion. The original
+					// question remains what is logged and sent to the AI provider.
+					$retrieval_question = \FESearchAI\Core\FE_Search_AI_Contextual_Retrieval::build_retrieval_query( $question, $history, is_array( $this->options ) ? $this->options : [] );
+					if ( $retrieval_question !== $question ) {
+						\FESearchAI\Core\FE_Search_AI_Logger::log_with_sequence(
+							'DEBUG',
+							'Retrieval query expanded with conversation context.',
+							[
+								'question_length'        => strlen( $question ),
+								'retrieval_query_length' => strlen( $retrieval_question ),
+							],
+							$sequence_id
 						);
-						$similar_chunks = array_merge( $page_chunks, (array) $similar_chunks );
 					}
+
+					$similar_chunks = $this->sync_handler->find_similar_chunks( $retrieval_question );
+
+					/**
+					 * Filters the array of retrieved context chunks.
+					 *
+					 * This hook is applied after the database search (both keyword and vector)
+					 * is complete, but before the chunks are passed to the AI. It allows for
+					 * advanced manipulation of the context, such as re-ranking, filtering,
+					 * or adding external data.
+					 *
+					 * @since 0.9.0
+					 *
+					 * @param array  $similar_chunks An array of the retrieved chunk items.
+					 * @param string $question       The original user's question.
+					 */
+					// Make sequence ID available to filter callbacks
+					$GLOBALS['fe_search_ai_current_sequence_id'] = $sequence_id;
+					// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+					// Hook name is properly prefixed with fe_search_ai_.
+					$similar_chunks = apply_filters( 'fe_search_ai_retrieved_chunks', $similar_chunks, $retrieval_question );
+
+					// Guarantee that chunks from the page the visitor is viewing are
+					// represented in the context, so demonstratives like "this"
+					// resolve to that page even when retrieval prefers other content.
+					if ( $this->context_post instanceof \WP_Post && $this->sync_handler ) {
+						// Hook name is properly prefixed with fe_search_ai_.
+						$page_limit  = max( 1, (int) apply_filters( 'fe_search_ai_page_context_chunk_limit', 3, $question ) );
+						$page_chunks = $this->sync_handler->find_chunks_for_post( $question, $this->context_post->ID, $page_limit );
+						if ( ! empty( $page_chunks ) ) {
+							$seen = [];
+							foreach ( (array) $similar_chunks as $chunk ) {
+								$seen[ md5( (string) ( $chunk['content_chunk'] ?? '' ) ) ] = true;
+							}
+							$page_chunks    = array_values(
+								array_filter(
+									$page_chunks,
+									function ( $chunk ) use ( &$seen ) {
+										$key = md5( (string) ( $chunk['content_chunk'] ?? '' ) );
+										if ( isset( $seen[ $key ] ) ) {
+											return false;
+										}
+										$seen[ $key ] = true;
+										return true;
+									}
+								)
+							);
+							$similar_chunks = array_merge( $page_chunks, (array) $similar_chunks );
+						}
+					}
+
+					\FESearchAI\Core\FE_Search_AI_Logger::log_with_sequence(
+						'INFO',
+						'Context retrieval completed',
+						[
+							'chunks_found' => count( $similar_chunks ),
+							'elapsed_ms'   => (int) round( ( microtime( true ) - $retrieval_start ) * 1000 ),
+						],
+						$sequence_id
+					);
+
+					$retrieval_trace = \FESearchAI\Core\FE_Search_AI_Retrieval_Trace::build_payload(
+						is_array( $similar_chunks ) ? $similar_chunks : [],
+						$question,
+						$sequence_id,
+						[
+							'provider' => $provider,
+						]
+					);
+
+					\FESearchAI\Core\FE_Search_AI_Logger::log_with_sequence(
+						'DEBUG',
+						'Retrieval trace scores captured.',
+						[ 'retrieval_trace' => $retrieval_trace ],
+						$sequence_id
+					);
+
+					/**
+					 * Fires after a safe retrieval trace payload is built.
+					 *
+					 * @since 1.0.0
+					 * @param array $retrieval_trace Safe retrieval trace payload.
+					 */
+					// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+					// Hook name is properly prefixed with fe_search_ai_.
+					do_action( 'fe_search_ai_retrieval_trace', $retrieval_trace );
+
+				} catch ( \Throwable $t ) {
+					// Fail safely: log the error and continue without context.
+					\FESearchAI\Core\FE_Search_AI_Logger::log_with_sequence(
+						'ERROR',
+						'Context retrieval failed in stream_handler.',
+						[
+							'error_message' => $t->getMessage(),
+							'file'          => $t->getFile(),
+							'line'          => $t->getLine(),
+						],
+						$sequence_id
+					);
+					$similar_chunks = [];
 				}
-
-				\FESearchAI\Core\FE_Search_AI_Logger::log_with_sequence(
-					'INFO',
-					'Context retrieval completed',
-					[
-						'chunks_found' => count( $similar_chunks ),
-					],
-					$sequence_id
-				);
-
-				$retrieval_trace = \FESearchAI\Core\FE_Search_AI_Retrieval_Trace::build_payload(
-					is_array( $similar_chunks ) ? $similar_chunks : [],
-					$question,
-					$sequence_id,
-					[
-						'provider' => $provider,
-					]
-				);
-
-				\FESearchAI\Core\FE_Search_AI_Logger::log_with_sequence(
-					'DEBUG',
-					'Retrieval trace scores captured.',
-					[ 'retrieval_trace' => $retrieval_trace ],
-					$sequence_id
-				);
-
-				/**
-				 * Fires after a safe retrieval trace payload is built.
-				 *
-				 * @since 1.0.0
-				 * @param array $retrieval_trace Safe retrieval trace payload.
-				 */
-				// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
-				// Hook name is properly prefixed with fe_search_ai_.
-				do_action( 'fe_search_ai_retrieval_trace', $retrieval_trace );
-
-			} catch ( \Throwable $t ) {
-				// Fail safely: log the error and continue without context.
-				\FESearchAI\Core\FE_Search_AI_Logger::log_with_sequence(
-					'ERROR',
-					'Context retrieval failed in stream_handler.',
-					[
-						'error_message' => $t->getMessage(),
-						'file'          => $t->getFile(),
-						'line'          => $t->getLine(),
-					],
-					$sequence_id
-				);
-				$similar_chunks = [];
 			}
 
 			$context_found = ! empty( $similar_chunks );
@@ -441,6 +531,7 @@ class FE_Search_AI_Chat_Handler {
 					'meta' => [
 						'context_found' => $context_found,
 						'provider'      => $provider,
+						'sequence_id'   => $sequence_id,
 					],
 				]
 			) . "\n\n";
@@ -755,6 +846,147 @@ class FE_Search_AI_Chat_Handler {
 	}
 
 	/**
+	 * Determines whether an OpenAI model accepts sampling parameters.
+	 *
+	 * Reasoning models (o-series, GPT-5, and GPT-6 families) reject parameters
+	 * such as temperature and top_p unless the reasoning effort is "none".
+	 * Since this plugin does not control the reasoning effort, sampling
+	 * parameters are omitted for those models. Detection is name-based:
+	 * GPT-5.x releases that default to "none" (e.g. gpt-5.4-mini) are exempt.
+	 *
+	 * @since 1.4.2
+	 *
+	 * @param string $model The model identifier.
+	 * @return bool True when sampling parameters may be sent to the model.
+	 */
+	private function model_supports_sampling_params( $model ) {
+		$supports = ! (bool) preg_match( '/^(o\d|gpt-5(?!\.)|gpt-6)/i', (string) $model );
+
+		/**
+		 * Filters whether a model accepts sampling parameters (temperature, top_p).
+		 *
+		 * Return false to omit sampling parameters for a model that rejects
+		 * them, or true to restore them for a misdetected model.
+		 *
+		 * @since 1.4.2
+		 *
+		 * @param bool   $supports Whether sampling parameters are supported.
+		 * @param string $model    The model identifier.
+		 */
+		return (bool) apply_filters( 'fe_search_ai_model_supports_sampling_params', $supports, $model );
+	}
+
+	/**
+	 * Determines whether a Claude model accepts sampling parameters.
+	 *
+	 * Claude 5.x and later models run adaptive thinking permanently, so
+	 * Anthropic rejects sampling parameters such as temperature, top_p,
+	 * and top_k with a 400 error. Detection is name-based: the major
+	 * version is read from IDs like 'claude-haiku-5-5' or
+	 * 'claude-fable-5-2'. Unrecognized IDs default to sending them.
+	 *
+	 * @since 1.4.2
+	 *
+	 * @param string $model The model identifier.
+	 * @return bool True when sampling parameters may be sent to the model.
+	 */
+	public static function claude_supports_sampling_params( $model ) {
+		$supports = true;
+		if ( preg_match( '/claude-[a-z]+-([0-9]+)/i', (string) $model, $matches ) ) {
+			$supports = (int) $matches[1] < 5;
+		}
+
+		/**
+		 * Filters whether a Claude model accepts sampling parameters (temperature, top_p, top_k).
+		 *
+		 * Return false to omit sampling parameters for a model that rejects
+		 * them, or true to restore them for a misdetected model.
+		 *
+		 * @since 1.4.2
+		 *
+		 * @param bool   $supports Whether sampling parameters are supported.
+		 * @param string $model    The model identifier.
+		 */
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+		// Hook name is properly prefixed with fe_search_ai_.
+		return (bool) apply_filters( 'fe_search_ai_claude_supports_sampling_params', $supports, $model );
+	}
+
+	/**
+	 * Determines whether a Gemini model accepts sampling parameters.
+	 *
+	 * Gemini 3.x and later models reject sampling parameters such as
+	 * temperature, topP, and topK with a 400 INVALID_ARGUMENT error.
+	 * Detection is name-based: the major version is read from IDs like
+	 * 'gemini-3.5-flash-lite'. Unrecognized IDs default to sending them.
+	 *
+	 * @since 1.4.2
+	 *
+	 * @param string $model The model identifier.
+	 * @return bool True when sampling parameters may be sent to the model.
+	 */
+	public static function gemini_supports_sampling_params( $model ) {
+		$supports = true;
+		if ( preg_match( '/gemini-([0-9]+)/i', (string) $model, $matches ) ) {
+			$supports = (int) $matches[1] < 3;
+		}
+
+		/**
+		 * Filters whether a Gemini model accepts sampling parameters (temperature, topP, topK).
+		 *
+		 * Return false to omit sampling parameters for a model that rejects
+		 * them, or true to restore them for a misdetected model.
+		 *
+		 * @since 1.4.2
+		 *
+		 * @param bool   $supports Whether sampling parameters are supported.
+		 * @param string $model    The model identifier.
+		 */
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+		// Hook name is properly prefixed with fe_search_ai_.
+		return (bool) apply_filters( 'fe_search_ai_gemini_supports_sampling_params', $supports, $model );
+	}
+
+	/**
+	 * Resolves the reasoning effort to send to OpenAI chat models.
+	 *
+	 * An empty string means no effort is sent and the provider's model
+	 * default applies (e.g. "medium" for gpt-6-luna). When "none" is
+	 * resolved, sampling parameters such as temperature become available
+	 * again for reasoning models.
+	 *
+	 * @since 1.4.2
+	 *
+	 * @param string $model    The model identifier.
+	 * @param string $purpose  Call purpose ('chat', 'structured', 'summary').
+	 * @param string $provider The provider slug ('openai' or 'openai_compatible').
+	 * @return string Reasoning effort ('none', 'minimal', 'low', 'medium', 'high', 'xhigh') or '' when unset.
+	 */
+	public static function resolve_openai_reasoning_effort( $model, $purpose = 'chat', $provider = 'openai' ) {
+		/**
+		 * Filters the reasoning effort sent to OpenAI chat models.
+		 *
+		 * Return an empty string to keep the provider default, or one of
+		 * 'none', 'minimal', 'low', 'medium', 'high', 'xhigh' to pin the
+		 * effort level. Resolving 'none' also re-enables sampling
+		 * parameters (temperature) for reasoning models.
+		 *
+		 * @since 1.4.2
+		 *
+		 * @param string $effort   Reasoning effort, empty by default.
+		 * @param string $model    The model identifier.
+		 * @param string $purpose  Call purpose ('chat', 'structured', 'summary').
+		 * @param string $provider The provider slug.
+		 */
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+		// Hook name is properly prefixed with fe_search_ai_.
+		$effort = apply_filters( 'fe_search_ai_openai_reasoning_effort', '', $model, $purpose, $provider );
+
+		$allowed = [ 'none', 'minimal', 'low', 'medium', 'high', 'xhigh' ];
+		return is_string( $effort ) && in_array( $effort, $allowed, true ) ? $effort : '';
+	}
+
+	/**
 	 * Streams chat completions from the OpenAI (or compatible) API.
 	 *
 	 * Resolves the appropriate API endpoint and model based on the selected
@@ -866,7 +1098,7 @@ class FE_Search_AI_Chat_Handler {
 			);
 		}
 
-		$model = 'gpt-5.4-mini'; // Default
+		$model = 'gpt-6-luna'; // Default
 		if ( $this->is_license_active ) {
 			// Read Pro settings for model selection.
 			$pro_settings = get_option( 'fe_search_ai_pro_settings', [] );
@@ -919,11 +1151,27 @@ class FE_Search_AI_Chat_Handler {
 		}
 
 		$body = [
-			'model'       => $model,
-			'messages'    => $messages,
-			'stream'      => true,
-			'temperature' => 0.1, // Set low temperature for RAG.
+			'model'    => $model,
+			'messages' => $messages,
+			'stream'   => true,
 		];
+
+		if ( 'openai' === $provider ) {
+			// Ask the API to attach a final usage chunk so token consumption
+			// (including reasoning tokens) can be logged.
+			$body['stream_options'] = [ 'include_usage' => true ];
+
+			$reasoning_effort = self::resolve_openai_reasoning_effort( $model, 'chat', $provider );
+			if ( '' !== $reasoning_effort ) {
+				$body['reasoning_effort'] = $reasoning_effort;
+			}
+		}
+
+		// Reasoning models reject sampling parameters unless reasoning_effort
+		// is "none", so only send temperature when the model supports it.
+		if ( $this->model_supports_sampling_params( $model ) || 'none' === ( $reasoning_effort ?? '' ) ) {
+			$body['temperature'] = 0.1; // Set low temperature for RAG.
+		}
 
 		if ( 'openai_compatible' === $provider ) {
 			$body['stream'] = false;
@@ -1022,16 +1270,29 @@ class FE_Search_AI_Chat_Handler {
 		curl_setopt( $ch, CURLOPT_TIMEOUT, 120 );
 		curl_setopt( $ch, CURLOPT_HTTPHEADER, [ 'Content-Type: application/json', 'Accept: text/event-stream', 'Authorization: Bearer ' . $api_key ] );
 		$received_text = false;
+		$error_body    = '';
+		$token_usage   = null;
 
 		// The WRITEFUNCTION callback processes the stream chunks as they arrive.
 		curl_setopt(
 			$ch,
 			CURLOPT_WRITEFUNCTION,
-			function ( $curl, $data ) use ( &$received_text ) {
+			function ( $curl, $data ) use ( &$received_text, &$error_body, &$token_usage ) {
 				if ( connection_aborted() ) {
 					// The visitor stopped the response; abort the upstream transfer.
 					return 0;
 				}
+
+				// Error responses are plain JSON, not SSE. Capture the body for
+				// logging instead of parsing it as a stream.
+				// phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_getinfo
+				if ( (int) curl_getinfo( $curl, CURLINFO_HTTP_CODE ) >= 400 ) {
+					if ( strlen( $error_body ) < 8000 ) {
+						$error_body .= $data;
+					}
+					return strlen( $data );
+				}
+
 				static $stream_buffer = '';
 				$stream_buffer       .= $data;
 
@@ -1054,6 +1315,11 @@ class FE_Search_AI_Chat_Handler {
 					$chunk = json_decode( $json_data, true );
 					if ( ! is_array( $chunk ) ) {
 						continue;
+					}
+
+					// The final chunk carries token usage when include_usage was requested.
+					if ( isset( $chunk['usage'] ) && is_array( $chunk['usage'] ) ) {
+						$token_usage = $chunk['usage'];
 					}
 
 					if ( isset( $chunk['choices'][0]['delta']['content'] ) ) {
@@ -1112,6 +1378,29 @@ class FE_Search_AI_Chat_Handler {
 			JSON_UNESCAPED_UNICODE
 		) . "\n\n";
 		flush();
+
+		// Log the provider's error details when the API rejected the request.
+		if ( $http_status >= 400 ) {
+			$error_details = [];
+			$decoded_error = json_decode( $error_body, true );
+			if ( is_array( $decoded_error ) && isset( $decoded_error['error'] ) && is_array( $decoded_error['error'] ) ) {
+				$error_details = $decoded_error['error'];
+			}
+			\FESearchAI\Core\FE_Search_AI_Logger::log_with_sequence(
+				'ERROR',
+				'Chat completion stream failed (API Error).',
+				[
+					'provider'      => $provider,
+					'model'         => $model,
+					'http_status'   => $http_status,
+					'error_type'    => $error_details['type'] ?? '',
+					'error_code'    => $error_details['code'] ?? '',
+					'error_param'   => $error_details['param'] ?? '',
+					'error_message' => mb_substr( (string) ( $error_details['message'] ?? '' ), 0, 500 ),
+				],
+				$sequence_id
+			);
+		}
 
 		if ( 200 !== $http_status || $curl_errno || ! $received_text ) {
 			$public_message = __( 'Error: Failed to receive a response from the AI provider.', 'fe-search-ai' );
@@ -1177,14 +1466,24 @@ class FE_Search_AI_Chat_Handler {
 			);
 		} else {
 			// INFO: Log the successful completion of the stream.
+			$log_data = [
+				'provider'    => $provider,
+				'model'       => $model,
+				'tokens_used' => (int) ( $token_usage['total_tokens'] ?? 0 ),
+			];
+			if ( isset( $token_usage['prompt_tokens'] ) ) {
+				$log_data['prompt_tokens'] = (int) $token_usage['prompt_tokens'];
+			}
+			if ( isset( $token_usage['completion_tokens'] ) ) {
+				$log_data['completion_tokens'] = (int) $token_usage['completion_tokens'];
+			}
+			if ( isset( $token_usage['completion_tokens_details']['reasoning_tokens'] ) ) {
+				$log_data['reasoning_tokens'] = (int) $token_usage['completion_tokens_details']['reasoning_tokens'];
+			}
 			\FESearchAI\Core\FE_Search_AI_Logger::log_with_sequence(
 				'INFO',
 				'Chat completion stream finished successfully.',
-				[
-					'provider'    => $provider,
-					'model'       => $model,
-					'tokens_used' => $tokens_used ?? 0,
-				],
+				$log_data,
 				$sequence_id
 			);
 		}
@@ -1289,7 +1588,7 @@ class FE_Search_AI_Chat_Handler {
 			return;
 		}
 
-		$model = 'gpt-5.4-mini'; // Default.
+		$model = 'gpt-6-luna'; // Default.
 		if ( $this->is_license_active ) {
 			if ( 'openai_compatible' === $provider ) {
 				$model = $this->options['model']['openai_compatible'] ?? $model;
@@ -1352,7 +1651,6 @@ class FE_Search_AI_Chat_Handler {
 			'model'           => $model,
 			'messages'        => $messages,
 			'stream'          => false,
-			'temperature'     => 0.1,
 			'response_format' => [
 				'type'        => 'json_schema',
 				'json_schema' => [
@@ -1362,6 +1660,17 @@ class FE_Search_AI_Chat_Handler {
 				],
 			],
 		];
+
+		$reasoning_effort = 'openai' === $provider ? self::resolve_openai_reasoning_effort( $model, 'structured', $provider ) : '';
+		if ( '' !== $reasoning_effort ) {
+			$body['reasoning_effort'] = $reasoning_effort;
+		}
+
+		// Reasoning models reject sampling parameters unless reasoning_effort
+		// is "none", so only send temperature when the model supports it.
+		if ( $this->model_supports_sampling_params( $model ) || 'none' === $reasoning_effort ) {
+			$body['temperature'] = 0.1; // Set low temperature for RAG.
+		}
 
 		// phpcs:ignore Squiz.PHP.DiscouragedFunctions.Discouraged
 		// Extend timeout for non-streaming requests.
@@ -1405,10 +1714,11 @@ class FE_Search_AI_Chat_Handler {
 				'ERROR',
 				'Structured output failed (HTTP Error). Falling back to streaming.',
 				[
-					'provider'    => $provider,
-					'model'       => $model,
-					'http_status' => $http_status,
-					'duration_ms' => $duration,
+					'provider'      => $provider,
+					'model'         => $model,
+					'http_status'   => $http_status,
+					'duration_ms'   => $duration,
+					'error_message' => is_array( $response_body ) ? mb_substr( (string) ( $response_body['error']['message'] ?? '' ), 0, 500 ) : '',
 				]
 			);
 
@@ -1471,14 +1781,24 @@ class FE_Search_AI_Chat_Handler {
 		echo "data: [DONE]\n\n";
 		flush();
 
+		$log_data = [
+			'provider'    => $provider,
+			'model'       => $model,
+			'duration_ms' => $duration,
+		];
+		$usage    = $response_body['usage'] ?? null;
+		if ( is_array( $usage ) ) {
+			$log_data['tokens_used']       = (int) ( $usage['total_tokens'] ?? 0 );
+			$log_data['prompt_tokens']     = (int) ( $usage['prompt_tokens'] ?? 0 );
+			$log_data['completion_tokens'] = (int) ( $usage['completion_tokens'] ?? 0 );
+			if ( isset( $usage['completion_tokens_details']['reasoning_tokens'] ) ) {
+				$log_data['reasoning_tokens'] = (int) $usage['completion_tokens_details']['reasoning_tokens'];
+			}
+		}
 		\FESearchAI\Core\FE_Search_AI_Logger::log_with_sequence(
 			'INFO',
 			'Structured output chat completed successfully.',
-			[
-				'provider'    => $provider,
-				'model'       => $model,
-				'duration_ms' => $duration,
-			],
+			$log_data,
 			$sequence_id
 		);
 	}
@@ -1525,7 +1845,7 @@ class FE_Search_AI_Chat_Handler {
 			return;
 		}
 
-		$model = 'gemini-2.5-flash'; // Default
+		$model = 'gemini-3.5-flash-lite'; // Default
 		if ( $this->is_license_active ) {
 			// Read Gemini model settings from Pro options (fe_search_ai_pro_settings).
 			$pro_settings   = get_option( 'fe_search_ai_pro_settings', [] );
@@ -1563,8 +1883,12 @@ class FE_Search_AI_Chat_Handler {
 
 		// DEBUG: Log the final system prompt that will be sent to the AI
 		if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
-			$system_prompt_data = array_shift( $messages );
-			$system_prompt_text = $system_prompt_data['content'];
+			$system_prompt_text = '';
+			foreach ( $messages as $message ) {
+				if ( 'system' === ( $message['role'] ?? '' ) ) {
+					$system_prompt_text = (string) $message['content'];
+				}
+			}
 			\FESearchAI\Core\FE_Search_AI_Logger::log_with_sequence(
 				'DEBUG',
 				'System prompt prepared for chat completion.',
@@ -1576,8 +1900,6 @@ class FE_Search_AI_Chat_Handler {
 				],
 				$sequence_id
 			);
-			// Put the system prompt back
-			array_unshift( $messages, $system_prompt_data );
 		}
 
 		// DEBUG: Log a view of the prompt payload before sending to Gemini.
@@ -1588,10 +1910,12 @@ class FE_Search_AI_Chat_Handler {
 			$messages_copy = $messages;
 			$system_length = 0;
 			$system_hash   = '';
-			if ( ! empty( $messages_copy ) && isset( $messages_copy[0]['role'] ) && 'system' === $messages_copy[0]['role'] ) {
-				$system_text   = (string) ( $messages_copy[0]['content'] ?? '' );
-				$system_length = strlen( $system_text );
-				$system_hash   = md5( $system_text );
+			foreach ( $messages_copy as $message_copy ) {
+				if ( 'system' === ( $message_copy['role'] ?? '' ) ) {
+					$system_text   = (string) ( $message_copy['content'] ?? '' );
+					$system_length = strlen( $system_text );
+					$system_hash   = md5( $system_text );
+				}
 			}
 			\FESearchAI\Core\FE_Search_AI_Logger::log_with_sequence(
 				'DEBUG',
@@ -1608,11 +1932,18 @@ class FE_Search_AI_Chat_Handler {
 			);
 		}
 
-		$system_prompt_data = array_shift( $messages );
-		$system_prompt_text = $system_prompt_data['content'];
-
-		$gemini_contents = [];
+		// build_prompt_messages() appends the system message last, so the
+		// system prompt must be located by role, not by array position.
+		// Taking the first element would misread a history message as the
+		// system prompt and leave 'model' as the first content role, which
+		// Gemini rejects with a 400 INVALID_ARGUMENT error.
+		$system_prompt_text = '';
+		$gemini_contents    = [];
 		foreach ( $messages as $message ) {
+			if ( 'system' === ( $message['role'] ?? '' ) ) {
+				$system_prompt_text = (string) $message['content'];
+				continue;
+			}
 			$role = ( 'assistant' === $message['role'] ) ? 'model' : 'user';
 			if ( ! empty( $gemini_contents ) && end( $gemini_contents )['role'] === $role ) {
 				continue;
@@ -1621,6 +1952,18 @@ class FE_Search_AI_Chat_Handler {
 				'role'  => $role,
 				'parts' => [
 					[ 'text' => $message['content'] ],
+				],
+			];
+		}
+
+		// Gemini requires at least one content entry; the current question
+		// already lives in the system prompt, so reuse it as the user turn
+		// only when history produced no usable messages.
+		if ( empty( $gemini_contents ) ) {
+			$gemini_contents[] = [
+				'role'  => 'user',
+				'parts' => [
+					[ 'text' => $question ],
 				],
 			];
 		}
@@ -1638,10 +1981,15 @@ class FE_Search_AI_Chat_Handler {
 					[ 'text' => $system_prompt_text ],
 				],
 			],
-			'generationConfig'  => [
-				'temperature' => 0.1, // RAG用に低い温度を設定
-			],
 		];
+
+		// Gemini 3.x and later models reject sampling parameters such as
+		// temperature with a 400 INVALID_ARGUMENT error.
+		if ( self::gemini_supports_sampling_params( $model ) ) {
+			$body['generationConfig'] = [
+				'temperature' => 0.1, // Set low temperature for RAG.
+			];
+		}
 
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_init
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_setopt
@@ -1656,10 +2004,11 @@ class FE_Search_AI_Chat_Handler {
 		curl_setopt( $ch, CURLOPT_POST, true );
 		curl_setopt( $ch, CURLOPT_POSTFIELDS, wp_json_encode( $body ) );
 		curl_setopt( $ch, CURLOPT_HTTPHEADER, [ 'Content-Type: application/json' ] );
+		$token_usage = null;
 		curl_setopt(
 			$ch,
 			CURLOPT_WRITEFUNCTION,
-			function ( $curl, $data ) {
+			function ( $curl, $data ) use ( &$token_usage ) {
 				if ( connection_aborted() ) {
 					// The visitor stopped the response; abort the upstream transfer.
 					return 0;
@@ -1672,6 +2021,11 @@ class FE_Search_AI_Chat_Handler {
 
 						$json_data = substr( $line, 6 );
 						$chunk     = json_decode( $json_data, true );
+
+						// The final chunk carries token usage metadata.
+						if ( is_array( $chunk ) && isset( $chunk['usageMetadata'] ) && is_array( $chunk['usageMetadata'] ) ) {
+							$token_usage = $chunk['usageMetadata'];
+						}
 
 						if ( is_array( $chunk ) && isset( $chunk['candidates'][0]['content']['parts'][0]['text'] ) ) {
 
@@ -1706,6 +2060,26 @@ class FE_Search_AI_Chat_Handler {
 		// Execute the request.
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_exec
 		curl_exec( $ch );
+
+		// Surface upstream HTTP failures to the client instead of ending
+		// the stream silently.
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_getinfo
+		$http_code = (int) curl_getinfo( $ch, CURLINFO_HTTP_CODE );
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_errno
+		if ( curl_errno( $ch ) ) {
+			echo 'data: ' . wp_json_encode( [ 'error' => 'Upstream request failed.' ], JSON_UNESCAPED_UNICODE ) . "\n\n";
+		} elseif ( 200 !== $http_code ) {
+			echo 'data: ' . wp_json_encode( [ 'error' => 'Provider request failed (HTTP ' . $http_code . ').' ], JSON_UNESCAPED_UNICODE ) . "\n\n";
+			\FESearchAI\Core\FE_Search_AI_Logger::log(
+				'ERROR',
+				'Chat completion stream failed (upstream HTTP error).',
+				[
+					'provider'    => $provider,
+					'model'       => $model,
+					'http_status' => $http_code,
+				]
+			);
+		}
 		echo "data: [DONE]\n\n";
 		flush();
 
@@ -1727,14 +2101,25 @@ class FE_Search_AI_Chat_Handler {
 				]
 			);
 		} else {
+			$log_data = [
+				'provider'    => $provider,
+				'model'       => $model,
+				'duration_ms' => $duration,
+				'tokens_used' => (int) ( $token_usage['totalTokenCount'] ?? 0 ),
+			];
+			if ( isset( $token_usage['promptTokenCount'] ) ) {
+				$log_data['prompt_tokens'] = (int) $token_usage['promptTokenCount'];
+			}
+			if ( isset( $token_usage['candidatesTokenCount'] ) ) {
+				$log_data['completion_tokens'] = (int) $token_usage['candidatesTokenCount'];
+			}
+			if ( isset( $token_usage['thoughtsTokenCount'] ) ) {
+				$log_data['reasoning_tokens'] = (int) $token_usage['thoughtsTokenCount'];
+			}
 			\FESearchAI\Core\FE_Search_AI_Logger::log(
 				'INFO',
 				'Chat completion stream finished successfully.',
-				[
-					'provider'    => $provider,
-					'model'       => $model,
-					'duration_ms' => $duration,
-				]
+				$log_data
 			);
 		}
 
@@ -1784,7 +2169,7 @@ class FE_Search_AI_Chat_Handler {
 			return;
 		}
 
-		$model = 'claude-haiku-4-5-20251001'; // Default
+		$model = 'claude-sonnet-5-5'; // Default
 		if ( $this->is_license_active ) {
 			// Read Pro settings for model selection.
 			$pro_settings    = get_option( 'fe_search_ai_pro_settings', [] );
@@ -1828,12 +2213,17 @@ class FE_Search_AI_Chat_Handler {
 		}
 
 		$body = [
-			'model'       => $model,
-			'max_tokens'  => 4096,
-			'messages'    => $messages['messages'],
-			'stream'      => true,
-			'temperature' => 0.1, // Set low temperature for RAG.
+			'model'      => $model,
+			'max_tokens' => 4096,
+			'messages'   => $messages['messages'],
+			'stream'     => true,
 		];
+
+		// Claude 5.x and later models run adaptive thinking permanently and
+		// reject sampling parameters such as temperature.
+		if ( self::claude_supports_sampling_params( $model ) ) {
+			$body['temperature'] = 0.1; // Set low temperature for RAG.
+		}
 
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_init
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_setopt
@@ -1856,10 +2246,11 @@ class FE_Search_AI_Chat_Handler {
 				'anthropic-version: 2023-06-01',
 			]
 		);
+		$token_usage = [ 'input_tokens' => 0, 'output_tokens' => 0 ];
 		curl_setopt(
 			$ch,
 			CURLOPT_WRITEFUNCTION,
-			function ( $curl, $data ) {
+			function ( $curl, $data ) use ( &$token_usage ) {
 				if ( connection_aborted() ) {
 					// The visitor stopped the response; abort the upstream transfer.
 					return 0;
@@ -1873,6 +2264,12 @@ class FE_Search_AI_Chat_Handler {
 
 						$json_data = substr( $trimmed_line, 6 );
 						$chunk     = json_decode( $json_data, true );
+
+						if ( isset( $chunk['type'] ) && 'message_start' === $chunk['type'] ) {
+							$token_usage['input_tokens'] = (int) ( $chunk['message']['usage']['input_tokens'] ?? 0 );
+						} elseif ( isset( $chunk['type'] ) && 'message_delta' === $chunk['type'] && isset( $chunk['usage'] ) ) {
+							$token_usage['output_tokens'] = (int) ( $chunk['usage']['output_tokens'] ?? 0 );
+						}
 
 						if ( isset( $chunk['type'] )
 						&& 'content_block_delta' === $chunk['type']
@@ -1909,6 +2306,26 @@ class FE_Search_AI_Chat_Handler {
 
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_exec
 		curl_exec( $ch );
+
+		// Surface upstream HTTP failures to the client instead of ending
+		// the stream silently.
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_getinfo
+		$http_code = (int) curl_getinfo( $ch, CURLINFO_HTTP_CODE );
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_errno
+		if ( curl_errno( $ch ) ) {
+			echo 'data: ' . wp_json_encode( [ 'error' => 'Upstream request failed.' ], JSON_UNESCAPED_UNICODE ) . "\n\n";
+		} elseif ( 200 !== $http_code ) {
+			echo 'data: ' . wp_json_encode( [ 'error' => 'Provider request failed (HTTP ' . $http_code . ').' ], JSON_UNESCAPED_UNICODE ) . "\n\n";
+			\FESearchAI\Core\FE_Search_AI_Logger::log(
+				'ERROR',
+				'Chat completion stream failed (upstream HTTP error).',
+				[
+					'provider'    => $provider,
+					'model'       => $model,
+					'http_status' => $http_code,
+				]
+			);
+		}
 		echo "data: [DONE]\n\n";
 		flush();
 
@@ -1929,14 +2346,18 @@ class FE_Search_AI_Chat_Handler {
 				]
 			);
 		} else {
+			$log_data = [
+				'provider'          => $provider,
+				'model'             => $model,
+				'duration_ms'       => $duration,
+				'tokens_used'       => (int) ( $token_usage['input_tokens'] + $token_usage['output_tokens'] ),
+				'prompt_tokens'     => (int) $token_usage['input_tokens'],
+				'completion_tokens' => (int) $token_usage['output_tokens'],
+			];
 			\FESearchAI\Core\FE_Search_AI_Logger::log(
 				'INFO',
 				'Chat completion stream finished successfully.',
-				[
-					'provider'    => $provider,
-					'model'       => $model,
-					'duration_ms' => $duration,
-				]
+				$log_data
 			);
 		}
 
@@ -1999,7 +2420,7 @@ class FE_Search_AI_Chat_Handler {
 		// the WordPress locale, with Japanese as the final fallback.
 		$answer_lang_code = '';
 		if ( false !== strpos( $system_prompt, '{answer_language}' ) ) {
-			$answer_lang_code = $this->resolve_answer_lang_code( (string) $question );
+			$answer_lang_code = $this->resolve_answer_lang_code( (string) $question, is_array( $history ) ? $history : [] );
 		}
 
 		// Append the page the visitor is currently viewing so that demonstratives
@@ -2011,6 +2432,10 @@ class FE_Search_AI_Chat_Handler {
 				"The user is currently viewing the page titled \"{$context_title}\" ({$context_permalink}). " .
 				"When the user's question uses a demonstrative such as \"this\", \"this page\", \"これ\", \"この\", \"その\", or \"こちら\" without an explicit referent, interpret it as referring to this page. " .
 				'Search Results items marked "Source: current page" are excerpts from this page; prioritize them when the question concerns the page.';
+		}
+
+		if ( '' !== $this->turn_instruction ) {
+			$system_prompt .= $this->turn_instruction;
 		}
 
 		// Add Gemini-specific constraints to prevent hallucination
@@ -2150,9 +2575,14 @@ class FE_Search_AI_Chat_Handler {
 			$context_str .= "\n--- Legal Documents ---\n" . $legal_context;
 		}
 
-		// Ensure there is content when no context exists.
+		// Ensure there is content when no context exists. A turn where the
+		// decision gate skipped retrieval (answer/clarify) gets a different
+		// placeholder than a search that found nothing, so the model does
+		// not read it as "no matching content exists on the site".
 		if ( '' === $context_str ) {
-			$context_str = '[No relevant information found for this query]';
+			$context_str = $this->retrieval_skipped
+				? '[No site search was performed for this turn]'
+				: '[No relevant information found for this query]';
 		}
 
 		// Now replace all placeholders with the constructed values
@@ -2252,18 +2682,25 @@ class FE_Search_AI_Chat_Handler {
 	/**
 	 * Resolves the language code the assistant should answer in.
 	 *
-	 * The priority order is: (1) the language detected from the user's
-	 * question text, (2) the language provided by an active multilingual
-	 * plugin (explicit `lang` request parameter, the context post's
-	 * language, or the plugin's request-time API), (3) the WordPress
-	 * locale, and (4) Japanese as a last resort.
+	 * The priority order is: (1) an explicit language request found in the
+	 * question or recent user messages ("英語でもOK？", "please answer in
+	 * English"), (2) the language detected from the user's question text,
+	 * (3) the language provided by an active multilingual plugin (explicit
+	 * `lang` request parameter, the context post's language, or the
+	 * plugin's request-time API), (4) the WordPress locale, and
+	 * (5) Japanese as a last resort.
 	 *
 	 * @since 1.4.0
 	 * @param string $question The end user's question.
+	 * @param array  $history  Sanitized conversation history.
 	 * @return string Language code such as 'ja' or 'en'.
 	 */
-	private function resolve_answer_lang_code( string $question ): string {
-		$locale = self::detect_text_language( $question );
+	private function resolve_answer_lang_code( string $question, array $history = [] ): string {
+		$locale = self::detect_requested_language( $question, $history );
+
+		if ( '' === $locale ) {
+			$locale = self::detect_text_language( $question );
+		}
 
 		if ( '' === $locale ) {
 			$locale = $this->resolve_plugin_locale();
@@ -2277,8 +2714,138 @@ class FE_Search_AI_Chat_Handler {
 		if ( false === $code ) {
 			$code = $locale;
 		}
+		$code = '' !== $code ? $code : 'ja';
 
-		return '' !== $code ? $code : 'ja';
+		/**
+		 * Filters the resolved answer language code.
+		 *
+		 * Runs after all built-in resolvers (explicit request, script
+		 * detection, multilingual plugin, site locale), so it can override
+		 * the injected `{answer_language}` value unconditionally.
+		 *
+		 * @since 1.5.0
+		 *
+		 * @param string $code     Resolved language code (e.g. 'ja', 'en').
+		 * @param string $question The end user's question.
+		 * @param array  $history  Sanitized conversation history.
+		 */
+		return (string) apply_filters( 'fe_search_ai_answer_language', $code, $question, $history );
+	}
+
+	/**
+	 * Detects an explicit answer-language request in the conversation.
+	 *
+	 * Scans the current question first, then earlier user messages from
+	 * newest to oldest, so a request such as "英語でもOK？" keeps applying
+	 * to later turns until the user requests a different language. Only
+	 * request-context phrasing counts — a content mention like
+	 * "英語の仕事はありますか" does not switch the language.
+	 *
+	 * @since 1.5.0
+	 * @param string $question Current user question.
+	 * @param array  $history  Sanitized conversation history.
+	 * @return string Requested language code, or '' when none is requested.
+	 */
+	private static function detect_requested_language( string $question, array $history ): string {
+		$code = self::requested_language_in_text( $question );
+		if ( '' !== $code ) {
+			return $code;
+		}
+
+		for ( $i = count( $history ) - 1; $i >= 0; --$i ) {
+			$message = $history[ $i ];
+			if ( ! is_array( $message ) || 'user' !== ( $message['role'] ?? '' ) ) {
+				continue;
+			}
+			$content = isset( $message['content'] ) && is_string( $message['content'] ) ? $message['content'] : '';
+			if ( '' === $content ) {
+				continue;
+			}
+			$code = self::requested_language_in_text( $content );
+			if ( '' !== $code ) {
+				return $code;
+			}
+		}
+		return '';
+	}
+
+	/**
+	 * Finds a language request inside a single text.
+	 *
+	 * Japanese requests require the language name to be followed by a
+	 * request marker ("英語で", "英語でも", "日本語にして" ...). Latin-script
+	 * requests require a request verb within a short window before the
+	 * language name ("answer in English") or a qualifier after it
+	 * ("English please"), so content phrases like "jobs in English" do not
+	 * trigger a switch.
+	 *
+	 * @since 1.5.0
+	 * @param string $text Text to inspect.
+	 * @return string Language code, or '' when no request is found.
+	 */
+	private static function requested_language_in_text( string $text ): string {
+		static $ja_names = null;
+		if ( null === $ja_names ) {
+			$ja_names = [
+				'英語'      => 'en',
+				'日本語'     => 'ja',
+				'中国語'     => 'zh',
+				'台湾語'     => 'zh',
+				'韓国語'     => 'ko',
+				'フランス語'   => 'fr',
+				'ドイツ語'    => 'de',
+				'スペイン語'   => 'es',
+				'ポルトガル語'  => 'pt',
+				'イタリア語'   => 'it',
+				'ロシア語'    => 'ru',
+				'アラビア語'   => 'ar',
+				'タイ語'     => 'th',
+				'ベトナム語'   => 'vi',
+				'インドネシア語' => 'id',
+				'ヒンディー語'  => 'hi',
+				'オランダ語'   => 'nl',
+			];
+		}
+		static $latin_names = null;
+		if ( null === $latin_names ) {
+			$latin_names = [
+				'english'    => 'en',
+				'japanese'   => 'ja',
+				'chinese'    => 'zh',
+				'korean'     => 'ko',
+				'french'     => 'fr',
+				'français'   => 'fr',
+				'german'     => 'de',
+				'deutsch'    => 'de',
+				'spanish'    => 'es',
+				'español'    => 'es',
+				'portuguese' => 'pt',
+				'português'  => 'pt',
+				'italian'    => 'it',
+				'italiano'   => 'it',
+				'russian'    => 'ru',
+				'arabic'     => 'ar',
+				'thai'       => 'th',
+				'vietnamese' => 'vi',
+				'indonesian' => 'id',
+				'hindi'      => 'hi',
+				'dutch'      => 'nl',
+			];
+		}
+
+		if ( preg_match( '/(英語|日本語|中国語|台湾語|韓国語|フランス語|ドイツ語|スペイン語|ポルトガル語|イタリア語|ロシア語|アラビア語|タイ語|ベトナム語|インドネシア語|ヒンディー語|オランダ語)(?:でも?|にして|に変更|に戻|で答え|でお願い|でOK|でいい|がいい|が良い|を使って|を希望|で話)/u', $text, $m ) ) {
+			return $ja_names[ $m[1] ] ?? '';
+		}
+
+		$lang_alt = implode( '|', array_keys( $latin_names ) );
+		if ( preg_match( '/\b(?:answer|respond|reply|write|speak|talk|use|switch|change|translate|continue)\b[^.!?]{0,30}?\b(' . $lang_alt . ')\b/i', $text, $m ) ) {
+			return $latin_names[ strtolower( $m[1] ) ] ?? '';
+		}
+		if ( preg_match( '/\b(' . $lang_alt . ')\s+(?:please|only|mode|preferred)\b/i', $text, $m ) ) {
+			return $latin_names[ strtolower( $m[1] ) ] ?? '';
+		}
+
+		return '';
 	}
 
 	/**
@@ -2506,8 +3073,10 @@ All of your responses must be written in the language corresponding to the langu
 			$log_row                      = apply_filters( 'fe_search_ai_conversation_log_payload', $log_row, $session_id );
 			$allowed_keys                 = [
 				'session_id'        => true,
+				'sequence_id'       => true,
 				'question'          => true,
 				'answer'            => true,
+				'rewritten_query'   => true,
 				'context_found'     => true,
 				'purpose'           => true,
 				'consent_record_id' => true,
@@ -2826,7 +3395,7 @@ All of your responses must be written in the language corresponding to the langu
 						$error_message = __( 'API key is missing.', 'fe-search-ai' );
 						break;
 					}
-					$model    = 'claude-haiku-4-5-20251001';
+					$model    = 'claude-haiku-5-5';
 					$response = wp_remote_post(
 						'https://api.anthropic.com/v1/messages',
 						[

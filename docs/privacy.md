@@ -63,7 +63,7 @@ Visitors can clear local chat history from the chat settings menu. Pro visitors 
 
 Pro administrators can offer a separate, optional service-improvement purpose. It is disabled by default and must not be preselected. Refusing it does not prevent chat use.
 
-When enabled by both the administrator and visitor, only PII- and forbidden-word-masked question and answer text may be stored. The plugin's masking is best-effort and does not replace an appropriate privacy policy or access controls.
+When enabled by both the administrator and visitor, only PII- and forbidden-word-masked question and answer text may be stored, along with the retrieval query rewritten from them when LLM query expansion ran for that turn. The plugin's masking is best-effort and does not replace an appropriate privacy policy or access controls.
 
 ## Diagnostic conversation summaries
 

@@ -20,7 +20,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 use FESearchAI\Core\FE_Search_AI_License;
-use U7aro\TinySegmenter\TinySegmenter;
 use WP_Error;
 
 /**
@@ -53,13 +52,6 @@ class FE_Search_AI_Sync_Handler {
 	private $is_license_active;
 
 	/**
-	 * TinySegmenter instance or null if PHP < 8.0.
-	 *
-	 * @var \U7aro\TinySegmenter\TinySegmenter|null
-	 */
-	private $segmenter;
-
-	/**
 	 * Japanese tokenizer engine identifier.
 	 *
 	 * @var string
@@ -74,14 +66,6 @@ class FE_Search_AI_Sync_Handler {
 	public function __construct() {
 
 		$this->options = get_option( 'fe_search_ai_settings', [] );
-
-		// Initialize TinySegmenter only if PHP >= 8.0.
-		// For PHP < 8.0, Yahoo! MA API must be used for Japanese tokenization.
-		if ( version_compare( PHP_VERSION, '8.0.0', '>=' ) ) {
-			$this->segmenter = new TinySegmenter();
-		} else {
-			$this->segmenter = null;
-		}
 
 		$this->is_license_active = FE_Search_AI_License::is_pro_active();
 
@@ -974,20 +958,31 @@ class FE_Search_AI_Sync_Handler {
 		$collection = $qdrant_config['collection'];
 		$api_key    = \FESearchAI\Core\FE_Search_AI_Encryption_Helper::decrypt( $qdrant_config['api_key'] );
 
-		$body     = [ 'filter' => [ 'must' => $must ] ];
-		$url      = $endpoint . '/collections/' . rawurlencode( $collection ) . '/points/delete';
-		$response = wp_remote_request(
-			$url,
-			[
-				'method'  => 'POST',
-				'headers' => [
-					'Content-Type' => 'application/json',
-					'api-key'      => $api_key,
-				],
-				'body'    => wp_json_encode( $body ),
-				'timeout' => 20,
-			]
-		);
+		$url          = $endpoint . '/collections/' . rawurlencode( $collection ) . '/points/delete';
+		$request_args = [
+			'method'  => 'POST',
+			'headers' => [
+				'Content-Type' => 'application/json',
+				'api-key'      => $api_key,
+			],
+			'body'    => wp_json_encode( [ 'filter' => [ 'must' => $must ] ] ),
+			'timeout' => 20,
+		];
+		$response     = wp_remote_request( $url, $request_args );
+
+		// Strict-mode collections reject filtered deletes without a payload
+		// index; create the missing indexes once and retry the delete.
+		if ( ! is_wp_error( $response ) ) {
+			$status_code = (int) wp_remote_retrieve_response_code( $response );
+			if ( $status_code < 200 || $status_code >= 300 ) {
+				$body_text = wp_remote_retrieve_body( $response );
+				if ( false !== strpos( $body_text, 'Index required but not found' )
+					&& $this->ensure_qdrant_payload_indexes( $endpoint, $collection, $api_key, $must )
+				) {
+					$response = wp_remote_request( $url, $request_args );
+				}
+			}
+		}
 
 		if ( is_wp_error( $response ) ) {
 			\FESearchAI\Core\FE_Search_AI_Logger::log(
@@ -1014,6 +1009,86 @@ class FE_Search_AI_Sync_Handler {
 				]
 			);
 		}
+	}
+
+	/**
+	 * Creates integer payload indexes for the given filter keys.
+	 *
+	 * Qdrant collections running in strict mode reject filtered deletes
+	 * when a payload index is missing. Creating the indexes on demand
+	 * keeps collections set up before this requirement functional
+	 * without manual intervention.
+	 *
+	 * @since 1.5.0
+	 * @param string $endpoint   Qdrant endpoint URL.
+	 * @param string $collection Collection name.
+	 * @param string $api_key    Decrypted Qdrant API key.
+	 * @param array  $must       Filter conditions whose keys need indexes.
+	 * @return bool True when every required index was created successfully.
+	 */
+	private function ensure_qdrant_payload_indexes( $endpoint, $collection, $api_key, $must ) {
+		$success = true;
+
+		foreach ( $must as $condition ) {
+			$field = isset( $condition['key'] ) ? (string) $condition['key'] : '';
+			if ( '' === $field ) {
+				continue;
+			}
+
+			$response = wp_remote_request(
+				$endpoint . '/collections/' . rawurlencode( $collection ) . '/index',
+				[
+					'method'  => 'PUT',
+					'headers' => [
+						'Content-Type' => 'application/json',
+						'api-key'      => $api_key,
+					],
+					'body'    => wp_json_encode(
+						[
+							'field_name'   => $field,
+							'field_schema' => [
+								'type'   => 'integer',
+								'lookup' => true,
+								'range'  => false,
+							],
+						]
+					),
+					'timeout' => 20,
+				]
+			);
+
+			if ( is_wp_error( $response ) ) {
+				$success = false;
+				\FESearchAI\Core\FE_Search_AI_Logger::log(
+					'ERROR',
+					'Qdrant payload index creation request failed.',
+					[
+						'field'         => $field,
+						'error_code'    => $response->get_error_code(),
+						'error_message' => $response->get_error_message(),
+					]
+				);
+				continue;
+			}
+
+			$status_code = (int) wp_remote_retrieve_response_code( $response );
+			if ( $status_code < 200 || $status_code >= 300 ) {
+				$success    = false;
+				$index_body = wp_remote_retrieve_body( $response );
+				\FESearchAI\Core\FE_Search_AI_Logger::log(
+					'ERROR',
+					'Qdrant payload index creation returned non-2xx status.',
+					[
+						'field'                => $field,
+						'http_status'          => $status_code,
+						'response_body_length' => mb_strlen( $index_body ),
+						'error_summary'        => mb_substr( $index_body, 0, 300 ),
+					]
+				);
+			}
+		}
+
+		return $success;
 	}
 
 	/**
@@ -1180,8 +1255,8 @@ class FE_Search_AI_Sync_Handler {
 		if ( empty( $api_key ) ) {
 			return new WP_Error( 'api_key_missing', __( 'The OpenAI API key is not configured.', 'fe-search-ai' ) );
 		}
-		$model    = 'gpt-5.4-mini';
-		$body     = [
+		$model = 'gpt-6-luna';
+		$body  = [
 			'model'       => $model,
 			'messages'    => [
 				[ 'role' => 'system', 'content' => 'You are a helpful assistant.' ],
@@ -1189,6 +1264,12 @@ class FE_Search_AI_Sync_Handler {
 			],
 			'temperature' => 0.1,
 		];
+
+		$reasoning_effort = \FESearchAI\Ajax\FE_Search_AI_Chat_Handler::resolve_openai_reasoning_effort( $model, 'summary', 'openai' );
+		if ( '' !== $reasoning_effort ) {
+			$body['reasoning_effort'] = $reasoning_effort;
+		}
+
 		$response = wp_remote_post(
 			'https://api.openai.com/v1/chat/completions',
 			[
@@ -1225,18 +1306,20 @@ class FE_Search_AI_Sync_Handler {
 		if ( empty( $api_key ) ) {
 			return new WP_Error( 'api_key_missing', __( 'The Google Cloud API key is not configured.', 'fe-search-ai' ) );
 		}
-		$model    = 'gemini-2.5-flash';
-		$url      = sprintf(
+		$model = 'gemini-3.5-flash-lite';
+		$url   = sprintf(
 			'https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s',
 			rawurlencode( $model ),
 			rawurlencode( $api_key )
 		);
-		$body     = [
-			'contents'         => [
+		$body  = [
+			'contents' => [
 				[ 'role' => 'user', 'parts' => [ [ 'text' => $prompt ] ] ],
 			],
-			'generationConfig' => [ 'temperature' => 0.1 ],
 		];
+		if ( \FESearchAI\Ajax\FE_Search_AI_Chat_Handler::gemini_supports_sampling_params( $model ) ) {
+			$body['generationConfig'] = [ 'temperature' => 0.1 ];
+		}
 		$response = wp_remote_post(
 			$url,
 			[ 'headers' => [ 'Content-Type' => 'application/json' ], 'body' => wp_json_encode( $body ), 'timeout' => 60 ]
@@ -1266,13 +1349,15 @@ class FE_Search_AI_Sync_Handler {
 		if ( empty( $api_key ) ) {
 			return new WP_Error( 'api_key_missing', __( 'The Anthropic API key is not configured.', 'fe-search-ai' ) );
 		}
-		$model    = 'claude-haiku-4-5-20251001';
-		$body     = [
-			'model'       => $model,
-			'max_tokens'  => 1024,
-			'temperature' => 0.1,
-			'messages'    => [ [ 'role' => 'user', 'content' => $prompt ] ],
+		$model = 'claude-haiku-5-5';
+		$body  = [
+			'model'      => $model,
+			'max_tokens' => 1024,
+			'messages'   => [ [ 'role' => 'user', 'content' => $prompt ] ],
 		];
+		if ( \FESearchAI\Ajax\FE_Search_AI_Chat_Handler::claude_supports_sampling_params( $model ) ) {
+			$body['temperature'] = 0.1;
+		}
 		$response = wp_remote_post(
 			'https://api.anthropic.com/v1/messages',
 			[
@@ -1614,9 +1699,15 @@ class FE_Search_AI_Sync_Handler {
 		if ( null !== $max_chunks_override ) {
 			$max_chunks = (int) $max_chunks_override;
 		} else {
+			$settings           = get_option( 'fe_search_ai_settings', [] );
+			$rerank             = isset( $settings['rerank'] ) && is_array( $settings['rerank'] ) ? $settings['rerank'] : [];
+			$default_max_chunks = isset( $rerank['keyword_initial_k'] ) ? (int) $rerank['keyword_initial_k'] : 100;
+			if ( $default_max_chunks <= 0 ) {
+				$default_max_chunks = 100;
+			}
 			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
 			// Hook name is properly prefixed with fe_search_ai_.
-			$max_chunks = (int) apply_filters( 'fe_search_ai_max_chunks_for_llm', 100, $question );
+			$max_chunks = (int) apply_filters( 'fe_search_ai_max_chunks_for_llm', $default_max_chunks, $question );
 		}
 		if ( $max_chunks <= 0 ) {
 			$max_chunks = 100;
@@ -2640,45 +2731,17 @@ class FE_Search_AI_Sync_Handler {
 	 * @return array Tokenized words.
 	 */
 	private function tokenize_text_tokens( $text, $unique_only ) {
-		$text_normalized = mb_strtolower( (string) $text, 'UTF-8' );
-		$text_normalized = mb_convert_kana( $text_normalized, 'as', 'UTF-8' );
-		$text_normalized = preg_replace( '/[^\p{L}\p{N}\s]/u', ' ', $text_normalized );
+		$text_normalized = \FESearchAI\Core\FE_Search_AI_Tokenizer::normalize_text( $text );
 
 		$locale    = get_locale();
 		$lang_code = strstr( $locale, '_', true );
 		if ( false === $lang_code ) {
 			$lang_code = $locale;
 		}
-		$stop_words = [];
-		$lang_file  = FE_SEARCH_AI_PLUGIN_DIR . "includes/i18n/{$locale}.php";
-		if ( ! file_exists( $lang_file ) ) {
-			$lang_file = FE_SEARCH_AI_PLUGIN_DIR . "includes/i18n/{$lang_code}.php";
-		}
-		if ( file_exists( $lang_file ) ) {
-			$lang_data  = include $lang_file;
-			$stop_words = $lang_data['stop_words'] ?? [];
-		}
-
-		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
-		// Hook name is properly prefixed with fe_search_ai_.
-		$stop_words = apply_filters( 'fe_search_ai_stop_words', $stop_words, $locale );
+		$stop_words = \FESearchAI\Core\FE_Search_AI_Tokenizer::stop_terms( $locale );
 
 		if ( 'ja' === $lang_code ) {
-			$tokenizer_engine = $this->get_japanese_tokenizer_engine();
-			if ( version_compare( PHP_VERSION, '8.0.0', '<' ) ) {
-				$tokenizer_engine = 'yahoo_ma';
-			}
-
-			if ( 'yahoo_ma' === $tokenizer_engine && $this->get_yahoo_app_id() ) {
-				$words = $this->tokenize_with_yahoo_api( $text_normalized );
-				if ( is_wp_error( $words ) || empty( $words ) ) {
-					$words = null !== $this->segmenter ? $this->segmenter->segment( $text_normalized ) : preg_split( '/\s+/', $text_normalized, -1, PREG_SPLIT_NO_EMPTY );
-				}
-			} elseif ( null !== $this->segmenter ) {
-				$words = $this->segmenter->segment( $text_normalized );
-			} else {
-				$words = preg_split( '/\s+/', $text_normalized, -1, PREG_SPLIT_NO_EMPTY );
-			}
+			$words = \FESearchAI\Core\FE_Search_AI_Tokenizer::tokenize_ja( $text_normalized );
 		} else {
 			$words = preg_split( '/\s+/', $text_normalized, -1, PREG_SPLIT_NO_EMPTY );
 		}
@@ -2727,19 +2790,7 @@ class FE_Search_AI_Sync_Handler {
 	 * @return string Tokenizer engine name.
 	 */
 	private function get_japanese_tokenizer_engine() {
-		$tokenizer_root = $this->options['tokenizer'] ?? [];
-		if ( ! is_array( $tokenizer_root ) ) {
-			$tokenizer_root = [];
-		}
-		$ja_conf = $tokenizer_root['ja'] ?? [];
-		if ( ! is_array( $ja_conf ) ) {
-			$ja_conf = [];
-		}
-		$engine = $ja_conf['engine'] ?? 'tinysegmenter';
-		if ( ! in_array( $engine, [ 'tinysegmenter', 'yahoo_ma' ], true ) ) {
-			$engine = 'tinysegmenter';
-		}
-		return $engine;
+		return \FESearchAI\Core\FE_Search_AI_Tokenizer::japanese_engine();
 	}
 
 	/**
@@ -2748,129 +2799,7 @@ class FE_Search_AI_Sync_Handler {
 	 * @return string Yahoo application ID.
 	 */
 	private function get_yahoo_app_id() {
-		if ( defined( 'FE_SEARCH_AI_YAHOO_APP_ID' ) && FE_SEARCH_AI_YAHOO_APP_ID ) {
-			return FE_SEARCH_AI_YAHOO_APP_ID;
-		}
-		// Legacy constant kept for backward compatibility.
-		if ( defined( 'FEAS_YAHOO_APP_ID' ) && FEAS_YAHOO_APP_ID ) {
-			return FEAS_YAHOO_APP_ID;
-		}
-		$tokenizer_root = $this->options['tokenizer'] ?? [];
-		if ( ! is_array( $tokenizer_root ) ) {
-			$tokenizer_root = [];
-		}
-		$ja_conf = $tokenizer_root['ja'] ?? [];
-		if ( ! is_array( $ja_conf ) ) {
-			$ja_conf = [];
-		}
-		$encrypted_yahoo_id = $ja_conf['yahoo_id'] ?? '';
-		if ( empty( $encrypted_yahoo_id ) ) {
-			return '';
-		}
-		$yahoo_id = \FESearchAI\Core\FE_Search_AI_Encryption_Helper::decrypt( $encrypted_yahoo_id );
-		return (string) $yahoo_id;
-	}
-
-	/**
-	 * Tokenizes Japanese text with the Yahoo API.
-	 *
-	 * @param string $text_normalized Normalized text.
-	 * @return array|WP_Error Tokenized words or error object.
-	 */
-	private function tokenize_with_yahoo_api( $text_normalized ) {
-		$app_id = $this->get_yahoo_app_id();
-		if ( empty( $app_id ) ) {
-			return [];
-		}
-
-		$endpoint = 'https://jlp.yahooapis.jp/MAService/V2/parse';
-		$body     = [
-			'id'      => '1',
-			'jsonrpc' => '2.0',
-			'method'  => 'jlp.maservice.parse',
-			'params'  => [
-				'q'           => $text_normalized,
-				'ma_response' => 'surface,baseform',
-			],
-		];
-
-		$debug_mode = ! empty( $this->options['advanced']['debug_mode'] );
-		if ( $debug_mode ) {
-			\FESearchAI\Core\FE_Search_AI_Logger::log(
-				'INFO',
-				'Yahoo MA API request prepared.',
-				[
-					'endpoint'     => $endpoint,
-					// Since the full text tends to be long, only the beginning is logged.
-					'query_length' => mb_strlen( $text_normalized, 'UTF-8' ),
-				]
-			);
-		}
-
-		$response = wp_remote_post(
-			$endpoint,
-			[
-				'headers' => [
-					'Content-Type'   => 'application/json',
-					'User-Agent'     => 'Yahoo AppID: ' . $app_id,
-					'X-Yahoo-App-Id' => $app_id,
-				],
-				'body'    => wp_json_encode( $body ),
-				'timeout' => 20,
-			]
-		);
-
-		if ( is_wp_error( $response ) ) {
-			\FESearchAI\Core\FE_Search_AI_Logger::log(
-				'ERROR',
-				'Yahoo MA API call failed.',
-				[
-					'error_code'    => $response->get_error_code(),
-					'error_message' => $response->get_error_message(),
-				]
-			);
-			return $response;
-		}
-
-		$code = wp_remote_retrieve_response_code( $response );
-		$raw  = wp_remote_retrieve_body( $response );
-		$data = json_decode( $raw, true );
-
-		if ( 200 !== $code || ! isset( $data['result']['tokens'] ) || ! is_array( $data['result']['tokens'] ) ) {
-			\FESearchAI\Core\FE_Search_AI_Logger::log(
-				'ERROR',
-				'Yahoo MA API returned unexpected response.',
-				[
-					'http_status' => $code,
-				]
-			);
-			return [];
-		}
-
-		$words = [];
-		foreach ( $data['result']['tokens'] as $token_row ) {
-			// According to API docs: [surface, reading, baseform, pos, ...]
-			$surface  = $token_row[0] ?? '';
-			$baseform = $token_row[2] ?? '';
-			$word     = $baseform ? $baseform : $surface;
-			$word     = (string) $word;
-			if ( '' !== $word ) {
-				$words[] = $word;
-			}
-		}
-
-		if ( $debug_mode ) {
-			\FESearchAI\Core\FE_Search_AI_Logger::log(
-				'INFO',
-				'Yahoo MA API call succeeded.',
-				[
-					'http_status' => $code,
-					'token_count' => count( $words ),
-				]
-			);
-		}
-
-		return $words;
+		return \FESearchAI\Core\FE_Search_AI_Tokenizer::yahoo_app_id();
 	}
 
 	/**
