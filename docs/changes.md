@@ -1,5 +1,44 @@
 # Changelog
 
+## 1.5.0 (2026-12-03)
+
+### Search and Retrieval
+
+- Added context-aware retrieval: a pre-retrieval decision gate classifies each question as retrieve (search the index), answer (respond directly for small talk and non-search questions), or clarify (ask a follow-up when the intent is ambiguous), so casual messages no longer trigger pointless searches
+- Added Contextual Query Expansion: vague follow-up questions are expanded with entities extracted from the conversation history, so questions like "how about part-time jobs?" keep the context of the previous exchange; the setting moved to the Prompt tab with a test button and model display
+- Follow-up expansion uses a shared Japanese tokenizer (Yahoo MA batch API with TinySegmenter fallback) and site-adaptive stop terms derived from per-language i18n files
+- Capped the number of chunks a single post can contribute to retrieval so one long post cannot dominate the context
+- Exposed the keyword search initial candidate count as a rerank setting (`rerank.keyword_initial_k`) for tuning recall vs. latency
+- Explicit answer-language requests ("answer in English") are detected across turns, not only in the latest message
+- Filler questions ("and?", "what else?") are routed to clarification instead of polluting the expanded retrieval query
+- Retrieval traces now distinguish "retrieval skipped by decision" from "searched but empty" and record a decision reason
+
+### Sync
+
+- Added Automatic Indexing settings: real-time indexing on post save can now be disabled (it remains on by default to preserve existing behavior), and a new opt-in toggle subscribes to bulk imports from FE CSV Import & Export, which writes posts via direct SQL and never fires `save_post`
+- Bulk-imported posts are enqueued in a single write and processed by the existing WP-Cron queue; removal of deleted or unpublished posts always runs regardless of these settings
+- The sync screen gained a cancel button and an unsaved-changes guard
+- Qdrant payload indexes are now auto-created when a filtered delete fails on a missing index
+
+### Providers and Models
+
+- Changed the default chat model to gpt-6-luna and refreshed the Gemini (gemini-3.5-flash-lite) and Claude (claude-sonnet-5-5) default/lineup entries
+- Added a reasoning effort control and token usage logging for OpenAI and OpenAI-compatible providers
+- Sampling parameters are now omitted for models that reject them (OpenAI reasoning models, newer Claude and Gemini models)
+- Upstream HTTP errors are surfaced in Claude and Gemini streams instead of failing silently
+- Added support for custom Cohere-compatible rerank endpoints in Pro (e.g. Jina AI), with a dedicated endpoint/API key row, a connection test that reads unsaved field values, and a configurable model name
+- AI API connection attempts now fail fast on unreachable endpoints via an `http_api_curl` connect timeout, instead of hanging the request
+
+### Observability
+
+- Conversation logs, system logs, and retrieval traces are now correlated by a shared `sequence_id`, and the rewritten retrieval query is recorded in the conversation log payload (raw query text stays excluded for privacy)
+- Added per-provider token usage logging to the chat pipeline
+
+### Security and Build
+
+- Resolved all open Dependabot alerts: removed the unused `@wordpress/scripts` dev dependency (which pulled in the critical cross-spawn advisory chain), pinned `serialize-javascript` via overrides, and bumped `dompurify` to 3.5.0
+- Regenerated the Japanese locale files
+
 ## 1.4.1 (2026-10-27)
 
 ### Security

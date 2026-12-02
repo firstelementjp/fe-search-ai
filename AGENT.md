@@ -7,7 +7,7 @@
 **FE Search AI** is a WordPress plugin that provides AI-powered semantic search.
 Uses vector embeddings and AI reranking for intelligent content discovery.
 
-- **Version**: 1.4.1
+- **Version**: 1.5.0
 - **License**: GPL-2.0+
 - **PHP**: >= 7.4
 - **Repository**: https://github.com/firstelementjp/fe-search-ai
@@ -39,6 +39,8 @@ includes/
     class-fe-search-ai-retrieval-trace.php          # Retrieval trace data model
     class-fe-search-ai-retrieval-trace-recorder.php # Retrieval trace recording
     class-fe-search-ai-sync-hooks.php               # Sync hooks; queued background indexing via WP-Cron
+    class-fe-search-ai-tokenizer.php                # Shared tokenizer (Yahoo MA batch API + TinySegmenter fallback)
+    class-fe-search-ai-contextual-retrieval.php     # Context-aware retrieval gate and query expansion
   frontend/
     class-fe-search-ai-chat-ui.php                  # Frontend chat UI rendering
   i18n/                                             # Translation dictionaries
