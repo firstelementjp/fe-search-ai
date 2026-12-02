@@ -25,16 +25,16 @@
 	"author": "Daijiro Miyazawa",
 	"license": "GPL-2.0-or-later",
 	"devDependencies": {
-		"@wordpress/eslint-plugin": "^27.1.0",
+		"@wordpress/eslint-plugin": "^28.2.0",
 		"esbuild": "^0.28.2",
 		"eslint": "^9.0.0",
-		"eslint-config-prettier": "^10.1.8",
-		"eslint-plugin-prettier": "^5.5.4",
-		"globals": "^17.13.0",
-		"prettier": "^3.9.9"
+		"eslint-config-prettier": "^10.1.9",
+		"eslint-plugin-prettier": "^5.5.7",
+		"globals": "^17.14.0",
+		"prettier": "^3.10.1"
 	},
 	"dependencies": {
-		"dompurify": "3.4.18"
+		"dompurify": "3.5.0"
 	},
 	"overrides": {
 		"serialize-javascript": "^7.1.4"
