@@ -2419,7 +2419,7 @@ class FE_Search_AI_Chat_Handler {
 		// the WordPress locale, with Japanese as the final fallback.
 		$answer_lang_code = '';
 		if ( false !== strpos( $system_prompt, '{answer_language}' ) ) {
-			$answer_lang_code = $this->resolve_answer_lang_code( (string) $question );
+			$answer_lang_code = $this->resolve_answer_lang_code( (string) $question, is_array( $history ) ? $history : [] );
 		}
 
 		// Append the page the visitor is currently viewing so that demonstratives
@@ -2681,18 +2681,25 @@ class FE_Search_AI_Chat_Handler {
 	/**
 	 * Resolves the language code the assistant should answer in.
 	 *
-	 * The priority order is: (1) the language detected from the user's
-	 * question text, (2) the language provided by an active multilingual
-	 * plugin (explicit `lang` request parameter, the context post's
-	 * language, or the plugin's request-time API), (3) the WordPress
-	 * locale, and (4) Japanese as a last resort.
+	 * The priority order is: (1) an explicit language request found in the
+	 * question or recent user messages ("英語でもOK？", "please answer in
+	 * English"), (2) the language detected from the user's question text,
+	 * (3) the language provided by an active multilingual plugin (explicit
+	 * `lang` request parameter, the context post's language, or the
+	 * plugin's request-time API), (4) the WordPress locale, and
+	 * (5) Japanese as a last resort.
 	 *
 	 * @since 1.4.0
 	 * @param string $question The end user's question.
+	 * @param array  $history  Sanitized conversation history.
 	 * @return string Language code such as 'ja' or 'en'.
 	 */
-	private function resolve_answer_lang_code( string $question ): string {
-		$locale = self::detect_text_language( $question );
+	private function resolve_answer_lang_code( string $question, array $history = [] ): string {
+		$locale = self::detect_requested_language( $question, $history );
+
+		if ( '' === $locale ) {
+			$locale = self::detect_text_language( $question );
+		}
 
 		if ( '' === $locale ) {
 			$locale = $this->resolve_plugin_locale();
@@ -2706,8 +2713,138 @@ class FE_Search_AI_Chat_Handler {
 		if ( false === $code ) {
 			$code = $locale;
 		}
+		$code = '' !== $code ? $code : 'ja';
 
-		return '' !== $code ? $code : 'ja';
+		/**
+		 * Filters the resolved answer language code.
+		 *
+		 * Runs after all built-in resolvers (explicit request, script
+		 * detection, multilingual plugin, site locale), so it can override
+		 * the injected `{answer_language}` value unconditionally.
+		 *
+		 * @since 1.5.0
+		 *
+		 * @param string $code     Resolved language code (e.g. 'ja', 'en').
+		 * @param string $question The end user's question.
+		 * @param array  $history  Sanitized conversation history.
+		 */
+		return (string) apply_filters( 'fe_search_ai_answer_language', $code, $question, $history );
+	}
+
+	/**
+	 * Detects an explicit answer-language request in the conversation.
+	 *
+	 * Scans the current question first, then earlier user messages from
+	 * newest to oldest, so a request such as "英語でもOK？" keeps applying
+	 * to later turns until the user requests a different language. Only
+	 * request-context phrasing counts — a content mention like
+	 * "英語の仕事はありますか" does not switch the language.
+	 *
+	 * @since 1.5.0
+	 * @param string $question Current user question.
+	 * @param array  $history  Sanitized conversation history.
+	 * @return string Requested language code, or '' when none is requested.
+	 */
+	private static function detect_requested_language( string $question, array $history ): string {
+		$code = self::requested_language_in_text( $question );
+		if ( '' !== $code ) {
+			return $code;
+		}
+
+		for ( $i = count( $history ) - 1; $i >= 0; --$i ) {
+			$message = $history[ $i ];
+			if ( ! is_array( $message ) || 'user' !== ( $message['role'] ?? '' ) ) {
+				continue;
+			}
+			$content = isset( $message['content'] ) && is_string( $message['content'] ) ? $message['content'] : '';
+			if ( '' === $content ) {
+				continue;
+			}
+			$code = self::requested_language_in_text( $content );
+			if ( '' !== $code ) {
+				return $code;
+			}
+		}
+		return '';
+	}
+
+	/**
+	 * Finds a language request inside a single text.
+	 *
+	 * Japanese requests require the language name to be followed by a
+	 * request marker ("英語で", "英語でも", "日本語にして" ...). Latin-script
+	 * requests require a request verb within a short window before the
+	 * language name ("answer in English") or a qualifier after it
+	 * ("English please"), so content phrases like "jobs in English" do not
+	 * trigger a switch.
+	 *
+	 * @since 1.5.0
+	 * @param string $text Text to inspect.
+	 * @return string Language code, or '' when no request is found.
+	 */
+	private static function requested_language_in_text( string $text ): string {
+		static $ja_names = null;
+		if ( null === $ja_names ) {
+			$ja_names = [
+				'英語'      => 'en',
+				'日本語'     => 'ja',
+				'中国語'     => 'zh',
+				'台湾語'     => 'zh',
+				'韓国語'     => 'ko',
+				'フランス語'   => 'fr',
+				'ドイツ語'    => 'de',
+				'スペイン語'   => 'es',
+				'ポルトガル語'  => 'pt',
+				'イタリア語'   => 'it',
+				'ロシア語'    => 'ru',
+				'アラビア語'   => 'ar',
+				'タイ語'     => 'th',
+				'ベトナム語'   => 'vi',
+				'インドネシア語' => 'id',
+				'ヒンディー語'  => 'hi',
+				'オランダ語'   => 'nl',
+			];
+		}
+		static $latin_names = null;
+		if ( null === $latin_names ) {
+			$latin_names = [
+				'english'    => 'en',
+				'japanese'   => 'ja',
+				'chinese'    => 'zh',
+				'korean'     => 'ko',
+				'french'     => 'fr',
+				'français'   => 'fr',
+				'german'     => 'de',
+				'deutsch'    => 'de',
+				'spanish'    => 'es',
+				'español'    => 'es',
+				'portuguese' => 'pt',
+				'português'  => 'pt',
+				'italian'    => 'it',
+				'italiano'   => 'it',
+				'russian'    => 'ru',
+				'arabic'     => 'ar',
+				'thai'       => 'th',
+				'vietnamese' => 'vi',
+				'indonesian' => 'id',
+				'hindi'      => 'hi',
+				'dutch'      => 'nl',
+			];
+		}
+
+		if ( preg_match( '/(英語|日本語|中国語|台湾語|韓国語|フランス語|ドイツ語|スペイン語|ポルトガル語|イタリア語|ロシア語|アラビア語|タイ語|ベトナム語|インドネシア語|ヒンディー語|オランダ語)(?:でも?|にして|に変更|に戻|で答え|でお願い|でOK|でいい|がいい|が良い|を使って|を希望|で話)/u', $text, $m ) ) {
+			return $ja_names[ $m[1] ] ?? '';
+		}
+
+		$lang_alt = implode( '|', array_keys( $latin_names ) );
+		if ( preg_match( '/\b(?:answer|respond|reply|write|speak|talk|use|switch|change|translate|continue)\b[^.!?]{0,30}?\b(' . $lang_alt . ')\b/i', $text, $m ) ) {
+			return $latin_names[ strtolower( $m[1] ) ] ?? '';
+		}
+		if ( preg_match( '/\b(' . $lang_alt . ')\s+(?:please|only|mode|preferred)\b/i', $text, $m ) ) {
+			return $latin_names[ strtolower( $m[1] ) ] ?? '';
+		}
+
+		return '';
 	}
 
 	/**
