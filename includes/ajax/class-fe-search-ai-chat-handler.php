@@ -96,6 +96,7 @@ class FE_Search_AI_Chat_Handler {
 		add_action( 'wp_ajax_fe_search_ai_manage_license', [ $this, 'ajax_manage_license' ] );
 		add_filter( 'fe_search_ai_preprocess_user_question', [ $this, 'filter_personal_data' ], 10 );
 		add_filter( 'fe_search_ai_preprocess_user_question', [ $this, 'filter_basic_injection_phrases' ], 20 );
+		add_filter( 'fe_search_ai_preprocess_user_question', [ $this, 'limit_question_length' ], 100 );
 		add_filter( 'fe_search_ai_preprocess_model_response', [ $this, 'filter_basic_injection_phrases' ], 20 );
 	}
 
@@ -220,6 +221,10 @@ class FE_Search_AI_Chat_Handler {
 			ob_end_flush();
 		}
 
+		// Stop this request when the client disconnects (e.g. the visitor
+		// pressed the stop button) so upstream generation is cancelled too.
+		ignore_user_abort( false );
+
 		// Set UTF-8 encoding headers for streaming
 		header( 'Content-Type: text/event-stream; charset=UTF-8' );
 		header( 'Cache-Control: no-cache' );
@@ -253,8 +258,25 @@ class FE_Search_AI_Chat_Handler {
 			// Provider is selected from the provider.chat setting (e.g. openai/google/anthropic).
 			$provider = $this->options['provider']['chat'] ?? 'openai';
 
-			$question = sanitize_text_field( $request->get_param( 'question' ) );
-			$history  = json_decode( stripslashes( $request->get_param( 'history' ) ?? '[]' ), true );
+			$question     = sanitize_text_field( $request->get_param( 'question' ) );
+			$input_limits = $this->get_chat_input_limits();
+
+			// Cap the raw history payload before decoding so an oversized
+			// request cannot force a large json_decode() call. Requests that
+			// exceed the byte cap simply lose their conversation history.
+			$history     = [];
+			$history_raw = $request->get_param( 'history' ) ?? '';
+			if ( is_array( $history_raw ) ) {
+				$history = $history_raw;
+			} elseif ( is_string( $history_raw ) && '' !== $history_raw ) {
+				$max_bytes = (int) $input_limits['history_max_input_bytes'];
+				if ( $max_bytes < 0 || strlen( $history_raw ) <= $max_bytes ) {
+					$decoded = json_decode( stripslashes( $history_raw ), true );
+					if ( is_array( $decoded ) ) {
+						$history = $decoded;
+					}
+				}
+			}
 
 			/**
 			 * Filters the user's question right before it is processed.
@@ -424,6 +446,12 @@ class FE_Search_AI_Chat_Handler {
 			) . "\n\n";
 			flush();
 
+			// Bail out before the paid completion call when the client has
+			// already disconnected while the context was being retrieved.
+			if ( connection_aborted() ) {
+				return;
+			}
+
 			// Check if structured output is enabled.
 			$custom_prompts    = get_option( 'fe_search_ai_custom_prompts', [] );
 			$structured_output = ! empty( $custom_prompts['structured_output'] );
@@ -511,6 +539,78 @@ class FE_Search_AI_Chat_Handler {
 	}
 
 	/**
+	 * Returns the input size limits applied to chat requests.
+	 *
+	 * These caps bound the volume of user-supplied text forwarded to paid AI
+	 * providers so anonymous visitors cannot inflate API costs with oversized
+	 * questions or conversation histories (cost-amplification mitigation).
+	 * A limit of 0 disables that input entirely; a negative value removes
+	 * the cap.
+	 *
+	 * @since 1.4.1
+	 * @return array {
+	 *     Chat input limits.
+	 *
+	 *     @type int $question_max_chars        Maximum characters allowed in a single question. Default 1000.
+	 *     @type int $history_max_messages      Maximum number of history messages kept. Default 10.
+	 *     @type int $history_max_message_chars Maximum characters kept per history message. Default 2000.
+	 *     @type int $history_max_total_chars   Maximum combined characters across kept history messages. Default 16000.
+	 *     @type int $history_max_input_bytes   Maximum byte size of the raw history request parameter. Default 262144.
+	 * }
+	 */
+	private function get_chat_input_limits() {
+		$default_limits = [
+			'question_max_chars'        => 1000,
+			'history_max_messages'      => 10,
+			'history_max_message_chars' => 2000,
+			'history_max_total_chars'   => 16000,
+			'history_max_input_bytes'   => 262144,
+		];
+
+		/**
+		 * Filters the input size limits applied to chat requests.
+		 *
+		 * Use this hook to relax or tighten the caps that bound the amount of
+		 * user-supplied text sent to paid AI providers. A value of 0 disables
+		 * the corresponding input; a negative value removes the cap.
+		 *
+		 * @since 1.4.1
+		 * @param array $default_limits The default input limits. See get_chat_input_limits() for keys.
+		 */
+		// Hook name is properly prefixed with fe_search_ai_.
+		$limits = apply_filters( 'fe_search_ai_chat_input_limits', $default_limits );
+
+		return wp_parse_args( is_array( $limits ) ? $limits : [], $default_limits );
+	}
+
+	/**
+	 * Truncates user-supplied question text to the configured maximum length.
+	 *
+	 * Runs on the `fe_search_ai_preprocess_user_question` filter at priority 100,
+	 * after PII masking and injection filtering, so every endpoint that routes
+	 * user text through that filter shares the same length cap. This bounds the
+	 * billable token volume a single request can send to paid AI providers.
+	 *
+	 * @since 1.4.1
+	 * @param mixed $text The question text being preprocessed.
+	 * @return mixed The (possibly truncated) question text.
+	 */
+	public function limit_question_length( $text ) {
+		if ( ! is_string( $text ) || '' === $text ) {
+			return $text;
+		}
+
+		$limits = $this->get_chat_input_limits();
+		$max    = (int) $limits['question_max_chars'];
+
+		if ( $max >= 0 && mb_strlen( $text ) > $max ) {
+			$text = mb_substr( $text, 0, $max );
+		}
+
+		return $text;
+	}
+
+	/**
 	 * Sanitizes conversation history before it is sent to an AI provider.
 	 *
 	 * Applies PII masking via filter_personal_data() and the
@@ -518,14 +618,34 @@ class FE_Search_AI_Chat_Handler {
 	 * filters. This is the required entry point for any integration (REST, MCP,
 	 * Pro) that forwards conversation history to an AI provider.
 	 *
+	 * Since 1.4.1 the history is also bounded by the chat input limits: only
+	 * the most recent messages are kept, each message is truncated to the
+	 * per-message character cap, and the combined content is truncated to the
+	 * total character cap. This prevents cost-amplification attacks that replay
+	 * huge fabricated transcripts against paid AI providers.
+	 *
 	 * @since 0.9.0
 	 * @since 1.2.0 Visibility changed from private to public.
+	 * @since 1.4.1 History size is bounded by the chat input limits.
 	 * @param mixed $history Raw conversation history.
 	 * @return array Sanitized conversation messages.
 	 */
 	public function sanitize_chat_history( $history ) {
 		if ( ! is_array( $history ) ) {
 			return [];
+		}
+
+		$limits = $this->get_chat_input_limits();
+
+		$max_messages      = (int) $limits['history_max_messages'];
+		$max_message_chars = (int) $limits['history_max_message_chars'];
+		$max_total_chars   = (int) $limits['history_max_total_chars'];
+
+		if ( 0 === $max_messages ) {
+			return [];
+		}
+		if ( $max_messages > 0 && count( $history ) > $max_messages ) {
+			$history = array_slice( $history, -$max_messages );
 		}
 
 		$sanitized_history = [];
@@ -539,7 +659,14 @@ class FE_Search_AI_Chat_Handler {
 				continue;
 			}
 
-			$content = $this->filter_personal_data( $message['content'] );
+			// Truncate before filtering so PII masking never runs on
+			// unbounded attacker-controlled text.
+			$content = $message['content'];
+			if ( $max_message_chars >= 0 && mb_strlen( $content ) > $max_message_chars ) {
+				$content = mb_substr( $content, 0, $max_message_chars );
+			}
+
+			$content = $this->filter_personal_data( $content );
 			if ( 'user' === $role ) {
 				$content = apply_filters( 'fe_search_ai_preprocess_user_question', $content );
 			} else {
@@ -550,10 +677,36 @@ class FE_Search_AI_Chat_Handler {
 				continue;
 			}
 
+			// Enforce the cap again in case a filter expanded the content.
+			if ( $max_message_chars >= 0 && mb_strlen( $content ) > $max_message_chars ) {
+				$content = mb_substr( $content, 0, $max_message_chars );
+			}
+
 			$sanitized_history[] = [
 				'role'    => $role,
 				'content' => $content,
 			];
+		}
+
+		// Bound the combined history size, keeping the most recent messages
+		// and truncating the oldest kept message to the remaining budget.
+		if ( $max_total_chars >= 0 ) {
+			$kept  = [];
+			$total = 0;
+			foreach ( array_reverse( $sanitized_history ) as $message ) {
+				$remaining = $max_total_chars - $total;
+				if ( $remaining <= 0 ) {
+					break;
+				}
+				$length = mb_strlen( $message['content'] );
+				if ( $length > $remaining ) {
+					$message['content'] = mb_substr( $message['content'], 0, $remaining );
+					$length             = $remaining;
+				}
+				$total += $length;
+				$kept[] = $message;
+			}
+			$sanitized_history = array_reverse( $kept );
 		}
 
 		return $sanitized_history;
@@ -875,6 +1028,10 @@ class FE_Search_AI_Chat_Handler {
 			$ch,
 			CURLOPT_WRITEFUNCTION,
 			function ( $curl, $data ) use ( &$received_text ) {
+				if ( connection_aborted() ) {
+					// The visitor stopped the response; abort the upstream transfer.
+					return 0;
+				}
 				static $stream_buffer = '';
 				$stream_buffer       .= $data;
 
@@ -1503,6 +1660,10 @@ class FE_Search_AI_Chat_Handler {
 			$ch,
 			CURLOPT_WRITEFUNCTION,
 			function ( $curl, $data ) {
+				if ( connection_aborted() ) {
+					// The visitor stopped the response; abort the upstream transfer.
+					return 0;
+				}
 
 				$lines = explode( "\n", $data );
 
@@ -1699,6 +1860,10 @@ class FE_Search_AI_Chat_Handler {
 			$ch,
 			CURLOPT_WRITEFUNCTION,
 			function ( $curl, $data ) {
+				if ( connection_aborted() ) {
+					// The visitor stopped the response; abort the upstream transfer.
+					return 0;
+				}
 
 				$lines = explode( "\n", $data );
 
@@ -1824,40 +1989,18 @@ class FE_Search_AI_Chat_Handler {
 		$site_purpose = $site_info['site_purpose'] ?? get_bloginfo( 'description' );
 		$site_url     = home_url( '/' );
 
-		// Detect the language that should be used for answers, based on the current
-		// WordPress locale and, if available, the active multilingual plugin.
-		$answer_locale = get_locale();
-		if ( function_exists( 'pll_current_language' ) ) {
-			// Polylang: try to get the current locale (e.g. ja, en_US, etc.).
-			$pll_locale = pll_current_language( 'locale' );
-			if ( ! empty( $pll_locale ) ) {
-				$answer_locale = $pll_locale;
-			}
-		} elseif ( function_exists( 'wpml_get_language_information' ) && defined( 'ICL_LANGUAGE_CODE' ) ) {
-			// WPML: language code like 'en', 'ja'. Map it to a pseudo-locale.
-			$lang_code = ICL_LANGUAGE_CODE;
-			if ( ! empty( $lang_code ) ) {
-				$answer_locale = $lang_code;
-			}
-		} elseif ( function_exists( 'bogo_get_locale' ) ) {
-			// Bogo: site locale per request.
-			$bogo_locale = bogo_get_locale();
-			if ( ! empty( $bogo_locale ) ) {
-				$answer_locale = $bogo_locale;
-			}
+		// Resolve the language the answer should be written in, but only when
+		// the effective system prompt contains the {answer_language}
+		// placeholder. The default prompt ships a "## Language Rule" section
+		// with the placeholder; site owners can move, edit, or remove that
+		// section in a custom prompt to control the answer language
+		// themselves. Resolution order: language detected from the question,
+		// then the language provided by an active multilingual plugin, then
+		// the WordPress locale, with Japanese as the final fallback.
+		$answer_lang_code = '';
+		if ( false !== strpos( $system_prompt, '{answer_language}' ) ) {
+			$answer_lang_code = $this->resolve_answer_lang_code( (string) $question );
 		}
-
-		$answer_lang_code_extracted = strstr( $answer_locale, '_', true );
-		if ( false !== $answer_lang_code_extracted ) {
-			$answer_lang_code = $answer_lang_code_extracted;
-		} else {
-			$answer_lang_code = $answer_locale;
-		}
-
-		// Append a language rule so the model knows which language to use
-		// for this particular request.
-		$system_prompt .= "\n\n## Language Rule\n" .
-			"All of your responses must be written in the language corresponding to the current WordPress locale code '{$answer_lang_code}'. ";
 
 		// Append the page the visitor is currently viewing so that demonstratives
 		// such as "this" resolve to that page even without an explicit referent.
@@ -2018,6 +2161,7 @@ class FE_Search_AI_Chat_Handler {
 		$system_prompt = str_replace( '{site_url}', $site_url, $system_prompt );
 		$system_prompt = str_replace( '{context_content}', $context_str, $system_prompt );
 		$system_prompt = str_replace( '{user_question}', $question, $system_prompt );
+		$system_prompt = str_replace( '{answer_language}', $answer_lang_code, $system_prompt );
 
 		/**
 		 * Filters the final system prompt after all placeholders have been replaced.
@@ -2106,6 +2250,139 @@ class FE_Search_AI_Chat_Handler {
 	}
 
 	/**
+	 * Resolves the language code the assistant should answer in.
+	 *
+	 * The priority order is: (1) the language detected from the user's
+	 * question text, (2) the language provided by an active multilingual
+	 * plugin (explicit `lang` request parameter, the context post's
+	 * language, or the plugin's request-time API), (3) the WordPress
+	 * locale, and (4) Japanese as a last resort.
+	 *
+	 * @since 1.4.0
+	 * @param string $question The end user's question.
+	 * @return string Language code such as 'ja' or 'en'.
+	 */
+	private function resolve_answer_lang_code( string $question ): string {
+		$locale = self::detect_text_language( $question );
+
+		if ( '' === $locale ) {
+			$locale = $this->resolve_plugin_locale();
+		}
+
+		if ( '' === $locale ) {
+			$locale = (string) get_locale();
+		}
+
+		$code = strstr( $locale, '_', true );
+		if ( false === $code ) {
+			$code = $locale;
+		}
+
+		return '' !== $code ? $code : 'ja';
+	}
+
+	/**
+	 * Detects the language of a text from its Unicode script ranges.
+	 *
+	 * Only scripts that map to a single language are reported. Han-only
+	 * text is ambiguous between Japanese and Chinese, and Latin-only text
+	 * cannot be attributed reliably, so both return an empty string and
+	 * leave the decision to the lower-priority resolvers.
+	 *
+	 * @since 1.4.0
+	 * @param string $text Text to inspect.
+	 * @return string Language code ('ja', 'ko', 'ru', 'ar'), or '' when ambiguous.
+	 */
+	private static function detect_text_language( string $text ): string {
+		if ( '' === $text ) {
+			return '';
+		}
+
+		// Hiragana, Katakana, and Katakana phonetic extensions occur only in Japanese.
+		if ( preg_match( '/[\x{3040}-\x{30FF}\x{31F0}-\x{31FF}]/u', $text ) ) {
+			return 'ja';
+		}
+		// Hangul jamo and syllables.
+		if ( preg_match( '/[\x{1100}-\x{11FF}\x{AC00}-\x{D7AF}]/u', $text ) ) {
+			return 'ko';
+		}
+		// Cyrillic.
+		if ( preg_match( '/[\x{0400}-\x{04FF}]/u', $text ) ) {
+			return 'ru';
+		}
+		// Arabic.
+		if ( preg_match( '/[\x{0600}-\x{06FF}\x{0750}-\x{077F}]/u', $text ) ) {
+			return 'ar';
+		}
+
+		return '';
+	}
+
+	/**
+	 * Resolves the answer locale provided by an active multilingual plugin.
+	 *
+	 * Chat requests are served through the REST API, where multilingual
+	 * plugins do not reliably set their current language, so the explicit
+	 * `lang` request parameter and the context post's language are checked
+	 * before the plugin's request-time APIs.
+	 *
+	 * @since 1.4.0
+	 * @return string Locale such as 'en_US' or language slug such as 'en',
+	 *                or '' when no language is found.
+	 */
+	private function resolve_plugin_locale(): string {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only language hint sent by the frontend; sanitised below.
+		$req_lang = isset( $_GET['lang'] ) ? sanitize_key( wp_unslash( $_GET['lang'] ) ) : '';
+
+		if ( '' !== $req_lang ) {
+			if ( function_exists( 'PLL' ) && isset( PLL()->model ) ) {
+				$language = PLL()->model->get_language( $req_lang );
+				if ( ! empty( $language ) && ! empty( $language->locale ) ) {
+					return (string) $language->locale;
+				}
+			}
+			if ( function_exists( 'bogo_get_closest_locale' ) ) {
+				$closest = (string) bogo_get_closest_locale( $req_lang );
+				if ( '' !== $closest ) {
+					return $closest;
+				}
+			}
+			// WPML resolves the slug itself via ICL_LANGUAGE_CODE, but a
+			// raw slug is already a usable language code as a fallback.
+			return $req_lang;
+		}
+
+		// The post currently displayed to the visitor carries its own language.
+		if ( $this->context_post instanceof \WP_Post ) {
+			if ( function_exists( 'pll_get_post_language' ) ) {
+				$post_locale = pll_get_post_language( $this->context_post->ID, 'locale' );
+				if ( is_string( $post_locale ) && '' !== $post_locale ) {
+					return $post_locale;
+				}
+			}
+			if ( function_exists( 'bogo_get_post_locale' ) ) {
+				$post_locale = bogo_get_post_locale( $this->context_post->ID );
+				if ( is_string( $post_locale ) && '' !== $post_locale ) {
+					return $post_locale;
+				}
+			}
+		}
+
+		// Request-time plugin APIs.
+		if ( function_exists( 'pll_current_language' ) ) {
+			$pll_locale = pll_current_language( 'locale' );
+			if ( ! empty( $pll_locale ) ) {
+				return (string) $pll_locale;
+			}
+		}
+		if ( function_exists( 'wpml_get_language_information' ) && defined( 'ICL_LANGUAGE_CODE' ) && '' !== ICL_LANGUAGE_CODE ) {
+			return (string) ICL_LANGUAGE_CODE;
+		}
+
+		return '';
+	}
+
+	/**
 	 * Returns the default system prompt.
 	 *
 	 * @return string
@@ -2133,7 +2410,10 @@ Your task is to answer the user's question using only the provided search result
 4. When a result includes a Title and URL, cite it as a Markdown link.
 5. Use Metadata fields when they are relevant to the user's question.
 6. If the Search Results do not contain enough information, say that the information was not found in the available site content.
-7. Respond in the same language as the user's question, unless the user asks for another language.";
+7. Respond in the same language as the user's question, unless the user asks for another language.
+
+## Language Rule
+All of your responses must be written in the language corresponding to the language code '{answer_language}'.";
 	}
 
 	/**
@@ -2414,7 +2694,12 @@ Your task is to answer the user's question using only the provided search result
 	 * @hook wp_ajax_fe_search_ai_test_api_key
 	 */
 	public function ajax_test_api_key() {
-		check_ajax_referer( 'fe_search_ai_ajax_nonce', 'nonce' );
+		check_ajax_referer( 'fe_search_ai_admin_nonce', 'nonce' );
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( [ 'message' => 'Permission denied.' ], 403 );
+		}
+
 		$provider = isset( $_POST['provider'] ) ? sanitize_key( wp_unslash( $_POST['provider'] ) ) : '';
 		$api_key  = isset( $_POST['api_key'] ) ? sanitize_text_field( wp_unslash( $_POST['api_key'] ) ) : '';
 
@@ -2622,10 +2907,23 @@ Your task is to answer the user's question using only the provided search result
 			$result = [ 'is_valid' => $is_valid, 'message' => $error_message ];
 		}
 
+		// Return structured data instead of HTML. The message can contain
+		// remote endpoint output, so the admin JavaScript renders it through
+		// textContent only to prevent stored/reflected XSS in the dashboard.
 		if ( $result['is_valid'] ) {
-			wp_send_json_success( '<span style="color: green;">✔ ' . __( 'Connection successful', 'fe-search-ai' ) . '</span>' );
+			wp_send_json_success(
+				[
+					'is_valid' => true,
+					'message'  => __( 'Connection successful', 'fe-search-ai' ),
+				]
+			);
 		} else {
-			wp_send_json_error( '<span style="color: red;">✖ ' . __( 'Connection failed', 'fe-search-ai' ) . ': ' . $result['message'] . '</span>' );
+			wp_send_json_error(
+				[
+					'is_valid' => false,
+					'message'  => __( 'Connection failed', 'fe-search-ai' ) . ': ' . $result['message'],
+				]
+			);
 		}
 	}
 
@@ -2738,7 +3036,7 @@ Your task is to answer the user's question using only the provided search result
 	 * @hook wp_ajax_fe_search_ai_manage_license
 	 */
 	public function ajax_manage_license() {
-		check_ajax_referer( 'fe_search_ai_ajax_nonce', 'nonce' );
+		check_ajax_referer( 'fe_search_ai_admin_nonce', 'nonce' );
 
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_send_json_error( [ 'message' => 'Permission denied.' ] );

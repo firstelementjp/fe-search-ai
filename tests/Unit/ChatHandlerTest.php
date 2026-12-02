@@ -333,4 +333,327 @@ class ChatHandlerTest extends TestCase {
 
 		$this->assertTrue( is_callable( [ $handler, 'filter_personal_data' ] ), 'filter_personal_data should be callable' );
 	}
+
+	/**
+	 * Test detect_text_language detects scripts that map to one language.
+	 *
+	 * @since 1.4.0
+	 * @return void
+	 */
+	public function test_detect_text_language() {
+		$sync_handler = $this->createMock( 'FESearchAI\Ajax\FE_Search_AI_Sync_Handler' );
+		$handler      = new \FESearchAI\Ajax\FE_Search_AI_Chat_Handler( $sync_handler );
+		$method       = new ReflectionMethod( $handler, 'detect_text_language' );
+		$method->setAccessible( true );
+
+		$this->assertSame( 'ja', $method->invoke( $handler, '最新情報はありますか？' ), 'Japanese kana should resolve to ja' );
+		$this->assertSame( 'ja', $method->invoke( $handler, 'FE Search AIについて教えて' ), 'Mixed Latin text with kana should resolve to ja' );
+		$this->assertSame( 'ko', $method->invoke( $handler, '업데이트가 있나요?' ), 'Hangul should resolve to ko' );
+		$this->assertSame( 'ru', $method->invoke( $handler, 'Есть обновления?' ), 'Cyrillic should resolve to ru' );
+		$this->assertSame( 'ar', $method->invoke( $handler, 'هل هناك تحديثات؟' ), 'Arabic should resolve to ar' );
+
+		// Ambiguous scripts must not guess.
+		$this->assertSame( '', $method->invoke( $handler, '店頭販売' ), 'Han-only text is ambiguous between ja and zh' );
+		$this->assertSame( '', $method->invoke( $handler, 'Any updates?' ), 'Latin-only text cannot be attributed reliably' );
+		$this->assertSame( '', $method->invoke( $handler, '' ), 'Empty text should return an empty code' );
+	}
+
+	/**
+	 * Test resolve_answer_lang_code honours the lang request parameter.
+	 *
+	 * @since 1.4.0
+	 * @return void
+	 */
+	public function test_resolve_answer_lang_code_uses_request_lang() {
+		$sync_handler = $this->createMock( 'FESearchAI\Ajax\FE_Search_AI_Sync_Handler' );
+		$handler      = new \FESearchAI\Ajax\FE_Search_AI_Chat_Handler( $sync_handler );
+		$method       = new ReflectionMethod( $handler, 'resolve_answer_lang_code' );
+		$method->setAccessible( true );
+
+		$previous_lang = $_GET['lang'] ?? null;
+		$_GET['lang']  = 'en';
+
+		try {
+			$this->assertSame( 'en', $method->invoke( $handler, 'Any updates?' ), 'The lang request parameter should win over the site locale' );
+			$this->assertSame( 'ja', $method->invoke( $handler, '更新はありますか？' ), 'Question language detection should win over the lang parameter' );
+		} finally {
+			if ( null === $previous_lang ) {
+				unset( $_GET['lang'] );
+			} else {
+				$_GET['lang'] = $previous_lang;
+			}
+		}
+	}
+
+	/**
+	 * Test resolve_answer_lang_code falls back to the WordPress locale.
+	 *
+	 * @since 1.4.0
+	 * @return void
+	 */
+	public function test_resolve_answer_lang_code_falls_back_to_locale() {
+		$sync_handler = $this->createMock( 'FESearchAI\Ajax\FE_Search_AI_Sync_Handler' );
+		$handler      = new \FESearchAI\Ajax\FE_Search_AI_Chat_Handler( $sync_handler );
+		$method       = new ReflectionMethod( $handler, 'resolve_answer_lang_code' );
+		$method->setAccessible( true );
+
+		$previous_lang = $_GET['lang'] ?? null;
+		unset( $_GET['lang'] );
+
+		try {
+			$expected = strstr( get_locale(), '_', true );
+			$expected = false !== $expected ? $expected : get_locale();
+			$this->assertSame( $expected, $method->invoke( $handler, 'Any updates?' ), 'An ambiguous question should fall back to the WordPress locale' );
+		} finally {
+			if ( null !== $previous_lang ) {
+				$_GET['lang'] = $previous_lang;
+			}
+		}
+	}
+
+	/**
+	 * Test the default system prompt ships the Language Rule placeholder.
+	 *
+	 * @since 1.4.0
+	 * @return void
+	 */
+	public function test_default_prompt_contains_answer_language_placeholder() {
+		$prompt = \FESearchAI\Ajax\FE_Search_AI_Chat_Handler::get_default_system_prompt();
+
+		$this->assertStringContainsString( '{answer_language}', $prompt, 'Default prompt should contain the {answer_language} placeholder' );
+		$this->assertStringContainsString( 'Language Rule', $prompt, 'Default prompt should contain the Language Rule section' );
+	}
+
+	/**
+	 * Test build_prompt_messages replaces {answer_language} with the resolved code.
+	 *
+	 * @since 1.4.0
+	 * @return void
+	 */
+	public function test_build_prompt_messages_replaces_answer_language() {
+		$sync_handler = $this->createMock( 'FESearchAI\Ajax\FE_Search_AI_Sync_Handler' );
+		$handler      = new \FESearchAI\Ajax\FE_Search_AI_Chat_Handler( $sync_handler );
+
+		$previous = get_option( 'fe_search_ai_custom_prompts', [] );
+		update_option( 'fe_search_ai_custom_prompts', [] );
+
+		try {
+			$messages = $handler->build_prompt_messages( '更新はありますか？', [], [], false, 'openai', '' );
+
+			$system = '';
+			foreach ( $messages as $message ) {
+				if ( isset( $message['role'] ) && 'system' === $message['role'] ) {
+					$system = $message['content'];
+					break;
+				}
+			}
+
+			$this->assertStringNotContainsString( '{answer_language}', $system, 'Placeholder should be replaced' );
+			$this->assertStringContainsString( "language code 'ja'", $system, 'A Japanese question should resolve the placeholder to ja' );
+		} finally {
+			update_option( 'fe_search_ai_custom_prompts', $previous );
+		}
+	}
+
+	/**
+	 * Test a custom prompt without the placeholder keeps full control.
+	 *
+	 * @since 1.4.0
+	 * @return void
+	 */
+	public function test_build_prompt_messages_respects_custom_prompt_language() {
+		$sync_handler = $this->createMock( 'FESearchAI\Ajax\FE_Search_AI_Sync_Handler' );
+		$handler      = new \FESearchAI\Ajax\FE_Search_AI_Chat_Handler( $sync_handler );
+
+		$previous = get_option( 'fe_search_ai_custom_prompts', [] );
+		update_option(
+			'fe_search_ai_custom_prompts',
+			[ 'system_prompt' => 'Always answer in English. Question: {user_question} Results: {context_content}' ]
+		);
+
+		try {
+			$messages = $handler->build_prompt_messages( '更新はありますか？', [], [], false, 'openai', '' );
+
+			$system = '';
+			foreach ( $messages as $message ) {
+				if ( isset( $message['role'] ) && 'system' === $message['role'] ) {
+					$system = $message['content'];
+					break;
+				}
+			}
+
+			$this->assertStringNotContainsString( 'Language Rule', $system, 'No Language Rule should be injected into a custom prompt' );
+			$this->assertStringContainsString( 'Always answer in English.', $system, 'The custom prompt text should be used verbatim' );
+		} finally {
+			update_option( 'fe_search_ai_custom_prompts', $previous );
+		}
+	}
+
+	/**
+	 * Test sanitize_chat_history keeps only the most recent messages.
+	 *
+	 * @since 1.4.1
+	 * @return void
+	 */
+	public function test_sanitize_chat_history_limits_message_count() {
+		$sync_handler = $this->createMock( 'FESearchAI\Ajax\FE_Search_AI_Sync_Handler' );
+		$handler      = new \FESearchAI\Ajax\FE_Search_AI_Chat_Handler( $sync_handler );
+
+		$history = [];
+		for ( $i = 0; $i < 15; $i++ ) {
+			$history[] = [
+				'role'    => 'user',
+				'content' => 'message ' . $i,
+			];
+		}
+
+		$sanitized = $handler->sanitize_chat_history( $history );
+
+		$this->assertCount( 10, $sanitized, 'History should be capped at the default 10 messages' );
+		$this->assertSame( 'message 5', $sanitized[0]['content'], 'The oldest messages should be dropped first' );
+		$this->assertSame( 'message 14', $sanitized[9]['content'], 'The most recent message should be kept' );
+	}
+
+	/**
+	 * Test sanitize_chat_history truncates oversized message content.
+	 *
+	 * User messages pass through the question-length cap (1000 chars) while
+	 * assistant messages are bound by the per-message cap (2000 chars).
+	 *
+	 * @since 1.4.1
+	 * @return void
+	 */
+	public function test_sanitize_chat_history_truncates_long_messages() {
+		$sync_handler = $this->createMock( 'FESearchAI\Ajax\FE_Search_AI_Sync_Handler' );
+		$handler      = new \FESearchAI\Ajax\FE_Search_AI_Chat_Handler( $sync_handler );
+
+		$history = [
+			[
+				'role'    => 'user',
+				'content' => str_repeat( 'a', 5000 ),
+			],
+			[
+				'role'    => 'assistant',
+				'content' => str_repeat( 'b', 5000 ),
+			],
+		];
+
+		$sanitized = $handler->sanitize_chat_history( $history );
+
+		$this->assertCount( 2, $sanitized );
+		$this->assertSame( 1000, mb_strlen( $sanitized[0]['content'] ), 'User content should be capped by the question length limit' );
+		$this->assertSame( 2000, mb_strlen( $sanitized[1]['content'] ), 'Assistant content should be capped by the per-message limit' );
+	}
+
+	/**
+	 * Test sanitize_chat_history enforces the combined character budget.
+	 *
+	 * @since 1.4.1
+	 * @return void
+	 */
+	public function test_sanitize_chat_history_enforces_total_chars() {
+		$sync_handler = $this->createMock( 'FESearchAI\Ajax\FE_Search_AI_Sync_Handler' );
+		$handler      = new \FESearchAI\Ajax\FE_Search_AI_Chat_Handler( $sync_handler );
+
+		$history = [];
+		for ( $i = 0; $i < 10; $i++ ) {
+			$history[] = [
+				'role'    => 'assistant',
+				'content' => str_repeat( 'a', 1990 ) . $i,
+			];
+		}
+
+		$sanitized = $handler->sanitize_chat_history( $history );
+
+		$total = 0;
+		foreach ( $sanitized as $message ) {
+			$total += mb_strlen( $message['content'] );
+		}
+
+		$this->assertLessThanOrEqual( 16000, $total, 'Combined history content should stay within the total cap' );
+		$this->assertSame( str_repeat( 'a', 1990 ) . '9', $sanitized[ count( $sanitized ) - 1 ]['content'], 'The most recent message should be kept intact' );
+	}
+
+	/**
+	 * Test the chat input limits can be adjusted via filter.
+	 *
+	 * @since 1.4.1
+	 * @return void
+	 */
+	public function test_sanitize_chat_history_limits_are_filterable() {
+		$sync_handler = $this->createMock( 'FESearchAI\Ajax\FE_Search_AI_Sync_Handler' );
+		$handler      = new \FESearchAI\Ajax\FE_Search_AI_Chat_Handler( $sync_handler );
+
+		$history = [];
+		for ( $i = 0; $i < 5; $i++ ) {
+			$history[] = [
+				'role'    => 'user',
+				'content' => 'message ' . $i,
+			];
+		}
+
+		$override = function ( $limits ) {
+			$limits['history_max_messages'] = 3;
+			return $limits;
+		};
+		add_filter( 'fe_search_ai_chat_input_limits', $override );
+
+		try {
+			$sanitized = $handler->sanitize_chat_history( $history );
+			$this->assertCount( 3, $sanitized, 'Filtered message cap should apply' );
+			$this->assertSame( 'message 2', $sanitized[0]['content'], 'The newest messages should be kept' );
+		} finally {
+			remove_filter( 'fe_search_ai_chat_input_limits', $override );
+		}
+	}
+
+	/**
+	 * Test a zero message limit disables history forwarding entirely.
+	 *
+	 * @since 1.4.1
+	 * @return void
+	 */
+	public function test_sanitize_chat_history_zero_limit_disables_history() {
+		$sync_handler = $this->createMock( 'FESearchAI\Ajax\FE_Search_AI_Sync_Handler' );
+		$handler      = new \FESearchAI\Ajax\FE_Search_AI_Chat_Handler( $sync_handler );
+
+		$override = function ( $limits ) {
+			$limits['history_max_messages'] = 0;
+			return $limits;
+		};
+		add_filter( 'fe_search_ai_chat_input_limits', $override );
+
+		try {
+			$sanitized = $handler->sanitize_chat_history(
+				[
+					[
+						'role'    => 'user',
+						'content' => 'hello',
+					],
+				]
+			);
+			$this->assertSame( [], $sanitized, 'A zero message limit should drop all history' );
+		} finally {
+			remove_filter( 'fe_search_ai_chat_input_limits', $override );
+		}
+	}
+
+	/**
+	 * Test user questions are truncated through the shared preprocess filter.
+	 *
+	 * @since 1.4.1
+	 * @return void
+	 */
+	public function test_question_length_is_capped_by_preprocess_filter() {
+		$sync_handler = $this->createMock( 'FESearchAI\Ajax\FE_Search_AI_Sync_Handler' );
+		new \FESearchAI\Ajax\FE_Search_AI_Chat_Handler( $sync_handler );
+
+		$long_question = str_repeat( 'あ', 1500 );
+		$filtered      = apply_filters( 'fe_search_ai_preprocess_user_question', $long_question );
+
+		$this->assertSame( 1000, mb_strlen( $filtered ), 'Questions should be truncated to the configured cap' );
+
+		$short = apply_filters( 'fe_search_ai_preprocess_user_question', 'short question' );
+		$this->assertSame( 'short question', $short, 'Short questions should pass through unchanged' );
+	}
 }

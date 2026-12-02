@@ -23,7 +23,7 @@ FE Search AI is designed for WordPress sites where visitors need quick, accurate
 
 ## Current release
 
-Version 1.3.0 hardens secret storage with libsodium authenticated encryption (transparent migration from AES-256-CBC, dedicated `FE_SEARCH_AI_ENCRYPTION_KEY` constant), moves real-time indexing to a WP-Cron background queue so publishing is never blocked, and adds a page context bar plus multilingual string-translation support to the chat UI. See [Configuration](config.md) for the new encryption key option.
+Version 1.4.1 is a security release: it bounds chat input sizes to prevent AI API cost amplification, fixes an admin XSS vector in the API key connection test, splits admin and public AJAX nonces, and excludes password-protected posts from indexing and chat context.
 
 ## Recommended reading
 

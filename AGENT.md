@@ -7,7 +7,7 @@
 **FE Search AI** is a WordPress plugin that provides AI-powered semantic search.
 Uses vector embeddings and AI reranking for intelligent content discovery.
 
-- **Version**: 1.3.0
+- **Version**: 1.4.1
 - **License**: GPL-2.0+
 - **PHP**: >= 7.4
 - **Repository**: https://github.com/firstelementjp/fe-search-ai
@@ -89,6 +89,7 @@ npm run format         # Prettier
 - Add PHPDoc to all classes, functions, and methods
 - Comments in English
 - Use `sanitize_text_field()`, `intval()`, `check_ajax_referer()` for security
+- AJAX nonces are split: `fe_search_ai_ajax_nonce` is public (localized to all visitors, for `nopriv` chat endpoints only); admin-only AJAX must verify `fe_search_ai_admin_nonce` (sent via `fe_search_ai_sync_obj.nonce`) and must also check `current_user_can( 'manage_options' )`
 - Use `wp_send_json_success()` / `wp_send_json_error()` for AJAX responses
 - Use Yoda conditions where appropriate (e.g., `0 === $var`)
 
@@ -229,6 +230,14 @@ Required GitHub Secrets for WordPress.org SVN deploy:
 - `SVN_USERNAME`
 - `SVN_PASSWORD`
 
+Optional announcement integrations (announce job in release.yml, all opt-in):
+
+- Runs on a self-hosted macOS runner (`runs-on: [self-hosted, macOS]`) because the company site blocks overseas IPs and GitHub-hosted runners run in Azure US regions
+- Variables: `WP_BASE_URL` (company site URL), `WP_CATEGORY_ID` (fallback post category), `WP_JA_CATEGORY_ID` / `WP_EN_CATEGORY_ID` (per-language categories), `ENABLE_X_POST` (`true` to post to X; otherwise draft texts go to the job summary)
+- Secrets: `WP_USERNAME` + `WP_APP_PASSWORD` (WordPress Application Password; creates JA/EN draft posts, linked via Polylang Pro REST `translations` field), `X_API_KEY`, `X_API_SECRET`, `X_ACCESS_TOKEN`, `X_ACCESS_TOKEN_SECRET` (X API OAuth 1.0a user context)
+- Scripts: `.github/scripts/announce-release.sh`, `.github/scripts/post-x.mjs`
+- Post title highlight: `.github/announce/<tag>.ja.txt` and `.github/announce/<tag>.en.txt` (single-line text created during release prep; appended after a pipe, omitted when absent). Use only user-facing changes — exclude internal items such as license server internals, deployment mechanics, or dependency bumps
+
 ## BM25 Keyword Search
 
 - DB schema uses `fe_search_ai_vectors.keyword_token_count` and `fe_search_ai_keyword_index.term_frequency`.
@@ -237,6 +246,7 @@ Required GitHub Secrets for WordPress.org SVN deploy:
 - Filters: `fe_search_ai_bm25_candidate_limit`, `fe_search_ai_bm25_k1`, `fe_search_ai_bm25_b`.
 - Realtime indexing in `SyncHooks` stores the same metadata.
 - Realtime indexing is queued (`fe_search_ai_sync_queue` option) and processed in the background by the `fe_search_ai_process_sync_queue` WP-Cron event, so `save_post` never blocks on embedding/summary API calls. Set `fe_search_ai_realtime_sync_background` to `false` to index synchronously.
+- Automatic indexing triggers: `sync.realtime_sync` gates the `save_post` handler and defaults to on (pre-option behavior); `sync.import_sync` is opt-in and subscribes to the `fe_csv_import_export_import_batch_completed` action fired by FE CSV Import & Export. Removing deleted or unpublished posts from the index always runs regardless of these settings.
 
 ## GitHub Releases Updater
 

@@ -116,6 +116,12 @@ class FE_Search_AI_Sync_Hooks {
 		add_action( 'wp_trash_post', [ $this, 'remove_post_from_sync' ] );
 		add_action( 'delete_post', [ $this, 'remove_post_from_sync' ] );
 		add_action( self::CRON_HOOK, [ $this, 'process_sync_queue' ] );
+
+		if ( ! empty( $this->options['sync']['import_sync'] ) ) {
+			// This hook is fired by FE CSV Import & Export, not by this plugin.
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+			add_action( 'fe_csv_import_export_import_batch_completed', [ $this, 'sync_imported_posts_batch' ] );
+		}
 	}
 
 	/**
@@ -136,10 +142,22 @@ class FE_Search_AI_Sync_Hooks {
 
 		if (
 			empty( $pt_options['enabled'] ) ||
-			'publish' !== $post->post_status ||
 			wp_is_post_autosave( $post_id ) ||
 			wp_is_post_revision( $post_id )
 		) {
+			return;
+		}
+
+		// A post that is no longer publicly viewable (unpublished or password
+		// protected) must not remain in the index.
+		if ( 'publish' !== $post->post_status || '' !== $post->post_password ) {
+			$this->remove_post_from_sync( $post_id );
+			return;
+		}
+
+		// Real-time indexing defaults to on (matching pre-option behavior);
+		// when disabled, published posts are only indexed by a manual bulk sync.
+		if ( ! ( $this->options['sync']['realtime_sync'] ?? true ) ) {
 			return;
 		}
 
@@ -180,19 +198,46 @@ class FE_Search_AI_Sync_Hooks {
 	 * @return void
 	 */
 	public function enqueue_post_for_sync( $post_id ) {
-		$post_id = (int) $post_id;
-		$queue   = get_option( self::QUEUE_OPTION, [] );
+		$this->enqueue_posts_for_sync( [ $post_id ] );
+	}
 
+	/**
+	 * Adds multiple posts to the background sync queue in a single write.
+	 *
+	 * Used by bulk operations (e.g. CSV import) where enqueueing each post
+	 * separately would perform one option write and one cron event per post.
+	 * The queue deduplicates post IDs, and a single runner event drains the
+	 * whole queue.
+	 *
+	 * @since 1.5.0
+	 * @param  array<int, int> $post_ids The IDs of the posts to queue.
+	 * @return void
+	 */
+	public function enqueue_posts_for_sync( $post_ids ) {
+		if ( ! is_array( $post_ids ) ) {
+			return;
+		}
+
+		$queue = get_option( self::QUEUE_OPTION, [] );
 		if ( ! is_array( $queue ) ) {
 			$queue = [];
 		}
 
-		if ( isset( $queue[ $post_id ] ) ) {
-			// Already queued; a runner is guaranteed by the first enqueue.
+		$added = false;
+		foreach ( $post_ids as $post_id ) {
+			$post_id = (int) $post_id;
+			if ( $post_id <= 0 || isset( $queue[ $post_id ] ) ) {
+				continue;
+			}
+			$queue[ $post_id ] = time();
+			$added             = true;
+		}
+
+		if ( ! $added ) {
+			// Everything was already queued; a runner is guaranteed by the first enqueue.
 			return;
 		}
 
-		$queue[ $post_id ] = time();
 		$this->save_queue( $queue );
 
 		// A unique argument avoids WP-Cron's duplicate-event rejection window.
@@ -201,6 +246,22 @@ class FE_Search_AI_Sync_Hooks {
 		if ( function_exists( 'spawn_cron' ) ) {
 			spawn_cron();
 		}
+	}
+
+	/**
+	 * Queues posts persisted by a supported bulk importer for indexing.
+	 *
+	 * Hooked to 'fe_csv_import_export_import_batch_completed' (fired by the
+	 * FE CSV Import & Export plugin) when the "Sync on Bulk Import" sync
+	 * option is enabled. Importers bypass wp_insert_post(), so 'save_post'
+	 * never fires for their rows; this hook restores index updates for them.
+	 *
+	 * @since 1.5.0
+	 * @param  array<int, int> $post_ids Post IDs persisted in the completed batch.
+	 * @return void
+	 */
+	public function sync_imported_posts_batch( $post_ids ) {
+		$this->enqueue_posts_for_sync( is_array( $post_ids ) ? $post_ids : [] );
 	}
 
 	/**
@@ -288,6 +349,7 @@ class FE_Search_AI_Sync_Hooks {
 		}
 
 		$this->delete_post_from_index( $post_id );
+		$this->sync_handler->delete_vectors_from_qdrant( $post_id );
 	}
 
 	/**
@@ -315,7 +377,15 @@ class FE_Search_AI_Sync_Hooks {
 		$sync_targets = $this->options['sync']['targets'] ?? [];
 		$pt_options   = $sync_targets[ $post->post_type ] ?? [];
 
-		if ( empty( $pt_options['enabled'] ) || 'publish' !== $post->post_status ) {
+		if ( empty( $pt_options['enabled'] ) ) {
+			return;
+		}
+
+		// Drop stale rows when the post is no longer publicly viewable
+		// (unpublished or password protected), then skip indexing.
+		if ( 'publish' !== $post->post_status || '' !== $post->post_password ) {
+			$this->delete_post_from_index( $post_id );
+			$this->sync_handler->delete_vectors_from_qdrant( $post_id );
 			return;
 		}
 
@@ -402,6 +472,15 @@ class FE_Search_AI_Sync_Hooks {
 			// Update last_realtime_sync_timestamp for individual post syncs.
 			$state['status']['last_realtime_sync_timestamp'] = time();
 			update_option( 'fe_search_ai_sync_state', $state );
+
+			// Mirror vectors to Qdrant when enabled. Existing points for the
+			// post are deleted first so stale chunks left by a longer
+			// previous version do not linger in the collection.
+			$qdrant_config = $this->sync_handler->get_enabled_qdrant_config();
+			if ( null !== $qdrant_config ) {
+				$this->sync_handler->delete_vectors_from_qdrant( $post_id );
+				$this->sync_handler->upsert_vectors_to_qdrant( $post, $lang_code, $chunks_with_meta, $vectors_data, $qdrant_config );
+			}
 		}
 	}
 
@@ -446,9 +525,9 @@ class FE_Search_AI_Sync_Hooks {
 		 * Allows developers using other multilingual plugins to provide the correct language code.
 		 *
 		 * @since 0.9.0
-		 * @param  string  $lang_code The detected language code (e.g., 'en', 'ja').
-		 * @param  int     $post_id   The ID of the post being indexed.
-		 * @param  WP_Post $post      The post object.
+		 * @param  string   $lang_code The detected language code (e.g., 'en', 'ja').
+		 * @param  int      $post_id   The ID of the post being indexed.
+		 * @param  \WP_Post $post      The post object.
 		 */
 		// Hook name is properly prefixed with fe_search_ai_.
 		return apply_filters( 'fe_search_ai_post_language_code', $lang_code, $post_id, $post );

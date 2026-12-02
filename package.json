@@ -1,6 +1,6 @@
 {
 	"name": "fe-search-ai",
-	"version": "1.3.0",
+	"version": "1.4.1",
 	"description": "AI Search functionality for WordPress",
 	"main": "index.js",
 	"scripts": {
@@ -36,5 +36,8 @@
 	},
 	"dependencies": {
 		"dompurify": "3.4.16"
+	},
+	"overrides": {
+		"serialize-javascript": "^7.1.4"
 	}
 }
