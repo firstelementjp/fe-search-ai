@@ -25,13 +25,13 @@
 	"author": "Daijiro Miyazawa",
 	"license": "GPL-2.0-or-later",
 	"devDependencies": {
-		"@wordpress/eslint-plugin": "^28.2.0",
+		"@wordpress/eslint-plugin": "^29.0.0",
 		"esbuild": "^0.28.2",
 		"eslint": "^9.0.0",
 		"eslint-config-prettier": "^10.1.9",
 		"eslint-plugin-prettier": "^5.5.7",
-		"globals": "^17.14.0",
-		"prettier": "^3.10.1"
+		"globals": "^17.15.0",
+		"prettier": "^3.10.2"
 	},
 	"dependencies": {
 		"dompurify": "3.5.0"
