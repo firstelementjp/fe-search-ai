@@ -213,6 +213,7 @@ class FE_Search_AI_Privacy {
 			'browser_storage'           => [ 'session_id', 'conversation_history', 'feedback_log_ids', 'analytics_opt_out_preference' ],
 			'log_mode'                  => 'none',
 			'metrics_retention_days'    => 90,
+			'withdrawal_data_handling'  => 'none',
 			'consent_schema'            => self::CONSENT_SCHEMA_VERSION,
 		];
 

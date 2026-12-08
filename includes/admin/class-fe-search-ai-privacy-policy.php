@@ -104,6 +104,10 @@ class FE_Search_AI_Privacy_Policy {
 			) . '</p>';
 		}
 
+		if ( ! empty( $config['enable_consent'] ) && 'anonymize_linked_text' === ( $config['withdrawal_data_handling'] ?? '' ) ) {
+			$content .= '<p>' . __( 'If you withdraw privacy consent, question, answer, and rewritten-query text stored in conversation logs linked to that consent is removed and the consent link is deleted. Automated withdrawal can only remove rows linked to a consent record; unlinked rows remain subject to their normal retention period. Content-free operational metrics do not contain message text and may be retained for their own disclosed period.', 'fe-search-ai' ) . '</p>';
+		}
+
 		$content .= '<p>' . __( 'Automatic masking targets patterns such as email addresses, phone numbers, and Japanese postal codes, but it may not remove names, addresses, or information about other people. Please do not enter personal information or third-party information in the chat.', 'fe-search-ai' ) . '</p>';
 
 		$content .= '<h3>' . __( 'Rate limiting', 'fe-search-ai' ) . '</h3>';

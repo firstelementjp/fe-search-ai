@@ -489,6 +489,9 @@ class FE_Search_AI_Chat_UI {
 												<?php esc_html_e( 'Privacy consent', 'fe-search-ai' ); ?>
 											</p>
 											<button type="button" id="fe_search_ai_withdraw_consent" class="button-link"><?php esc_html_e( 'Withdraw', 'fe-search-ai' ); ?></button>
+											<?php if ( 'anonymize_linked_text' === ( $privacy_config['withdrawal_data_handling'] ?? '' ) ) : ?>
+												<p class="fe-search-ai-privacy-state"><?php esc_html_e( 'Withdrawing consent stops future storage and removes stored question and answer text linked to this browser. Content-free metrics may be retained.', 'fe-search-ai' ); ?></p>
+											<?php endif; ?>
 										</div>
 									<?php endif; ?>
 										<?php if ( ! empty( $privacy_config['analytics_available'] ) ) : ?>

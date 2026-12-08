@@ -865,12 +865,36 @@ function initFEAIChat() {
 		window.location.reload();
 	});
 	withdrawConsentButton?.addEventListener('click', async () => {
+		const confirmationMessage =
+			privacyConfig.withdrawal_data_handling === 'anonymize_linked_text'
+				? __(
+						'Withdrawing consent stops future storage and removes stored question and answer text linked to this browser. Continue?',
+						'fe-search-ai'
+					)
+				: __('Withdraw privacy consent?', 'fe-search-ai');
+		// eslint-disable-next-line no-alert -- Withdrawal requires explicit confirmation.
+		if (!window.confirm(confirmationMessage)) return;
+
+		withdrawConsentButton.disabled = true;
 		const token = getConsentToken();
 		if (token) {
-			await wpPost('fe_search_ai_revoke_consent', {
-				nonce: fe_search_ai_ajax_obj.nonce,
-				consent_token: token,
-			});
+			let revocationRequestSucceeded = false;
+			try {
+				const response = await wpPost('fe_search_ai_revoke_consent', {
+					nonce: fe_search_ai_ajax_obj.nonce,
+					consent_token: token,
+				});
+				revocationRequestSucceeded =
+					!!response?.success && response?.data?.revoked === true;
+			} catch {
+				revocationRequestSucceeded = false;
+			}
+			if (!revocationRequestSucceeded) {
+				// eslint-disable-next-line no-alert -- Withdrawal failure must be visible before local cleanup.
+				window.alert(__('An error occurred. Please try again.', 'fe-search-ai'));
+				withdrawConsentButton.disabled = false;
+				return;
+			}
 		}
 		if (getAnalyticsMode() === 'opt_out') {
 			localStorage.setItem(FE_SEARCH_AI_CONFIG.STORAGE.ANALYTICS_OPT_OUT, '1');

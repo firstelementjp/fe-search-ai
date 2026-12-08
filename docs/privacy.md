@@ -59,7 +59,7 @@ The frontend uses browser storage for:
 - a versioned consent token when Pro consent is enabled;
 - a local analytics opt-out preference when notice-independent opt-out mode is enabled.
 
-Visitors can clear local chat history from the chat settings menu. Pro visitors can also withdraw consent.
+Visitors can clear local chat history from the chat settings menu. Pro visitors can also withdraw consent; withdrawal stops future consent-based recording and anonymizes consent-linked conversation text.
 
 ## Operational metrics
 
@@ -69,7 +69,7 @@ Pro can store content-free interaction metrics independently of conversation log
 
 Pro administrators can choose how conversation-content analytics is authorized: disabled, visitor opt-in, visitor opt-out, or notice-based recording. Visitor opt-in remains the strictest mode. Opt-out and notice-based modes require the administrator to confirm that the site's privacy notice, retention period, operator visibility, external AI transfer disclosure, and personal-data warning are in place.
 
-When analytics storage applies, only PII- and forbidden-word-masked question and answer text may be stored, along with the retrieval query rewritten from them when LLM query expansion ran for that turn. Rows also carry the analytics mode and notice version under which they were recorded. The plugin's masking is best-effort and does not replace an appropriate privacy policy or access controls. Visitors can change their analytics preference where the selected mode provides that control; withdrawing all consent stops future consent-based recording but does not by itself erase previously stored rows.
+When analytics storage applies, only PII- and forbidden-word-masked question and answer text may be stored, along with the retrieval query rewritten from them when LLM query expansion ran for that turn. Rows also carry the analytics mode and notice version under which they were recorded. The plugin's masking is best-effort and does not replace an appropriate privacy policy or access controls. Visitors can change their analytics preference where the selected mode provides that control. Withdrawing all consent stops future consent-based recording, removes question, answer, and rewritten-query text from rows linked to that consent record, and unlinks those rows from the consent record. Automated withdrawal can only affect rows that carry a consent-record link; unlinked rows remain subject to their normal retention period. Content-free metrics are not conversation text and may be retained separately.
 
 ## Diagnostic conversation summaries
 
@@ -79,7 +79,7 @@ Diagnostic conversation summaries are separate from analytics. They are disabled
 
 Pro stores an anonymous consent record containing a token hash, consent version, selected purposes, the displayed notice snapshot, and acceptance or revocation timestamps. It does not store IP addresses, User-Agent strings, session IDs, or conversation content in the consent table.
 
-Revoked and obsolete records are deleted automatically after the configured retention period (180 days by default). Conversation logs stored under diagnostic or analytics modes follow the separate conversation log retention setting (7 days by default).
+Revoked and obsolete records are deleted automatically after the configured retention period (180 days by default). Before consent records are rotated or administratively deleted, conversation rows still linked to them are anonymized and unlinked so deletion cannot leave consent-linked text behind. Conversation logs stored under diagnostic or analytics modes follow the separate conversation log retention setting (7 days by default).
 
 ## Suggested privacy-policy topics
 

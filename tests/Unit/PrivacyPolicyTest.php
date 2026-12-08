@@ -113,4 +113,32 @@ class PrivacyPolicyTest extends TestCase {
 		$this->assertStringContainsString( 'Cohere Rerank', $text, 'Policy should name Cohere Rerank' );
 		$this->assertStringContainsString( 'does not store your questions', $text, 'Policy should state that content is not stored by default' );
 	}
+
+	/**
+	 * Test that consent-linked withdrawal anonymization is disclosed.
+	 *
+	 * @since 1.5.0
+	 * @return void
+	 */
+	public function test_policy_content_discloses_withdrawal_anonymization() {
+		$filter = static function( $config ) {
+			$config['enable_consent']           = true;
+			$config['withdrawal_data_handling'] = 'anonymize_linked_text';
+			return $config;
+		};
+		add_filter( 'fe_search_ai_privacy_config', $filter );
+
+		\FESearchAI\Admin\FE_Search_AI_Privacy_Policy::add_policy_content();
+		remove_filter( 'fe_search_ai_privacy_config', $filter );
+
+		$text = implode( "\n", array_map(
+			static function ( $entry ) {
+				return (string) ( $entry['policy_text'] ?? '' );
+			},
+			$this->get_policy_content()
+		) );
+
+		$this->assertStringContainsString( 'If you withdraw privacy consent', $text );
+		$this->assertStringContainsString( 'consent link is deleted', $text );
+	}
 }

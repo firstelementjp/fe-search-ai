@@ -264,6 +264,7 @@ Optional announcement integrations (announce job in release.yml, all opt-in):
 - Never add a Logger payload key that can carry prompt/response text; add such keys to `$forbidden_keys` instead.
 - Any new endpoint that forwards conversation history to an AI provider must call `FE_Search_AI_Chat_Handler::sanitize_chat_history()`.
 - Any new persistent table needs: a retention period, an admin delete action, an uninstall cleanup entry, and a row in the `docs/privacy.md` data processing map.
+- Consent withdrawal, consent-record rotation, and administrative consent deletion must anonymize linked conversation text and remove `consent_record_id` before records are deleted.
 - Related tests: `UninstallTest`, `RetrievalTraceRecorderTest`, `PrivacyPolicyTest`.
 
 ## Retrieval Trace Diagnostics
