@@ -25,7 +25,7 @@ class FE_Search_AI_Capabilities {
 	 * @since 1.5.0
 	 * @var string
 	 */
-	private const CAPABILITY_SCHEMA_VERSION = '1';
+	private const CAPABILITY_SCHEMA_VERSION = '2';
 
 	/**
 	 * Registers capability synchronization.
@@ -42,7 +42,7 @@ class FE_Search_AI_Capabilities {
 	 *
 	 * The capabilities remain removable by site owners through normal role
 	 * management. The one-shot option only prevents repeated writes; removing a
-	 * capability later is not overwritten unless the schema version changes.
+	 * capability later is not overwritten by routine schema migrations.
 	 *
 	 * @since 1.5.0
 	 * @return void
@@ -51,13 +51,21 @@ class FE_Search_AI_Capabilities {
 		if ( ! function_exists( 'get_role' ) ) {
 			return;
 		}
-		if ( self::CAPABILITY_SCHEMA_VERSION === get_option( 'fe_search_ai_capability_schema_version' ) ) {
+		$stored_version = get_option( 'fe_search_ai_capability_schema_version' );
+		if ( self::CAPABILITY_SCHEMA_VERSION === $stored_version ) {
 			return;
+		}
+
+		$capabilities = self::default_capability_names();
+		if ( '1' === $stored_version ) {
+			// Version 2 adds only the evaluation workflow capability so capabilities
+			// intentionally removed by a site owner are not granted again.
+			$capabilities = [ 'fe_search_ai_manage_evaluations' ];
 		}
 
 		$role = get_role( 'administrator' );
 		if ( $role ) {
-			foreach ( self::default_capability_names() as $capability ) {
+			foreach ( $capabilities as $capability ) {
 				$role->add_cap( $capability );
 			}
 		}
@@ -112,6 +120,16 @@ class FE_Search_AI_Capabilities {
 	}
 
 	/**
+	 * Returns the capability required to edit evaluation workflow state.
+	 *
+	 * @since 1.5.0
+	 * @return string Capability name.
+	 */
+	public static function manage_evaluations() {
+		return (string) apply_filters( 'fe_search_ai_manage_evaluations_capability', 'fe_search_ai_manage_evaluations' );
+	}
+
+	/**
 	 * Returns the capability required to export logs.
 	 *
 	 * @since 1.5.0
@@ -133,6 +151,7 @@ class FE_Search_AI_Capabilities {
 			'fe_search_ai_view_logs',
 			'fe_search_ai_view_conversation_content',
 			'fe_search_ai_export_logs',
+			'fe_search_ai_manage_evaluations',
 		];
 	}
 }

@@ -74,7 +74,7 @@ if ( $fe_search_ai_delete ) {
 	// Remove plugin-specific capabilities granted by default.
 	$fe_search_ai_admin_role = function_exists( 'get_role' ) ? get_role( 'administrator' ) : null;
 	if ( $fe_search_ai_admin_role ) {
-		foreach ( [ 'fe_search_ai_manage_settings', 'fe_search_ai_view_logs', 'fe_search_ai_view_conversation_content', 'fe_search_ai_export_logs' ] as $fe_search_ai_capability ) {
+		foreach ( [ 'fe_search_ai_manage_settings', 'fe_search_ai_view_logs', 'fe_search_ai_view_conversation_content', 'fe_search_ai_export_logs', 'fe_search_ai_manage_evaluations' ] as $fe_search_ai_capability ) {
 			$fe_search_ai_admin_role->remove_cap( $fe_search_ai_capability );
 		}
 	}
