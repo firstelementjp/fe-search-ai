@@ -27,6 +27,7 @@ ZDR on the **provider side** (for example, Anthropic or OpenAI not storing promp
 | Conversation logs (Pro) | `{prefix}fe_search_ai_logs`                       | lengths and status (diagnostic) or masked text (analytics, when enabled) | Off              | Pro Privacy → Conversation log retention, default 7 days                  | Pro → Delete Conversation Logs     |
 | Consent records (Pro)   | `{prefix}fe_search_ai_consents`                   | token hash, version, purposes, notice snapshot, timestamps                | Off              | Pro Privacy → consent record retention, default 180 days after revocation | Pro → Delete Consent Records       |
 | Operational metrics (Pro) | `{prefix}fe_search_ai_interaction_metrics` | session/sequence IDs, lengths, provider, context status, rating | Off | Pro Privacy → operational metrics retention, default 90 days | Pro → Delete Operational Metrics |
+| Evaluation workflow items (Pro) | `{prefix}fe_search_ai_evaluation_items` | sequence ID, review status, operator-selected cause, optional operator note, operator user IDs, timestamps | Off until an operator saves one | 180 days by default (`fe_search_ai_pro_evaluation_item_retention_days` filter) | Pro → Delete Evaluation Workflow Items |
 | Rate-limit counters     | transients                                        | HMAC-SHA256 of IP (keyed with site salt), request count                   | On               | 1 hour (per IP), 1 day (global)                                           | Automatic                          |
 
 ## External endpoints
@@ -74,6 +75,10 @@ When analytics storage applies, only PII- and forbidden-word-masked question and
 ## Administrative access and audit events
 
 Administrative access is capability-separated: plugin settings, log/report viewing, stored conversation-text viewing, and CSV export use distinct FE Search AI capabilities granted to administrators by default. Site owners may reassign or remove those capabilities through normal WordPress role management. CSV exports are recorded as audit events in the system diagnostic log with the exporting user ID, selected filters, result count, and whether conversation text was included; export audit events themselves do not include conversation text. Debug Mode expires automatically after 24 hours by default, and its automatic expiration is also recorded as an audit event.
+
+## Evaluation workflow notes
+
+Pro's Answer Quality Report lets operators record review status, a suspected cause type, and an optional note for a sequence. Notes are manually entered operational metadata; the plugin does not automatically copy question or answer text into them. Operators must not enter conversation text, personal data, credentials, or secrets in evaluation notes. Rows are deleted after 180 days by default, or earlier through the Pro data management controls.
 
 ## Diagnostic conversation summaries
 

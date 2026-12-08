@@ -1355,3 +1355,111 @@ details summary {
 	background: #f0f0f1;
 	color: #646970;
 }
+
+/* Evaluation workflow */
+.fe-evaluation-status-summary {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 10px 0 12px;
+}
+
+.fe-evaluation-status {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 3px 10px;
+	border-radius: 999px;
+	background: #f0f0f1;
+	color: #3c434a;
+	font-size: 12px;
+	font-weight: 600;
+}
+
+.fe-evaluation-status-reviewed {
+	background: #f0f6fb;
+	color: #135e96;
+}
+
+.fe-evaluation-status-no_action_needed {
+	background: #edfaef;
+	color: #006505;
+}
+
+.fe-evaluation-status-improved {
+	background: #edfaef;
+	color: #006505;
+}
+
+.fe-evaluation-filters {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin: 0 0 12px;
+	padding: 10px;
+	border: 1px solid #dcdcde;
+	border-radius: 4px;
+	background: #fff;
+}
+
+.fe-evaluation-filters select {
+	max-width: 220px;
+}
+
+.fe-evaluation-form {
+	max-width: 860px;
+	margin-bottom: 18px;
+}
+
+.fe-evaluation-form-grid {
+	display: grid;
+	grid-template-columns: minmax(140px, 200px) minmax(220px, 1fr);
+	gap: 10px 14px;
+	align-items: center;
+	margin-bottom: 14px;
+}
+
+.fe-evaluation-form-grid label,
+.fe-evaluation-form > label {
+	font-weight: 600;
+}
+
+.fe-evaluation-form select,
+.fe-evaluation-form textarea {
+	box-sizing: border-box;
+	width: 100%;
+	max-width: 520px;
+}
+
+.fe-evaluation-form textarea {
+	display: block;
+	margin-top: 6px;
+	padding: 8px;
+	font-family: inherit;
+	line-height: 1.5;
+}
+
+.fe-evaluation-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-bottom: 8px;
+}
+
+@media (max-width: 782px) {
+	.fe-evaluation-form-grid {
+		grid-template-columns: 1fr;
+	}
+
+	.fe-evaluation-filters {
+		align-items: stretch;
+		flex-direction: column;
+	}
+
+	.fe-evaluation-filters select,
+	.fe-evaluation-filters .button {
+		width: 100%;
+		max-width: none;
+	}
+}

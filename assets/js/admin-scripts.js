@@ -40,6 +40,12 @@ document.addEventListener('DOMContentLoaded', () => {
 	);
 	const deleteMetricsButton = document.querySelector('#fe_search_ai_delete_metrics_button');
 	const deleteMetricsStatus = document.querySelector('#fe_search_ai_delete_metrics_status');
+	const deleteEvaluationItemsButton = document.querySelector(
+		'#fe_search_ai_delete_evaluation_items_button'
+	);
+	const deleteEvaluationItemsStatus = document.querySelector(
+		'#fe_search_ai_delete_evaluation_items_status'
+	);
 	const tabsWrapper = document.querySelector('.nav-tab-wrapper');
 	const hybridSearchCheckbox = document.querySelector('#fe_search_ai_hybrid_search');
 	const vectorStoreCheckboxes = document.querySelectorAll('.fe-search-ai-vector-store-checkbox');
@@ -655,6 +661,48 @@ document.addEventListener('DOMContentLoaded', () => {
 			);
 		} finally {
 			deleteMetricsButton.disabled = false;
+			spinner.style.visibility = 'hidden';
+		}
+	});
+
+	// Delete Evaluation Workflow Items Button
+	deleteEvaluationItemsButton?.addEventListener('click', async event => {
+		event.preventDefault();
+		event.stopPropagation();
+
+		if (
+			// eslint-disable-next-line no-alert
+			!confirm(
+				__(
+					'Are you sure you want to delete all evaluation workflow items? This action cannot be undone.',
+					'fe-search-ai'
+				)
+			)
+		) {
+			return;
+		}
+		deleteEvaluationItemsButton.disabled = true;
+		const spinner = deleteEvaluationItemsButton.parentElement.querySelector('.spinner');
+		spinner.style.visibility = 'visible';
+		deleteEvaluationItemsStatus.textContent = '';
+		try {
+			const response = await wpPost('fe_search_ai_delete_evaluation_items', {
+				nonce: fe_search_ai_sync_obj.nonce,
+			});
+			if (response.success) {
+				deleteEvaluationItemsStatus.style.color = 'green';
+				deleteEvaluationItemsStatus.textContent = response.data;
+			} else {
+				throw new Error(response.data.message || 'Deletion failed.');
+			}
+		} catch (error) {
+			deleteEvaluationItemsStatus.style.color = 'red';
+			deleteEvaluationItemsStatus.textContent = __(
+				'A communication error has occurred.',
+				'fe-search-ai'
+			);
+		} finally {
+			deleteEvaluationItemsButton.disabled = false;
 			spinner.style.visibility = 'hidden';
 		}
 	});

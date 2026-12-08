@@ -263,7 +263,7 @@ Optional announcement integrations (announce job in release.yml, all opt-in):
 
 - Never add a Logger payload key that can carry prompt/response text; add such keys to `$forbidden_keys` instead.
 - Any new endpoint that forwards conversation history to an AI provider must call `FE_Search_AI_Chat_Handler::sanitize_chat_history()`.
-- Any new persistent table needs: a retention period, an admin delete action, an uninstall cleanup entry, and a row in the `docs/privacy.md` data processing map.
+- Any new persistent table needs: a retention period, an admin delete action, an uninstall cleanup entry, and a row in the `docs/privacy.md` data processing map. Evaluation workflow notes must remain operator-entered metadata only; never copy conversation text into them automatically.
 - Consent withdrawal, consent-record rotation, and administrative consent deletion must anonymize linked conversation text and remove `consent_record_id` before records are deleted.
 - Administrative log surfaces are capability-separated: settings use `FE_Search_AI_Capabilities::manage_settings()`, report/log reads use `view_logs()`, conversation text requires `view_conversation_content()`, and CSV export requires `export_logs()`. Keep new admin actions behind the narrowest applicable capability.
 - Retrieval trace `query_hash` values are keyed HMAC-SHA256 hashes (`hash_hmac(..., wp_salt())`). Do not revert them to plain SHA-256 hashes of query text.
@@ -293,7 +293,7 @@ Goal: give site owners (and ourselves) enough material to run a measure → eval
 1. **Trace query layer** — implemented in `FE_Search_AI_Observability`: sequence-normalized system-event reads with legacy `extra_data` fallback, plus `get_trace_by_sequence_id()` and trace-item decoding.
 2. **Drill-down UI** — implemented in the Pro Observability screen and linked from Pro System Logs sequence cells: retrieval pipeline breakdown, per-candidate score/rank table, consent-gated conversation detail, and the system-log event timeline for that `sequence_id`.
 3. **Dashboard** — implemented in the Pro Observability screen: interaction volume, `context_found` rate, feedback distribution, error count, retrieval/external latency, retrieval traces, provider breakdown, storage purposes, and daily interaction trend.
-4. **Evaluation loop UX** — initial version implemented: low-rated and context-missing interactions are surfaced from content-free metrics with conversation-log fallback, then linked to sequence drill-down. Replay/tuning actions and LLM-assisted suggestions remain future work.
+4. **Evaluation workflow v1** — implemented: low-rated and context-missing interactions are surfaced from content-free metrics with conversation-log fallback, linked to sequence drill-down, and can be assigned review status/cause type/operator note. Dashboard filters aggregate workflow state, and cause-specific improvement links point to relevant settings. Replay/tuning actions and LLM-assisted suggestions remain future work.
 5. **Future dashboard expansion** — provider-specific error/fallback rates, richer index-health aggregation, and replay/tuning workflows are still pending.
 
 ### Design constraints
