@@ -270,7 +270,8 @@ class FE_Search_AI_Admin {
 			__( 'Settings', 'fe-search-ai' ),
 			'manage_options',
 			$parent_slug,
-			[ FE_Search_AI_Settings::class, 'render_page' ]
+			[ FE_Search_AI_Settings::class, 'render_page' ],
+			10
 		);
 	}
 
