@@ -90,6 +90,10 @@ class FE_Search_AI_Settings {
 	 * @since 0.9.0
 	 */
 	public static function render_page() {
+		if ( ! current_user_can( \FESearchAI\Core\FE_Search_AI_Capabilities::manage_settings() ) ) {
+			wp_die( esc_html__( 'You do not have sufficient permissions to perform this action.', 'fe-search-ai' ) );
+		}
+
 		// Determine if the Pro license is active and the Pro add-on is installed.
 		$has_pro_class = class_exists( '\\FESearchAI\\Pro\\Admin\\FE_Search_AI_Pro_Settings' );
 		$is_pro        = ( FE_Search_AI_License::is_pro_active() && $has_pro_class );
@@ -1626,7 +1630,7 @@ class FE_Search_AI_Settings {
 	public function ajax_delete_system_logs() {
 		check_ajax_referer( 'fe_search_ai_admin_nonce', 'nonce' );
 
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( \FESearchAI\Core\FE_Search_AI_Capabilities::manage_settings() ) ) {
 			wp_send_json_error( __( 'You do not have sufficient permissions to perform this action.', 'fe-search-ai' ) );
 		}
 
@@ -1666,7 +1670,7 @@ class FE_Search_AI_Settings {
 	public function ajax_delete_retrieval_traces() {
 		check_ajax_referer( 'fe_search_ai_admin_nonce', 'nonce' );
 
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( \FESearchAI\Core\FE_Search_AI_Capabilities::manage_settings() ) ) {
 			wp_send_json_error( __( 'You do not have sufficient permissions to perform this action.', 'fe-search-ai' ) );
 		}
 
@@ -2727,7 +2731,17 @@ class FE_Search_AI_Settings {
 				?>
 			</label>
 			<p class="description">
-				<?php esc_html_e( 'When enabled, detailed operational logs will be saved to the `{prefix}fe_search_ai_system_logs` table (e.g. wp_fe_search_ai_system_logs if your table prefix is wp_). Only enable this when troubleshooting issues, as it can impact performance.', 'fe-search-ai' ); ?>
+				<?php esc_html_e( 'When enabled, detailed operational logs will be saved to the `{prefix}fe_search_ai_system_logs` table (e.g. wp_fe_search_ai_system_logs if your table prefix is wp_). Only enable this when troubleshooting issues, as it can impact performance. Debug Mode automatically turns off after 24 hours.', 'fe-search-ai' ); ?>
+				<?php if ( $is_enabled && ! empty( $advanced_options['debug_mode_enabled_at'] ) ) : ?>
+					<br>
+					<?php
+					printf(
+						/* translators: %s: Debug Mode expiration date and time. */
+						esc_html__( 'Current Debug Mode expires at %s.', 'fe-search-ai' ),
+						esc_html( date_i18n( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), absint( $advanced_options['debug_mode_enabled_at'] ) + \FESearchAI\Core\FE_Search_AI_Debug_Mode::expiration_seconds() ) )
+					);
+					?>
+				<?php endif; ?>
 			</p>
 		</fieldset>
 		<?php
@@ -2958,8 +2972,12 @@ class FE_Search_AI_Settings {
 		$new_input['tokenizer']['ja']['yahoo_id'] = FE_Search_AI_Encryption_Helper::encrypt( sanitize_text_field( $tokenizer_input['yahoo_id'] ?? '' ) );
 
 		// Data Tab
-		$new_input['advanced']['delete_on_uninstall']            = ! empty( $input['advanced']['delete_on_uninstall'] );
-		$new_input['advanced']['debug_mode']                     = ! empty( $input['advanced']['debug_mode'] );
+		$new_input['advanced']['delete_on_uninstall'] = ! empty( $input['advanced']['delete_on_uninstall'] );
+		$new_input['advanced']['debug_mode']          = ! empty( $input['advanced']['debug_mode'] );
+		if ( $new_input['advanced']['debug_mode'] ) {
+			$existing_debug_enabled_at                      = absint( $this->options['advanced']['debug_mode_enabled_at'] ?? 0 );
+			$new_input['advanced']['debug_mode_enabled_at'] = ! empty( $this->options['advanced']['debug_mode'] ) && $existing_debug_enabled_at > 0 ? $existing_debug_enabled_at : time();
+		}
 		$new_input['advanced']['log_retention_days']             = min( 365, max( 1, absint( $input['advanced']['log_retention_days'] ?? 30 ) ) );
 		$new_input['advanced']['retrieval_trace_persistence']    = ! empty( $input['advanced']['retrieval_trace_persistence'] );
 		$new_input['advanced']['retrieval_trace_retention_days'] = min( 365, max( 1, absint( $input['advanced']['retrieval_trace_retention_days'] ?? 30 ) ) );

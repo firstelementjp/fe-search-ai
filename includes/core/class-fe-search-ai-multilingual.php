@@ -298,7 +298,7 @@ class FE_Search_AI_Multilingual {
 				'original'   => $value,
 				'translated' => bogo_translate( $name, self::BOGO_CONTEXT, $value ),
 				'context'    => sprintf( '%s: %s', self::STRING_GROUP, $labels[ $key ] ),
-				'cap'        => 'manage_options',
+				'cap'        => \FESearchAI\Core\FE_Search_AI_Capabilities::manage_settings(),
 			];
 		}
 

@@ -134,6 +134,71 @@ class LoggerTest extends TestCase {
 	}
 
 	/**
+	 * Test audit events are written even when debug mode is disabled.
+	 *
+	 * @since 1.5.0
+	 * @return void
+	 */
+	public function test_audit_event_written_when_debug_mode_off() {
+		update_option(
+			'fe_search_ai_settings',
+			[
+				'advanced' => [
+					'debug_mode' => false,
+				],
+			]
+		);
+
+		\FESearchAI\Core\FE_Search_AI_Logger::audit(
+			'System logs CSV exported',
+			[
+				'event'    => 'system_logs_csv_export',
+				'user_id'  => 123,
+				'question' => 'must be stripped',
+			]
+		);
+
+		global $wpdb;
+		$table_name = $wpdb->prefix . 'fe_search_ai_system_logs';
+		$row        = $wpdb->get_row( "SELECT * FROM {$table_name} LIMIT 1" );
+
+		$this->assertNotNull( $row, 'Audit event should be written when Debug Mode is off' );
+		$this->assertSame( 'System logs CSV exported', $row->message );
+		$payload = json_decode( $row->extra_data, true );
+		$this->assertSame( 'system_logs_csv_export', $payload['event'] );
+		$this->assertArrayNotHasKey( 'question', $payload, 'Audit payload must strip conversation keys' );
+	}
+
+	/**
+	 * Test expired debug mode is disabled automatically.
+	 *
+	 * @since 1.5.0
+	 * @return void
+	 */
+	public function test_expired_debug_mode_is_disabled() {
+		update_option(
+			'fe_search_ai_settings',
+			[
+				'advanced' => [
+					'debug_mode'            => true,
+					'debug_mode_enabled_at' => time() - ( 2 * DAY_IN_SECONDS ),
+				],
+			]
+		);
+
+		\FESearchAI\Core\FE_Search_AI_Debug_Mode::maybe_expire();
+		$settings = get_option( 'fe_search_ai_settings', [] );
+
+		$this->assertEmpty( $settings['advanced']['debug_mode'], 'Expired Debug Mode should be disabled' );
+		$this->assertArrayNotHasKey( 'debug_mode_enabled_at', $settings['advanced'], 'Expiration timestamp should be removed' );
+
+		global $wpdb;
+		$table_name = $wpdb->prefix . 'fe_search_ai_system_logs';
+		$message    = $wpdb->get_var( "SELECT message FROM {$table_name} LIMIT 1" );
+		$this->assertSame( 'Debug Mode expired automatically', $message, 'Expiration should write an audit event' );
+	}
+
+	/**
 	 * Test forbidden keys are filtered from log data
 	 *
 	 * @since 1.0.0

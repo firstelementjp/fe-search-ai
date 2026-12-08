@@ -244,7 +244,7 @@ class MultilingualTest extends TestCase {
 		$this->assertSame( 'fe_search_ai:greeting_message', $greeting['name'] );
 		$this->assertSame( 'こんにちは', $greeting['original'] );
 		$this->assertSame( 'Hello', $greeting['translated'] );
-		$this->assertSame( 'manage_options', $greeting['cap'] );
+		$this->assertSame( \FESearchAI\Core\FE_Search_AI_Capabilities::manage_settings(), $greeting['cap'] );
 		$this->assertStringContainsString( 'FE Search AI', $greeting['context'] );
 	}
 

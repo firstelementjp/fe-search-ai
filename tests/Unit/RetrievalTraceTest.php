@@ -51,6 +51,8 @@ class RetrievalTraceTest extends TestCase {
 		$this->assertTrue( $payload['pipeline']['qdrant'], 'Qdrant pipeline flag should be true' );
 		$this->assertTrue( $payload['pipeline']['hybrid'], 'Hybrid pipeline flag should be true' );
 		$this->assertTrue( $payload['pipeline']['cohere'], 'Cohere pipeline flag should be true' );
+		$this->assertSame( hash_hmac( 'sha256', 'Sensitive question', wp_salt( 'auth' ) ), $payload['query_hash'], 'Query hash should use a site-keyed HMAC' );
+		$this->assertNotSame( hash( 'sha256', 'Sensitive question' ), $payload['query_hash'], 'Query hash should not be a bare SHA-256 digest' );
 		$this->assertArrayNotHasKey( 'question', $payload, 'Raw question should not be included' );
 		$this->assertArrayNotHasKey( 'content_chunk', $payload['items'][0], 'Raw chunk content should not be included' );
 		$this->assertArrayNotHasKey( 'summary_text', $payload['items'][0], 'Raw summary text should not be included' );

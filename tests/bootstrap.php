@@ -45,6 +45,26 @@ if ( ! defined( 'WP_TESTS_CONFIG_FILE_PATH' ) ) {
 	define( 'WP_TESTS_CONFIG_FILE_PATH', dirname( __DIR__ ) . '/wp-tests-config.php' );
 }
 
+// Define deterministic test salts before WordPress initializes wp_salt().
+// WordPress treats duplicate or late-defined salt constants as unstable test state.
+$fe_search_ai_test_salts = [
+	'AUTH_KEY'        => 'fe_search_ai_test_auth_key',
+	'SECURE_AUTH_KEY' => 'fe_search_ai_test_secure_auth_key',
+	'LOGGED_IN_KEY'   => 'fe_search_ai_test_logged_in_key',
+	'NONCE_KEY'       => 'fe_search_ai_test_nonce_key',
+	'AUTH_SALT'       => 'fe_search_ai_test_auth_salt',
+	'SECURE_AUTH_SALT' => 'fe_search_ai_test_secure_auth_salt',
+	'LOGGED_IN_SALT'  => 'fe_search_ai_test_logged_in_salt',
+	'NONCE_SALT'      => 'fe_search_ai_test_nonce_salt',
+	'SECRET_KEY'      => 'fe_search_ai_test_secret_key',
+	'SECRET_SALT'     => 'fe_search_ai_test_secret_salt',
+];
+foreach ( $fe_search_ai_test_salts as $fe_search_ai_test_salt_name => $fe_search_ai_test_salt_value ) {
+	if ( ! defined( $fe_search_ai_test_salt_name ) ) {
+		define( $fe_search_ai_test_salt_name, $fe_search_ai_test_salt_value );
+	}
+}
+
 require_once $wp_tests_dir . '/includes/functions.php';
 
 

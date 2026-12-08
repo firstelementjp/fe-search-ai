@@ -63,11 +63,20 @@ if ( $fe_search_ai_delete ) {
 		'fe_search_ai_delete_on_uninstall',
 		'fe_search_ai_sync_queue',
 		'fe_search_ai_sync_queue_lock',
+		'fe_search_ai_capability_schema_version',
 	];
 
 	foreach ( $option_names as $option_name ) {
 		// Local variable, not global.
 		delete_option( $option_name );
+	}
+
+	// Remove plugin-specific capabilities granted by default.
+	$fe_search_ai_admin_role = function_exists( 'get_role' ) ? get_role( 'administrator' ) : null;
+	if ( $fe_search_ai_admin_role ) {
+		foreach ( [ 'fe_search_ai_manage_settings', 'fe_search_ai_view_logs', 'fe_search_ai_view_conversation_content', 'fe_search_ai_export_logs' ] as $fe_search_ai_capability ) {
+			$fe_search_ai_admin_role->remove_cap( $fe_search_ai_capability );
+		}
 	}
 
 	// Delete transients.

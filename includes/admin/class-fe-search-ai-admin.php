@@ -258,7 +258,7 @@ class FE_Search_AI_Admin {
 		add_menu_page(
 			'FE Search AI',
 			'FE Search AI',
-			'manage_options',
+			\FESearchAI\Core\FE_Search_AI_Capabilities::admin_menu_capability(),
 			$parent_slug,
 			[ FE_Search_AI_Settings::class, 'render_page' ],
 			'dashicons-search',
@@ -268,7 +268,7 @@ class FE_Search_AI_Admin {
 			$parent_slug,
 			__( 'Settings', 'fe-search-ai' ),
 			__( 'Settings', 'fe-search-ai' ),
-			'manage_options',
+			\FESearchAI\Core\FE_Search_AI_Capabilities::manage_settings(),
 			$parent_slug,
 			[ FE_Search_AI_Settings::class, 'render_page' ],
 			10

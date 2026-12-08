@@ -156,7 +156,7 @@ class FE_Search_AI_Sync_Handler {
 	 */
 	public function ajax_start_sync() {
 		check_ajax_referer( 'fe_search_ai_admin_nonce', 'nonce' );
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( \FESearchAI\Core\FE_Search_AI_Capabilities::manage_settings() ) ) {
 			wp_send_json_error( [ 'message' => 'Permission denied.' ] );
 		}
 
@@ -293,7 +293,7 @@ class FE_Search_AI_Sync_Handler {
 	 */
 	public function ajax_start_smart_sync() {
 		check_ajax_referer( 'fe_search_ai_admin_nonce', 'nonce' );
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( \FESearchAI\Core\FE_Search_AI_Capabilities::manage_settings() ) ) {
 			wp_send_json_error( [ 'message' => 'Permission denied.' ] );
 		}
 
@@ -461,7 +461,7 @@ class FE_Search_AI_Sync_Handler {
 	 */
 	public function ajax_update_settings_hash() {
 		check_ajax_referer( 'fe_search_ai_admin_nonce', 'nonce' );
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( \FESearchAI\Core\FE_Search_AI_Capabilities::manage_settings() ) ) {
 			wp_send_json_error( [ 'message' => 'Permission denied.' ] );
 		}
 
@@ -517,7 +517,7 @@ class FE_Search_AI_Sync_Handler {
 			ob_start();
 
 			check_ajax_referer( 'fe_search_ai_admin_nonce', 'nonce' );
-			if ( ! current_user_can( 'manage_options' ) ) {
+			if ( ! current_user_can( \FESearchAI\Core\FE_Search_AI_Capabilities::manage_settings() ) ) {
 				wp_send_json_error( [ 'message' => 'Permission denied.' ] );
 			}
 
@@ -678,7 +678,7 @@ class FE_Search_AI_Sync_Handler {
 	 */
 	public function ajax_update_sync_timestamp() {
 		check_ajax_referer( 'fe_search_ai_admin_nonce', 'nonce' );
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( \FESearchAI\Core\FE_Search_AI_Capabilities::manage_settings() ) ) {
 			wp_send_json_error( [ 'message' => 'Permission denied.' ] );
 		}
 
@@ -710,7 +710,7 @@ class FE_Search_AI_Sync_Handler {
 	 */
 	public function ajax_delete_vectors() {
 		check_ajax_referer( 'fe_search_ai_admin_nonce', 'nonce' );
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( \FESearchAI\Core\FE_Search_AI_Capabilities::manage_settings() ) ) {
 			wp_send_json_error( [ 'message' => 'Permission denied.' ] );
 		}
 

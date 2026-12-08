@@ -38,7 +38,7 @@ class FE_Search_AI_Retrieval_Trace {
 		$payload = [
 			'trace_id'        => self::generate_trace_id( $sequence_id, $question ),
 			'sequence_id'     => (string) $sequence_id,
-			'query_hash'      => hash( 'sha256', (string) $question ),
+			'query_hash'      => hash_hmac( 'sha256', (string) $question, wp_salt( 'auth' ) ),
 			'query_length'    => strlen( (string) $question ),
 			'candidate_count' => count( $chunks ),
 			'pipeline'        => self::detect_pipeline( $chunks ),

@@ -37,6 +37,14 @@ class FE_Search_AI_Logger {
 	private static $sequence_counters = [];
 
 	/**
+	 * Whether the current log write is a required audit event.
+	 *
+	 * @since 1.5.0
+	 * @var bool
+	 */
+	private static $force_audit_write = false;
+
+	/**
 	 * Records a system-level event to the database if debug mode is enabled.
 	 *
 	 * This is a static method so it can be called from anywhere in the plugin
@@ -49,8 +57,8 @@ class FE_Search_AI_Logger {
 	public static function log( string $level, string $message, array $data = [] ) {
 		// Read the latest settings directly because this is a static method.
 		$options    = get_option( 'fe_search_ai_settings', [] );
-		$is_enabled = $options['advanced']['debug_mode'] ?? false;
-		if ( ! $is_enabled ) {
+		$is_enabled = FE_Search_AI_Debug_Mode::is_enabled( is_array( $options ) ? $options : [] );
+		if ( ! $is_enabled && ! self::$force_audit_write ) {
 			return;
 		}
 
@@ -131,6 +139,27 @@ class FE_Search_AI_Logger {
 		}
 
 		$wpdb->insert( $table_name, $log_row );
+	}
+
+	/**
+	 * Records a security or privacy audit event even when Debug Mode is off.
+	 *
+	 * Audit events must contain only metadata. Payload keys that could contain
+	 * conversation content are stripped by the normal log sanitizer.
+	 *
+	 * @since 1.5.0
+	 * @param string $message Audit event message.
+	 * @param array  $data    Optional audit metadata.
+	 * @param string $level   Optional log level.
+	 * @return void
+	 */
+	public static function audit( string $message, array $data = [], string $level = 'INFO' ) {
+		self::$force_audit_write = true;
+		try {
+			self::log( $level, $message, $data );
+		} finally {
+			self::$force_audit_write = false;
+		}
 	}
 
 	/**

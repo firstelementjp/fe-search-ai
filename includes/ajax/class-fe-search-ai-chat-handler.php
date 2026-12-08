@@ -3331,7 +3331,7 @@ All of your responses must be written in the language corresponding to the langu
 	public function ajax_test_api_key() {
 		check_ajax_referer( 'fe_search_ai_admin_nonce', 'nonce' );
 
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( \FESearchAI\Core\FE_Search_AI_Capabilities::manage_settings() ) ) {
 			wp_send_json_error( [ 'message' => 'Permission denied.' ], 403 );
 		}
 
@@ -3686,7 +3686,7 @@ All of your responses must be written in the language corresponding to the langu
 	public function ajax_manage_license() {
 		check_ajax_referer( 'fe_search_ai_admin_nonce', 'nonce' );
 
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( \FESearchAI\Core\FE_Search_AI_Capabilities::manage_settings() ) ) {
 			wp_send_json_error( [ 'message' => 'Permission denied.' ] );
 		}
 
