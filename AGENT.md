@@ -275,7 +275,7 @@ Optional announcement integrations (announce job in release.yml, all opt-in):
 
 ## Roadmap: Observability & Evaluation Loop
 
-Planned for a release after the next one. Goal: give site owners (and ourselves) enough material to run a measure → evaluate → improve loop for answer quality, presented as a graphical WordPress UI.
+Goal: give site owners (and ourselves) enough material to run a measure → evaluate → improve loop for answer quality, presented as a graphical WordPress UI. The initial dashboard/drill-down implementation lives on `feature/observability-evaluation-loop`.
 
 ### Data foundation (done)
 
@@ -284,12 +284,13 @@ Planned for a release after the next one. Goal: give site owners (and ourselves)
 - Conversation logs already store `context_found`, `rating` (thumbs up/down), `purpose`, and consent-gated `question`/`answer`/`rewritten_query`.
 - System logs are a per-request event timeline via `sequence_id` + `sequence_order` (rewrite, embedding, search, rerank, stream timings, fallback reasons).
 
-### Remaining work
+### Implementation status
 
-1. **Trace query layer** — read APIs the current write path lacks: `get_trace_by_sequence_id()`, trace-item fetch, and an admin AJAX/REST endpoint to expose them.
-2. **Drill-down UI** — from the Pro System Logs list, expand a conversation row into: retrieval pipeline breakdown (per-source hits, RRF merge, rerank deltas), per-candidate score/rank table, and the system-log event timeline for that `sequence_id`.
-3. **Dashboard** — aggregates over the same tables: request volume, `context_found` rate, rating distribution, fallback/error rates by provider, latency breakdown, index health.
-4. **Evaluation loop UX** — surface low-rated/failed conversations with their traces so a user can replay or tweak; longer-term, LLM-assisted suggestions (prompt/candidate-limit/model changes) driven by the aggregated signals.
+1. **Trace query layer** — implemented in `FE_Search_AI_Observability`: sequence-normalized system-event reads with legacy `extra_data` fallback, plus `get_trace_by_sequence_id()` and trace-item decoding.
+2. **Drill-down UI** — implemented in the Pro Observability screen and linked from Pro System Logs sequence cells: retrieval pipeline breakdown, per-candidate score/rank table, consent-gated conversation detail, and the system-log event timeline for that `sequence_id`.
+3. **Dashboard** — implemented in the Pro Observability screen: interaction volume, `context_found` rate, feedback distribution, error count, retrieval/external latency, retrieval traces, provider breakdown, storage purposes, and daily interaction trend.
+4. **Evaluation loop UX** — initial version implemented: low-rated and context-missing interactions are surfaced from content-free metrics with conversation-log fallback, then linked to sequence drill-down. Replay/tuning actions and LLM-assisted suggestions remain future work.
+5. **Future dashboard expansion** — provider-specific error/fallback rates, richer index-health aggregation, and replay/tuning workflows are still pending.
 
 ### Design constraints
 

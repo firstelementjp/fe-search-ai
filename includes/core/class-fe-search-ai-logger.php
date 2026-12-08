@@ -119,15 +119,18 @@ class FE_Search_AI_Logger {
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
 		// Direct insert required for custom table.
-		$wpdb->insert(
-			$table_name,
-			[
-				'level'      => sanitize_key( $level ),
-				'message'    => $message,
-				'extra_data' => wp_json_encode( $data ),
-				'created_at' => current_time( 'mysql' ),
-			]
-		);
+		$log_row = [
+			'level'      => sanitize_key( $level ),
+			'message'    => $message,
+			'extra_data' => wp_json_encode( $data ),
+			'created_at' => current_time( 'mysql' ),
+		];
+		if ( isset( $data['sequence_id'], $data['sequence_order'] ) ) {
+			$log_row['sequence_id']    = sanitize_text_field( (string) $data['sequence_id'] );
+			$log_row['sequence_order'] = absint( $data['sequence_order'] );
+		}
+
+		$wpdb->insert( $table_name, $log_row );
 	}
 
 	/**

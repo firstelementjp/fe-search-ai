@@ -1050,3 +1050,308 @@ details summary {
 .fe-search-ai-system-logs-table .column-rating {
 	width: 5%;
 }
+
+/* ==========================================================================
+	Observability Dashboard (Pro)
+	========================================================================== */
+
+.fe-search-ai-observability .fe-observability-range {
+	display: flex;
+	gap: 6px;
+	margin: 16px 0;
+}
+
+.fe-search-ai-observability .fe-observability-range a {
+	display: inline-block;
+	padding: 6px 12px;
+	border: 1px solid #c3c4c7;
+	border-radius: 4px;
+	background: #fff;
+	color: #2271b1;
+	text-decoration: none;
+}
+
+.fe-search-ai-observability .fe-observability-range a.current {
+	border-color: #2271b1;
+	background: #2271b1;
+	color: #fff;
+	font-weight: 600;
+}
+
+.fe-observability-kpis {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+	gap: 12px;
+	margin: 16px 0;
+}
+
+.fe-observability-kpi {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	min-height: 96px;
+	padding: 14px;
+	border: 1px solid #dcdcde;
+	border-left: 4px solid #72aee6;
+	border-radius: 4px;
+	background: #fff;
+	box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
+}
+
+.fe-observability-kpi strong {
+	font-size: 24px;
+	line-height: 1.2;
+}
+
+.fe-observability-kpi-label {
+	font-weight: 600;
+}
+
+.fe-observability-kpi-description {
+	color: #646970;
+	font-size: 12px;
+}
+
+.fe-observability-kpi-good {
+	border-left-color: #00a32a;
+}
+
+.fe-observability-kpi-warning {
+	border-left-color: #dba617;
+}
+
+.fe-observability-kpis-detail {
+	grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+}
+
+.fe-observability-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 16px;
+	margin: 16px 0;
+}
+
+.fe-observability-grid-bottom {
+	grid-template-columns: 1fr;
+}
+
+.fe-observability-panel {
+	padding: 16px;
+	border: 1px solid #dcdcde;
+	border-radius: 4px;
+	background: #fff;
+}
+
+.fe-observability-panel-wide {
+	grid-column: 1 / -1;
+}
+
+.fe-observability-panel h2 {
+	margin-top: 0;
+	font-size: 16px;
+}
+
+.fe-observability-panel h3 {
+	margin-bottom: 8px;
+	font-size: 14px;
+}
+
+.fe-observability-table th,
+.fe-observability-table td {
+	vertical-align: top;
+}
+
+.fe-observability-chart {
+	display: flex;
+	flex-direction: column;
+	gap: 7px;
+}
+
+.fe-observability-chart-row {
+	display: grid;
+	grid-template-columns: 70px minmax(120px, 1fr) 60px;
+	align-items: center;
+	gap: 10px;
+}
+
+.fe-observability-chart-date {
+	color: #646970;
+	font-size: 12px;
+}
+
+.fe-observability-chart-track {
+	display: block;
+	height: 12px;
+	overflow: hidden;
+	border-radius: 6px;
+	background: #f0f0f1;
+}
+
+.fe-observability-chart-bar {
+	display: block;
+	height: 100%;
+	border-radius: inherit;
+	background: linear-gradient(90deg, #2271b1, #72aee6);
+}
+
+.fe-observability-chart-value {
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+}
+
+.fe-observability-empty {
+	padding: 18px;
+	border: 1px dashed #c3c4c7;
+	border-radius: 4px;
+	background: #f6f7f7;
+	color: #646970;
+}
+
+.fe-observability-badge {
+	display: inline-block;
+	padding: 2px 8px;
+	border-radius: 999px;
+	font-size: 12px;
+	font-weight: 600;
+}
+
+.fe-observability-badge-error {
+	background: #fcf0f1;
+	color: #b32d2e;
+}
+
+.fe-observability-badge-warning {
+	background: #fcf9e8;
+	color: #996800;
+}
+
+.fe-observability-detail-title code {
+	font-size: 0.7em;
+	vertical-align: middle;
+}
+
+.fe-observability-meta-table {
+	max-width: 760px;
+	margin-bottom: 14px;
+}
+
+.fe-observability-meta-table th {
+	width: 180px;
+	text-align: left;
+}
+
+.fe-observability-conversation-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 14px;
+}
+
+.fe-observability-textbox {
+	max-height: 320px;
+	padding: 12px;
+	overflow: auto;
+	border: 1px solid #dcdcde;
+	border-radius: 4px;
+	background: #f6f7f7;
+	line-height: 1.55;
+	white-space: pre-wrap;
+}
+
+.fe-observability-pipeline {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 14px;
+	margin-bottom: 14px;
+}
+
+.fe-observability-stage {
+	padding: 3px 9px;
+	border-radius: 999px;
+	background: #f0f0f1;
+	color: #646970;
+	font-size: 12px;
+	font-weight: 600;
+}
+
+.fe-observability-stage.is-on {
+	background: #edfaef;
+	color: #006505;
+}
+
+.fe-observability-stage.is-off {
+	text-decoration: line-through;
+}
+
+.fe-observability-trace-table td:nth-child(n+4) {
+	font-variant-numeric: tabular-nums;
+}
+
+.fe-observability-level {
+	font-weight: 700;
+	text-transform: uppercase;
+}
+
+.fe-observability-level-error {
+	color: #b32d2e;
+}
+
+.fe-observability-level-warning {
+	color: #996800;
+}
+
+.fe-observability-level-info {
+	color: #2271b1;
+}
+
+.fe-observability-level-debug {
+	color: #646970;
+}
+
+@media (max-width: 960px) {
+	.fe-observability-grid,
+	.fe-observability-conversation-grid {
+		grid-template-columns: 1fr;
+	}
+}
+
+.fe-observability-status-panel {
+	margin: 14px 0;
+	padding-top: 12px;
+	padding-bottom: 12px;
+}
+
+.fe-observability-status-panel h2 {
+	margin-bottom: 8px;
+	font-size: 14px;
+}
+
+.fe-observability-status-panel .description {
+	margin-bottom: 0;
+}
+
+.fe-observability-status-list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-bottom: 8px;
+}
+
+.fe-observability-status {
+	display: inline-flex;
+	align-items: center;
+	padding: 3px 10px;
+	border-radius: 999px;
+	font-size: 12px;
+	font-weight: 600;
+}
+
+.fe-observability-status.is-on {
+	background: #edfaef;
+	color: #006505;
+}
+
+.fe-observability-status.is-off {
+	background: #f0f0f1;
+	color: #646970;
+}
