@@ -3379,6 +3379,8 @@ class FE_Search_AI_Settings {
 			$trace_enabled        = ! empty( $advanced['retrieval_trace_persistence'] );
 			$trace_retention      = isset( $advanced['retrieval_trace_retention_days'] ) ? (int) $advanced['retrieval_trace_retention_days'] : 30;
 			$conv_log_retention   = null !== $privacy_pro && isset( $privacy_pro['conversation_log_retention_days'] ) ? (int) $privacy_pro['conversation_log_retention_days'] : 7;
+			$metrics_enabled      = null !== $privacy_pro && ! empty( $privacy_pro['enable_operational_metrics'] );
+			$metrics_retention    = null !== $privacy_pro && isset( $privacy_pro['operational_metrics_retention_days'] ) ? (int) $privacy_pro['operational_metrics_retention_days'] : 90;
 			$consent_retention    = null !== $privacy_pro && isset( $privacy_pro['consent_record_retention_days'] ) ? (int) $privacy_pro['consent_record_retention_days'] : 180;
 			?>
 			<table class="widefat striped">
@@ -3431,6 +3433,21 @@ class FE_Search_AI_Settings {
 						</td>
 					</tr>
 					<tr>
+						<td><?php esc_html_e( 'Operational metrics (Pro, no conversation text)', 'fe-search-ai' ); ?></td>
+						<td>
+							<?php
+							if ( null === $privacy_pro ) {
+								esc_html_e( 'Not available (Pro)', 'fe-search-ai' );
+							} elseif ( $metrics_enabled ) {
+								/* translators: %d: number of days */
+								echo esc_html( sprintf( __( '%d days', 'fe-search-ai' ), $metrics_retention ) );
+							} else {
+								esc_html_e( 'Disabled', 'fe-search-ai' );
+							}
+							?>
+						</td>
+					</tr>
+					<tr>
 						<td><?php esc_html_e( 'Consent records (Pro)', 'fe-search-ai' ); ?></td>
 						<td>
 							<?php
@@ -3455,8 +3472,18 @@ class FE_Search_AI_Settings {
 			</p>
 			<?php if ( is_array( $pro_settings ) && ! empty( $pro_settings ) ) : ?>
 				<?php $privacy = isset( $pro_settings['privacy'] ) && is_array( $pro_settings['privacy'] ) ? $pro_settings['privacy'] : []; ?>
-				<p><strong><?php esc_html_e( 'Optional conversation analytics:', 'fe-search-ai' ); ?></strong> <?php echo ! empty( $privacy['enable_conversation_analytics'] ) ? esc_html__( 'Available by visitor opt-in', 'fe-search-ai' ) : esc_html__( 'Disabled', 'fe-search-ai' ); ?></p>
+				<?php
+				$analytics_mode_label = esc_html__( 'Disabled', 'fe-search-ai' );
+				if ( ! empty( $privacy['enable_conversation_analytics'] ) ) {
+					$analytics_mode       = sanitize_key( (string) ( $privacy['conversation_analytics_mode'] ?? 'opt_in' ) );
+					$analytics_mode_label = 'opt_out' === $analytics_mode
+						? esc_html__( 'Enabled by default with visitor opt-out', 'fe-search-ai' )
+						: ( 'notice' === $analytics_mode ? esc_html__( 'Notice-based storage', 'fe-search-ai' ) : esc_html__( 'Available by visitor opt-in', 'fe-search-ai' ) );
+				}
+				?>
+				<p><strong><?php esc_html_e( 'Conversation content analytics:', 'fe-search-ai' ); ?></strong> <?php echo esc_html( $analytics_mode_label ); ?></p>
 				<p><strong><?php esc_html_e( 'Diagnostic conversation summaries:', 'fe-search-ai' ); ?></strong> <?php echo ! empty( $privacy['enable_diagnostic_conversation_summary'] ) ? esc_html__( 'Enabled when Debug Mode is active', 'fe-search-ai' ) : esc_html__( 'Disabled', 'fe-search-ai' ); ?></p>
+				<p><strong><?php esc_html_e( 'Operational metrics:', 'fe-search-ai' ); ?></strong> <?php echo ! empty( $privacy['enable_operational_metrics'] ) ? esc_html__( 'Enabled without conversation text', 'fe-search-ai' ) : esc_html__( 'Disabled', 'fe-search-ai' ); ?></p>
 			<?php endif; ?>
 			<p class="description"><?php esc_html_e( 'Review each provider’s terms, privacy policy, retention, and international transfer practices before enabling it. This summary is informational and does not replace a site-specific legal review.', 'fe-search-ai' ); ?></p>
 			<p><a href="#tab_advanced" class="fe-search-ai-tab-link"><?php esc_html_e( 'Open the Advanced settings tab to delete stored plugin data.', 'fe-search-ai' ); ?></a></p>

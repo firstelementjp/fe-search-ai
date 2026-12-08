@@ -197,18 +197,23 @@ class FE_Search_AI_Privacy {
 		);
 		$legal      = self::get_legal_documents( $settings );
 		$config     = [
-			'enable_consent'      => false,
-			'require_terms'       => false,
-			'analytics_available' => false,
-			'diagnostic_enabled'  => false,
-			'consent_message'     => '',
-			'terms_label'         => __( 'I agree to the Terms of Service.', 'fe-search-ai' ),
-			'analytics_label'     => __( 'Allow masked conversation content to be stored for service improvement.', 'fe-search-ai' ),
-			'recipients'          => $recipients,
-			'legal'               => $legal,
-			'browser_storage'     => [ 'session_id', 'conversation_history', 'feedback_log_ids' ],
-			'log_mode'            => 'none',
-			'consent_schema'      => self::CONSENT_SCHEMA_VERSION,
+			'enable_consent'            => false,
+			'require_terms'             => false,
+			'analytics_available'       => false,
+			'analytics_mode'            => 'off',
+			'analytics_requires_opt_in' => false,
+			'analytics_allows_opt_out'  => false,
+			'diagnostic_enabled'        => false,
+			'metrics_enabled'           => false,
+			'consent_message'           => '',
+			'terms_label'               => __( 'I agree to the Terms of Service.', 'fe-search-ai' ),
+			'analytics_label'           => __( 'Allow masked questions, answers, and ratings to be stored for FAQ, content, search, and answer-quality improvement.', 'fe-search-ai' ),
+			'recipients'                => $recipients,
+			'legal'                     => $legal,
+			'browser_storage'           => [ 'session_id', 'conversation_history', 'feedback_log_ids', 'analytics_opt_out_preference' ],
+			'log_mode'                  => 'none',
+			'metrics_retention_days'    => 90,
+			'consent_schema'            => self::CONSENT_SCHEMA_VERSION,
 		];
 
 		/**

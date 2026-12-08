@@ -322,6 +322,45 @@ class ChatHandlerTest extends TestCase {
 	}
 
 	/**
+	 * Test Japanese postal codes are masked.
+	 *
+	 * @since 1.5.0
+	 * @return void
+	 */
+	public function test_filter_personal_data_postal_code() {
+		$sync_handler = $this->createMock( 'FESearchAI\Ajax\FE_Search_AI_Sync_Handler' );
+		$handler      = new \FESearchAI\Ajax\FE_Search_AI_Chat_Handler( $sync_handler );
+
+		$filtered = $handler->filter_personal_data( 'Send it to 123-4567.' );
+
+		$this->assertStringNotContainsString( '123-4567', $filtered, 'Postal code should be filtered' );
+		$this->assertStringContainsString( '[REDACTED]', $filtered, 'Redacted placeholder should be present' );
+	}
+
+	/**
+	 * Test regex failures fail closed instead of exposing unmasked text.
+	 *
+	 * @since 1.5.0
+	 * @return void
+	 */
+	public function test_filter_personal_data_regex_failure_fails_closed() {
+		$sync_handler = $this->createMock( 'FESearchAI\Ajax\FE_Search_AI_Sync_Handler' );
+		$handler      = new \FESearchAI\Ajax\FE_Search_AI_Chat_Handler( $sync_handler );
+		$callback     = static function () {
+			return [ '/[/' ];
+		};
+		add_filter( 'fe_search_ai_personal_data_patterns', $callback );
+
+		try {
+			$filtered = $handler->filter_personal_data( 'Sensitive text test@example.com' );
+		} finally {
+			remove_filter( 'fe_search_ai_personal_data_patterns', $callback );
+		}
+
+		$this->assertSame( '[REDACTED]', $filtered, 'Regex failure should return only a redaction marker' );
+	}
+
+	/**
 	 * Test filter_personal_data method exists and is callable
 	 *
 	 * @since 1.0.0

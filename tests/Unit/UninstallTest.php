@@ -25,6 +25,7 @@ class UninstallTest extends TestCase {
 		'fe_search_ai_keyword_index',
 		'fe_search_ai_system_logs',
 		'fe_search_ai_logs',
+		'fe_search_ai_interaction_metrics',
 		'fe_search_ai_retrieval_traces',
 		'fe_search_ai_retrieval_trace_items',
 	];
@@ -98,6 +99,9 @@ class UninstallTest extends TestCase {
 		$logs_table = $wpdb->prefix . 'fe_search_ai_logs';
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.SchemaChange
 		$wpdb->query( "CREATE TABLE IF NOT EXISTS `{$logs_table}` (id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT, PRIMARY KEY (id))" );
+		$metrics_table = $wpdb->prefix . 'fe_search_ai_interaction_metrics';
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.SchemaChange
+		$wpdb->query( "CREATE TABLE IF NOT EXISTS `{$metrics_table}` (id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT, PRIMARY KEY (id))" );
 	}
 
 	/**

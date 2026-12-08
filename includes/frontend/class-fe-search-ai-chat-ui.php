@@ -491,6 +491,20 @@ class FE_Search_AI_Chat_UI {
 											<button type="button" id="fe_search_ai_withdraw_consent" class="button-link"><?php esc_html_e( 'Withdraw', 'fe-search-ai' ); ?></button>
 										</div>
 									<?php endif; ?>
+										<?php if ( ! empty( $privacy_config['analytics_available'] ) ) : ?>
+											<div id="fe_search_ai_analytics_preferences" hidden>
+												<p class="fe-search-ai-menu-heading">
+													<?php esc_html_e( 'Conversation analytics', 'fe-search-ai' ); ?>
+												</p>
+												<p id="fe_search_ai_analytics_preference_status" class="fe-search-ai-privacy-state"></p>
+												<label for="fe_search_ai_analytics_preference_toggle">
+													<input type="checkbox" id="fe_search_ai_analytics_preference_toggle">
+													<?php echo esc_html( $privacy_config['analytics_label'] ?? __( 'Allow masked questions, answers, and ratings to be stored for FAQ, content, search, and answer-quality improvement.', 'fe-search-ai' ) ); ?>
+												</label>
+												<button type="button" id="fe_search_ai_update_analytics_consent" class="button-link"><?php esc_html_e( 'Save preference', 'fe-search-ai' ); ?></button>
+												<p id="fe_search_ai_analytics_preference_message" class="fe-search-ai-privacy-state" aria-live="polite"></p>
+											</div>
+										<?php endif; ?>
 								</div>
 								<div class="fe-search-ai-privacy-section">
 									<p class="fe-search-ai-menu-heading"><?php esc_html_e( 'Privacy and Data Handling', 'fe-search-ai' ); ?></p>
@@ -502,6 +516,19 @@ class FE_Search_AI_Chat_UI {
 										</p>
 										<?php if ( ! empty( $privacy_config['diagnostic_enabled'] ) ) : ?>
 											<p class="fe-search-ai-logging-status"><?php esc_html_e( 'Conversation activity (excluding message text) is currently being recorded for system diagnostics.', 'fe-search-ai' ); ?></p>
+										<?php endif; ?>
+										<?php if ( ! empty( $privacy_config['metrics_enabled'] ) ) : ?>
+											<p class="fe-search-ai-logging-status">
+												<?php
+												printf(
+													/* translators: %d: number of days. */
+													esc_html__( 'Content-free operational metrics are currently being recorded and retained for %d days. Message text is not included.', 'fe-search-ai' ),
+													(int) ( $privacy_config['metrics_retention_days'] ?? 90 )
+												);
+												?>
+											</p>
+										<?php else : ?>
+											<p class="fe-search-ai-logging-status"><?php esc_html_e( 'Server-side operational metrics are disabled.', 'fe-search-ai' ); ?></p>
 										<?php endif; ?>
 									</div>
 									<div id="fe_search_ai_privacy_active_services">

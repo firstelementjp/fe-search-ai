@@ -30,6 +30,7 @@ if ( $fe_search_ai_delete ) {
 		$wpdb->prefix . 'fe_search_ai_keyword_index',
 		$wpdb->prefix . 'fe_search_ai_system_logs',
 		$wpdb->prefix . 'fe_search_ai_logs',
+		$wpdb->prefix . 'fe_search_ai_interaction_metrics',
 		$wpdb->prefix . 'fe_search_ai_retrieval_traces',
 		$wpdb->prefix . 'fe_search_ai_retrieval_trace_items',
 	];

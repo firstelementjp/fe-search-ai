@@ -3002,7 +3002,12 @@ All of your responses must be written in the language corresponding to the langu
 	public function ajax_log_query() {
 		$is_pro_active = class_exists( 'FESearchAI\\Pro\\Admin\\FE_Search_AI_Pro_Settings' );
 		if ( ! $is_pro_active ) {
-			wp_send_json_success( [ 'log_id' => 0 ] );
+			wp_send_json_success(
+				[
+					'log_id'    => 0,
+					'metric_id' => 0,
+				]
+			);
 			return;
 		}
 
@@ -3012,16 +3017,17 @@ All of your responses must be written in the language corresponding to the langu
 		$consent_token = isset( $_POST['consent_token'] ) ? sanitize_text_field( wp_unslash( $_POST['consent_token'] ) ) : '';
 		$log_mode      = sanitize_key( (string) apply_filters( 'fe_search_ai_conversation_log_mode', 'none', $session_id, $consent_token ) );
 		if ( ! in_array( $log_mode, [ 'diagnostic', 'analytics' ], true ) ) {
-			wp_send_json_success( [ 'log_id' => 0 ] );
-			return;
+			$log_mode = 'none';
 		}
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
-		// Direct query required for custom table.
-		global $wpdb;
-		$logs_table = $wpdb->prefix . 'fe_search_ai_logs';
-		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $logs_table ) ) !== $logs_table ) {
-			wp_send_json_success( [ 'log_id' => 0 ] );
+		// Hook name is properly prefixed with fe_search_ai_.
+		$metrics_enabled = (bool) apply_filters( 'fe_search_ai_interaction_metrics_enabled', false, $session_id, $consent_token );
+		if ( 'none' === $log_mode && ! $metrics_enabled ) {
+			wp_send_json_success(
+				[
+					'log_id'    => 0,
+					'metric_id' => 0,
+				]
+			);
 			return;
 		}
 
@@ -3034,11 +3040,53 @@ All of your responses must be written in the language corresponding to the langu
 
 		$question      = apply_filters( 'fe_search_ai_preprocess_user_question', $this->filter_personal_data( $question_raw ) );
 		$answer        = apply_filters( 'fe_search_ai_preprocess_model_response', $this->filter_personal_data( $answer_raw ) );
-		$context_found = isset( $_POST['context_found'] ) ? (bool) $_POST['context_found'] : false;
+		$context_found = isset( $_POST['context_found'] ) ? (bool) absint( wp_unslash( $_POST['context_found'] ) ) : false;
 		$question_len  = isset( $_POST['question_length'] ) ? intval( $_POST['question_length'] ) : 0;
 		$answer_len    = isset( $_POST['answer_length'] ) ? intval( $_POST['answer_length'] ) : 0;
-		$log_id        = 0;
-		$analytics     = 'analytics' === $log_mode;
+		$sequence_id   = isset( $_POST['sequence_id'] ) ? sanitize_text_field( wp_unslash( $_POST['sequence_id'] ) ) : '';
+		if ( strlen( $sequence_id ) > 64 || ! preg_match( '/^[a-z]+_[a-z0-9.]+$/i', $sequence_id ) ) {
+			$sequence_id = '';
+		}
+		$log_id    = 0;
+		$metric_id = 0;
+		$analytics = 'analytics' === $log_mode;
+
+		if ( $metrics_enabled && ! empty( $session_id ) && $answer_len > 0 ) {
+			$metric_payload = [
+				'session_id'      => $session_id,
+				'sequence_id'     => $sequence_id,
+				'provider'        => sanitize_key( (string) ( $this->options['provider']['chat'] ?? '' ) ),
+				'question_length' => max( 0, $question_len ),
+				'answer_length'   => max( 0, $answer_len ),
+				'context_found'   => $context_found,
+			];
+			// Hook name is properly prefixed with fe_search_ai_.
+			$metric_id = (int) apply_filters( 'fe_search_ai_store_interaction_metrics', 0, $metric_payload, $session_id, $consent_token );
+		}
+
+		if ( 'none' === $log_mode ) {
+			wp_send_json_success(
+				[
+					'log_id'    => 0,
+					'metric_id' => $metric_id,
+				]
+			);
+			return;
+		}
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+		// Direct query required for custom table.
+		global $wpdb;
+		$logs_table = $wpdb->prefix . 'fe_search_ai_logs';
+		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $logs_table ) ) !== $logs_table ) {
+			wp_send_json_success(
+				[
+					'log_id'    => 0,
+					'metric_id' => $metric_id,
+				]
+			);
+			return;
+		}
 
 		// Hook name is properly prefixed with fe_search_ai_.
 		$enable_question_logging = (bool) apply_filters( 'fe_search_ai_allow_conversation_log_question_text', $analytics, $session_id );
@@ -3080,6 +3128,8 @@ All of your responses must be written in the language corresponding to the langu
 				'context_found'     => true,
 				'purpose'           => true,
 				'consent_record_id' => true,
+				'analytics_mode'    => true,
+				'notice_version'    => true,
 				'created_at'        => true,
 			];
 			$log_row                      = array_intersect_key( (array) $log_row, $allowed_keys );
@@ -3102,7 +3152,12 @@ All of your responses must be written in the language corresponding to the langu
 			$log_id = $wpdb->insert_id;
 		}
 
-		wp_send_json_success( [ 'log_id' => $log_id ] );
+		wp_send_json_success(
+			[
+				'log_id'    => $log_id,
+				'metric_id' => $metric_id,
+			]
+		);
 	}
 
 	/**
@@ -3198,12 +3253,15 @@ All of your responses must be written in the language corresponding to the langu
 		$log_id = isset( $_POST['log_id'] ) ? absint( $_POST['log_id'] ) : 0;
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash
 		// Input is cast to int, no sanitization needed.
+		$metric_id = isset( $_POST['metric_id'] ) ? absint( $_POST['metric_id'] ) : 0;
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash
+		// Input is cast to int, no sanitization needed.
 		$rating        = isset( $_POST['rating'] ) ? (int) $_POST['rating'] : 0;
 		$session_id    = isset( $_POST['session_id'] ) ? sanitize_key( wp_unslash( $_POST['session_id'] ) ) : '';
 		$consent_token = isset( $_POST['consent_token'] ) ? sanitize_text_field( wp_unslash( $_POST['consent_token'] ) ) : '';
 
-		if ( $log_id <= 0 || '' === $session_id ) {
-			wp_send_json_error( [ 'message' => __( 'Log ID is required.', 'fe-search-ai' ) ] );
+		if ( ( $log_id <= 0 && $metric_id <= 0 ) || '' === $session_id ) {
+			wp_send_json_error( [ 'message' => __( 'A feedback target ID is required.', 'fe-search-ai' ) ] );
 			return;
 		}
 
@@ -3212,33 +3270,41 @@ All of your responses must be written in the language corresponding to the langu
 			return;
 		}
 
-		global $wpdb;
-		$logs_table = $wpdb->prefix . 'fe_search_ai_logs';
-		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $logs_table ) ) !== $logs_table ) {
-			wp_send_json_error( [ 'message' => __( 'Conversation log table is not available.', 'fe-search-ai' ) ] );
-			return;
+		$updated = false;
+
+		if ( $metric_id > 0 ) {
+			// Hook name is properly prefixed with fe_search_ai_.
+			$metric_updated = apply_filters( 'fe_search_ai_rate_interaction_metric', false, $metric_id, $session_id, $rating, $consent_token );
+			$updated        = $updated || (bool) $metric_updated;
 		}
 
-		$can_rate = (bool) apply_filters( 'fe_search_ai_can_rate_conversation_log', true, $log_id, $session_id, $consent_token );
-		if ( ! $can_rate ) {
-			wp_send_json_error( [ 'message' => __( 'This conversation log is not available.', 'fe-search-ai' ) ], 403 );
-			return;
+		if ( $log_id > 0 ) {
+			global $wpdb;
+			$logs_table = $wpdb->prefix . 'fe_search_ai_logs';
+			if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $logs_table ) ) === $logs_table ) {
+				$can_rate = (bool) apply_filters( 'fe_search_ai_can_rate_conversation_log', true, $log_id, $session_id, $consent_token );
+				if ( ! $can_rate ) {
+					wp_send_json_error( [ 'message' => __( 'This conversation log is not available.', 'fe-search-ai' ) ], 403 );
+					return;
+				}
+
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+				// Direct update required for custom table. Table name is controlled internally.
+				$log_updated = $wpdb->update(
+					$logs_table,
+					[ 'rating' => $rating ],
+					[
+						'id'         => $log_id,
+						'session_id' => $session_id,
+					],
+					[ '%d' ],
+					[ '%d', '%s' ]
+				);
+				$updated     = $updated || false !== $log_updated;
+			}
 		}
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
-		// Direct update required for custom table. Table name is controlled internally.
-		$updated = $wpdb->update(
-			$logs_table,
-			[ 'rating' => $rating ],
-			[
-				'id'         => $log_id,
-				'session_id' => $session_id,
-			],
-			[ '%d' ],
-			[ '%d', '%s' ]
-		);
-
-		if ( false === $updated ) {
+		if ( ! $updated ) {
 			wp_send_json_error( [ 'message' => __( 'Failed to save rating.', 'fe-search-ai' ) ] );
 			return;
 		}
@@ -3569,6 +3635,8 @@ All of your responses must be written in the language corresponding to the langu
 			'/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i',
 			// Phone numbers (international or domestic, allowing spaces, dashes, parentheses).
 			'/\+?\d[0-9\-()\s]{7,}\d/',
+			// Japanese postal codes.
+			'/\b\d{3}-\d{4}\b/',
 		];
 
 		/**
@@ -3584,11 +3652,22 @@ All of your responses must be written in the language corresponding to the langu
 		// Hook name is properly prefixed with fe_search_ai_.
 		$patterns = apply_filters( 'fe_search_ai_personal_data_patterns', $patterns );
 
-		$filtered = preg_replace( $patterns, __( '[REDACTED]', 'fe-search-ai' ), $text );
+		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler -- Regex failures must be captured so personal-data masking can fail closed.
+		set_error_handler(
+			static function () {
+				return true;
+			}
+		);
+		try {
+			$filtered = preg_replace( $patterns, __( '[REDACTED]', 'fe-search-ai' ), $text );
+		} finally {
+			restore_error_handler();
+		}
 
 		if ( null === $filtered ) {
-			// If a regex error occurs, fail safely by returning the original text.
-			return $text;
+			// Regex failures must not expose unmasked text. Return a full redaction
+			// marker instead so logging and provider forwarding fail closed.
+			return __( '[REDACTED]', 'fe-search-ai' );
 		}
 
 		return $filtered;

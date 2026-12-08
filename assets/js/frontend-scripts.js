@@ -56,6 +56,7 @@ const FE_SEARCH_AI_CONFIG = {
 		SEND_MODE: 'fe_search_ai_send_mode',
 		USER_CONSENT: 'fe_search_ai_user_consented',
 		SESSION_LOGS: 'fe_search_ai_session_logs',
+		ANALYTICS_OPT_OUT: 'fe_search_ai_analytics_opt_out',
 		INPUT_HEIGHT: 'fe_search_ai_input_height',
 	},
 
@@ -630,6 +631,41 @@ function initFEAIChat() {
 	}
 
 	/**
+	 * Returns the configured conversation analytics permission mode.
+	 *
+	 * @return {string} Analytics mode.
+	 */
+	function getAnalyticsMode() {
+		if (privacyConfig.analytics_mode) {
+			return privacyConfig.analytics_mode;
+		}
+		return privacyConfig.analytics_available ? 'opt_in' : 'off';
+	}
+
+	/**
+	 * Checks whether conversation content may be sent for analytics storage.
+	 *
+	 * @return {boolean} Whether analytics storage is currently enabled.
+	 */
+	function isAnalyticsEnabled() {
+		const mode = getAnalyticsMode();
+		if (!privacyConfig.analytics_available || mode === 'off') return false;
+		if (mode === 'notice') return true;
+
+		const consentState = getConsentState();
+		if (mode === 'opt_in') {
+			return Boolean(consentState?.purposes?.conversation_analytics);
+		}
+		if (mode === 'opt_out') {
+			if (consentState?.purposes && 'conversation_analytics' in consentState.purposes) {
+				return Boolean(consentState.purposes.conversation_analytics);
+			}
+			return localStorage.getItem(FE_SEARCH_AI_CONFIG.STORAGE.ANALYTICS_OPT_OUT) !== '1';
+		}
+		return false;
+	}
+
+	/**
 	 * Stores versioned consent returned by the server.
 	 *
 	 * @param {Object} consent Consent response.
@@ -655,14 +691,51 @@ function initFEAIChat() {
 	 */
 	function updatePrivacyStatus() {
 		const notice = document.getElementById('fe_search_ai_privacy_notice');
+		const consentState = getConsentState();
+		const analyticsMode = getAnalyticsMode();
+		const analyticsEnabled = isAnalyticsEnabled();
+		const preferences = document.getElementById('fe_search_ai_analytics_preferences');
+		const preferenceToggle = document.getElementById(
+			'fe_search_ai_analytics_preference_toggle'
+		);
+		const preferenceStatus = document.getElementById(
+			'fe_search_ai_analytics_preference_status'
+		);
+
+		if (preferences) {
+			const usesServerConsent =
+				privacyConfig.enable_consent && ['opt_in', 'opt_out'].includes(analyticsMode);
+			preferences.hidden = analyticsMode === 'notice' || (usesServerConsent && !consentState);
+		}
+		if (preferenceToggle) {
+			preferenceToggle.checked = analyticsEnabled;
+		}
+		if (preferenceStatus) {
+			preferenceStatus.textContent = analyticsEnabled
+				? __('Analytics is on for this browser.', 'fe-search-ai')
+				: __('Analytics is off for this browser.', 'fe-search-ai');
+		}
+
 		if (!notice) return;
 		notice.querySelector('.fe-search-ai-analytics-status')?.remove();
-		if (getConsentState()?.purposes?.conversation_analytics) {
+		if (privacyConfig.analytics_available) {
 			const status = document.createElement('p');
 			status.className = 'fe-search-ai-logging-status fe-search-ai-analytics-status';
-			status.textContent =
-				fe_search_ai_ajax_obj.analytics_status_message ||
-				'Conversation content from this browser is currently being recorded for conversation analytics (personal information is masked).';
+			if (analyticsEnabled) {
+				status.textContent =
+					analyticsMode === 'opt_in'
+						? fe_search_ai_ajax_obj.analytics_status_message ||
+							'Conversation content from this browser is currently being recorded for conversation analytics (personal information is masked).'
+						: __(
+								'Conversation content is currently being recorded for analytics under the site privacy notice (personal information is masked).',
+								'fe-search-ai'
+							);
+			} else {
+				status.textContent = __(
+					'Conversation content from this browser is not currently being recorded for analytics.',
+					'fe-search-ai'
+				);
+			}
 			notice.appendChild(status);
 		}
 	}
@@ -684,6 +757,7 @@ function initFEAIChat() {
 		setConsentState(response.data);
 		updatePrivacyStatus();
 		document.getElementById('fe_search_ai_consent_menu_item')?.removeAttribute('hidden');
+		document.getElementById('fe_search_ai_analytics_preferences')?.removeAttribute('hidden');
 		return true;
 	}
 
@@ -714,12 +788,15 @@ function initFEAIChat() {
 		consentWrapper.append(consentMessage, termsLabel);
 
 		let analyticsCheckbox = null;
-		if (privacyConfig.analytics_available) {
+		if (['opt_in', 'opt_out'].includes(getAnalyticsMode())) {
 			const analyticsLabel = document.createElement('label');
 			analyticsLabel.className = 'fe-search-ai-consent-check fe-search-ai-consent-optional';
 			analyticsCheckbox = document.createElement('input');
 			analyticsCheckbox.type = 'checkbox';
 			analyticsCheckbox.className = 'fe-search-ai-consent-checkbox';
+			analyticsCheckbox.checked =
+				getAnalyticsMode() === 'opt_out' &&
+				localStorage.getItem(FE_SEARCH_AI_CONFIG.STORAGE.ANALYTICS_OPT_OUT) !== '1';
 			const analyticsText = document.createElement('span');
 			analyticsText.textContent = privacyConfig.analytics_label;
 			analyticsLabel.append(analyticsCheckbox, analyticsText);
@@ -795,11 +872,72 @@ function initFEAIChat() {
 				consent_token: token,
 			});
 		}
+		if (getAnalyticsMode() === 'opt_out') {
+			localStorage.setItem(FE_SEARCH_AI_CONFIG.STORAGE.ANALYTICS_OPT_OUT, '1');
+		}
 		localStorage.removeItem(consentStorageKey);
 		sessionStorage.removeItem(FE_SEARCH_AI_CONFIG.STORAGE.CHAT_HISTORY);
 		sessionStorage.removeItem(FE_SEARCH_AI_CONFIG.STORAGE.SESSION_LOGS);
 		sessionStorage.removeItem(FE_SEARCH_AI_CONFIG.STORAGE.SESSION_ID);
 		window.location.reload();
+	});
+
+	const analyticsPreferenceToggle = document.getElementById(
+		'fe_search_ai_analytics_preference_toggle'
+	);
+	const updateAnalyticsConsentButton = document.getElementById(
+		'fe_search_ai_update_analytics_consent'
+	);
+	const analyticsPreferenceMessage = document.getElementById(
+		'fe_search_ai_analytics_preference_message'
+	);
+	updateAnalyticsConsentButton?.addEventListener('click', async () => {
+		if (!analyticsPreferenceToggle) return;
+		const token = getConsentToken();
+		if (!token) {
+			if (getAnalyticsMode() === 'opt_out' && !privacyConfig.enable_consent) {
+				if (analyticsPreferenceToggle.checked) {
+					localStorage.removeItem(FE_SEARCH_AI_CONFIG.STORAGE.ANALYTICS_OPT_OUT);
+				} else {
+					localStorage.setItem(FE_SEARCH_AI_CONFIG.STORAGE.ANALYTICS_OPT_OUT, '1');
+				}
+				updatePrivacyStatus();
+				if (analyticsPreferenceMessage) {
+					analyticsPreferenceMessage.textContent = __(
+						'Preference saved.',
+						'fe-search-ai'
+					);
+				}
+			}
+			return;
+		}
+		updateAnalyticsConsentButton.disabled = true;
+		if (analyticsPreferenceMessage) analyticsPreferenceMessage.textContent = '';
+		try {
+			const response = await wpPost('fe_search_ai_update_consent', {
+				nonce: fe_search_ai_ajax_obj.nonce,
+				consent_token: token,
+				conversation_analytics: analyticsPreferenceToggle.checked ? '1' : '0',
+			});
+			if (!response.success || !response.data?.token) {
+				throw new Error('consent_update_failed');
+			}
+			setConsentState(response.data);
+			updatePrivacyStatus();
+			if (analyticsPreferenceMessage) {
+				analyticsPreferenceMessage.textContent = __('Preference saved.', 'fe-search-ai');
+			}
+		} catch (error) {
+			handleError(error, 'update_analytics_consent', false);
+			if (analyticsPreferenceMessage) {
+				analyticsPreferenceMessage.textContent = __(
+					'Could not save the preference. Please try again.',
+					'fe-search-ai'
+				);
+			}
+		} finally {
+			updateAnalyticsConsentButton.disabled = false;
+		}
 	});
 
 	// Abort the in-flight request when the visitor presses the stop button.
@@ -908,6 +1046,7 @@ function initFEAIChat() {
 		let sequenceId = '';
 		let isFirstChunk = true;
 		let currentLogId = null;
+		let currentMetricId = null;
 		let references = null;
 
 		startRenderingQueue();
@@ -1052,9 +1191,10 @@ function initFEAIChat() {
 										contextFound,
 										sequenceId
 									)
-										.then(logId => {
-											currentLogId = logId;
-											if (currentLogId) {
+										.then(logRefs => {
+											currentLogId = logRefs?.logId || null;
+											currentMetricId = logRefs?.metricId || null;
+											if (currentLogId || currentMetricId) {
 												const feedbackWrapper =
 													document.createElement('div');
 												feedbackWrapper.className = 'fe-search-ai-feedback';
@@ -1070,10 +1210,18 @@ function initFEAIChat() {
 													feedbackWrapper.querySelector('.good');
 												const badButton =
 													feedbackWrapper.querySelector('.bad');
-												goodButton.dataset.logId = String(currentLogId);
+												if (currentLogId) {
+													goodButton.dataset.logId = String(currentLogId);
+													badButton.dataset.logId = String(currentLogId);
+												}
+												if (currentMetricId) {
+													goodButton.dataset.metricId =
+														String(currentMetricId);
+													badButton.dataset.metricId =
+														String(currentMetricId);
+												}
 												goodButton.dataset.rating =
 													FE_SEARCH_AI_CONFIG.CHAT.FEEDBACK_RATINGS.GOOD;
-												badButton.dataset.logId = String(currentLogId);
 												badButton.dataset.rating =
 													FE_SEARCH_AI_CONFIG.CHAT.FEEDBACK_RATINGS.BAD;
 												aiMessageWrapperForFeedback.appendChild(
@@ -1156,15 +1304,17 @@ function initFEAIChat() {
 	messagesContainer.addEventListener('click', function (event) {
 		const button = event.target.closest('.feedback-btn');
 		if (button) {
-			const logId = button.dataset.logId;
+			const logId = button.dataset.logId || '0';
+			const metricId = button.dataset.metricId || '0';
 			const rating = button.dataset.rating;
 			const feedbackWrapper = button.parentElement;
 
-			if (!logId || !rating) return;
+			if ((logId === '0' && metricId === '0') || !rating) return;
 
 			wpPost('fe_search_ai_rate_answer', {
 				nonce: fe_search_ai_ajax_obj.nonce,
 				log_id: logId,
+				metric_id: metricId,
 				session_id: sessionId,
 				consent_token: getConsentToken(),
 				rating,
@@ -1330,12 +1480,32 @@ function initFEAIChat() {
 		// Get session logs from server to check rating status
 		const sessionLogs = await getSessionLogs();
 		const logMap = new Map();
+		const metricRatings = new Map();
 		sessionLogs.forEach(log => {
+			if (log.purpose === 'metrics') {
+				if (log.metric_id) {
+					metricRatings.set(`id:${log.metric_id}`, log.rating);
+				}
+				if (log.sequence_id) {
+					metricRatings.set(`sequence:${log.sequence_id}`, log.rating);
+				}
+				return;
+			}
 			logMap.set(log.answer, {
 				logId: log.id,
 				rating: log.rating,
 			});
 		});
+		const storedLogMap = new Map();
+		safeExecute(() => {
+			const storedLogs =
+				JSON.parse(sessionStorage.getItem(FE_SEARCH_AI_CONFIG.STORAGE.SESSION_LOGS)) || [];
+			storedLogs.forEach(entry => {
+				if (entry && typeof entry.answer === 'string') {
+					storedLogMap.set(entry.answer, entry);
+				}
+			});
+		}, 'restoreSessionHistory.read_log_refs');
 
 		sessionHistory.forEach(entry => {
 			if (!entry || typeof entry.content !== 'string') {
@@ -1350,10 +1520,22 @@ function initFEAIChat() {
 				setMarkdownContent(messageElement, entry.content);
 				appendReferences(messageElement, entry.references);
 
-				// Check if this message has a log entry and restore feedback UI
+				// Check if this message has feedback target IDs and restore feedback UI.
 				const logInfo = logMap.get(entry.content);
-				if (logInfo && logInfo.logId) {
-					restoreFeedbackUI(messageElement, logInfo.logId, logInfo.rating);
+				const storedInfo = storedLogMap.get(entry.content);
+				const refs = {
+					logId: Number(storedInfo?.logId || logInfo?.logId) || 0,
+					metricId: Number(storedInfo?.metricId) || 0,
+				};
+				if (refs.logId || refs.metricId) {
+					let rating = logInfo?.rating;
+					if (refs.metricId) {
+						rating =
+							metricRatings.get(`id:${refs.metricId}`) ??
+							metricRatings.get(`sequence:${storedInfo?.sequenceId || ''}`) ??
+							rating;
+					}
+					restoreFeedbackUI(messageElement, refs.logId, refs.metricId, rating);
 				}
 			} else if (entry.role === 'system') {
 				addMessage(entry.content, 'system');
@@ -1364,10 +1546,11 @@ function initFEAIChat() {
 	/**
 	 * Restores feedback UI for a message based on rating status.
 	 * @param {HTMLElement} messageElement - The message element to add feedback to.
-	 * @param {number}      logId          - The log ID for the feedback.
+	 * @param {number}      logId          - The conversation log ID for the feedback.
+	 * @param {number}      metricId       - The content-free metric ID for the feedback.
 	 * @param {string|null} rating         - The rating status ('1', '-1', '0', or null).
 	 */
-	function restoreFeedbackUI(messageElement, logId, rating) {
+	function restoreFeedbackUI(messageElement, logId, metricId, rating) {
 		// Only show thanks message if rating is explicitly set (1 or -1)
 		if (rating === '1' || rating === '-1') {
 			// Already rated - show thanks message
@@ -1389,35 +1572,39 @@ function initFEAIChat() {
 			`;
 			const goodButton = feedbackWrapper.querySelector('.good');
 			const badButton = feedbackWrapper.querySelector('.bad');
-			goodButton.dataset.logId = String(logId);
+			if (logId) {
+				goodButton.dataset.logId = String(logId);
+				badButton.dataset.logId = String(logId);
+			}
+			if (metricId) {
+				goodButton.dataset.metricId = String(metricId);
+				badButton.dataset.metricId = String(metricId);
+			}
 			goodButton.dataset.rating = FE_SEARCH_AI_CONFIG.CHAT.FEEDBACK_RATINGS.GOOD;
-			badButton.dataset.logId = String(logId);
 			badButton.dataset.rating = FE_SEARCH_AI_CONFIG.CHAT.FEEDBACK_RATINGS.BAD;
 			messageElement.appendChild(feedbackWrapper);
 		}
 	}
 
 	/**
-	 * Logs the conversation to the database via AJAX.
+	 * Logs interaction metadata and, when consented, conversation content via AJAX.
 	 * @param {string}  question     - The user's question.
 	 * @param {string}  answer       - The AI's full answer.
 	 * @param {boolean} contextFound - Whether context was found.
 	 * @param {string}  sequenceId   - The request's sequence ID for trace correlation.
-	 * @return {Promise<number|null>} The ID of the newly created log entry.
+	 * @return {Promise<Object|null>} Feedback target IDs for the interaction.
 	 */
 	async function logConversation(question, answer, contextFound, sequenceId) {
 		const questionLength = typeof question === 'string' ? question.length : 0;
-		const consentState = getConsentState();
-		const analyticsEnabled = Boolean(
-			privacyConfig.analytics_available && consentState?.purposes?.conversation_analytics
-		);
+		const analyticsEnabled = isAnalyticsEnabled();
+		const metricsEnabled = Boolean(privacyConfig.metrics_enabled);
 		let mode = 'none';
 		if (analyticsEnabled) {
 			mode = 'analytics';
 		} else if (privacyConfig.diagnostic_enabled) {
 			mode = 'diagnostic';
 		}
-		if (mode === 'none') return null;
+		if (mode === 'none' && !metricsEnabled) return null;
 
 		return safeExecuteAsync(
 			async () => {
@@ -1432,12 +1619,20 @@ function initFEAIChat() {
 						typeof answer === 'string' ? answer.replace(/<|>/g, '').length : 0,
 					context_found: contextFound ? '1' : '0',
 					sequence_id: sequenceId || '',
+					analytics_disabled:
+						getAnalyticsMode() === 'opt_out' && !analyticsEnabled ? '1' : '0',
 				});
 
-				if (response.success && response.data && response.data.log_id) {
-					// Save log_id to sessionStorage for feedback restoration
-					saveLogIdToSession(response.data.log_id, question, answer);
-					return response.data.log_id;
+				if (response.success && response.data) {
+					const refs = {
+						logId: Number(response.data.log_id) || 0,
+						metricId: Number(response.data.metric_id) || 0,
+						sequenceId: sequenceId || '',
+					};
+					if (refs.logId || refs.metricId) {
+						saveLogRefsToSession(refs, question, answer);
+						return refs;
+					}
 				}
 				return null;
 			},
@@ -1447,17 +1642,19 @@ function initFEAIChat() {
 	}
 
 	/**
-	 * Saves log_id and conversation data to sessionStorage for feedback restoration.
-	 * @param {number} logId    - The log ID from the server.
+	 * Saves feedback target IDs and conversation data to sessionStorage for restoration.
+	 * @param {Object} refs     - Feedback target IDs from the server.
 	 * @param {string} question - The user's question.
 	 * @param {string} answer   - The AI's answer.
 	 */
-	function saveLogIdToSession(logId, question, answer) {
+	function saveLogRefsToSession(refs, question, answer) {
 		safeExecute(() => {
 			const sessionLogs =
 				JSON.parse(sessionStorage.getItem(FE_SEARCH_AI_CONFIG.STORAGE.SESSION_LOGS)) || [];
 			sessionLogs.push({
-				logId,
+				logId: Number(refs?.logId) || 0,
+				metricId: Number(refs?.metricId) || 0,
+				sequenceId: refs?.sequenceId || '',
 				question,
 				answer,
 				timestamp: Date.now(),
@@ -1466,7 +1663,7 @@ function initFEAIChat() {
 				FE_SEARCH_AI_CONFIG.STORAGE.SESSION_LOGS,
 				JSON.stringify(sessionLogs)
 			);
-		}, 'saveLogIdToSession');
+		}, 'saveLogRefsToSession');
 	}
 
 	/**

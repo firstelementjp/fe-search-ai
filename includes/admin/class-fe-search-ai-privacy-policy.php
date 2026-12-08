@@ -76,16 +76,35 @@ class FE_Search_AI_Privacy_Policy {
 		) . '</p>';
 
 		$content .= '<h3>' . __( 'What we store', 'fe-search-ai' ) . '</h3>';
-		$content .= '<p>' . __( 'By default this site does not store your questions or the AI\'s answers on its server. Only operational metadata (such as message lengths, timestamps, and hashed identifiers) may be retained for diagnostics for a limited period. Your conversation history is kept in your browser\'s session storage and is cleared when you close the tab or use the clear-history option.', 'fe-search-ai' ) . '</p>';
+		$content .= '<p>' . __( 'By default this site does not store your questions or the AI\'s answers on its server. Your conversation history is kept in your browser\'s session storage and is cleared when you close the tab or use the clear-history option.', 'fe-search-ai' ) . '</p>';
+
+		if ( ! empty( $config['metrics_enabled'] ) ) {
+			$metrics_retention_days = isset( $config['metrics_retention_days'] ) ? (int) $config['metrics_retention_days'] : 90;
+			$content               .= '<p>' . sprintf(
+				/* translators: %d: number of days */
+				__( 'To monitor and improve answer quality, this site stores content-free operational metrics such as message lengths, whether relevant content was found, thumbs feedback, timestamps, and the configured AI provider. These metrics do not include question or answer text and are deleted after %d days.', 'fe-search-ai' ),
+				$metrics_retention_days
+			) . '</p>';
+		}
 
 		if ( ! empty( $config['analytics_available'] ) ) {
 			$retention_days = isset( $config['conversation_log_retention_days'] ) ? (int) $config['conversation_log_retention_days'] : 7;
-			$content       .= '<p>' . sprintf(
+			$analytics_mode = isset( $config['analytics_mode'] ) ? (string) $config['analytics_mode'] : 'opt_in';
+			if ( 'opt_out' === $analytics_mode ) {
+				$template = __( 'For conversation analytics, question and answer text is stored after pattern-based personal-data masking unless you opt out, so the site operator can review unanswered questions, incorrect answers, referenced pages, and visitor ratings to improve FAQs, site content, search quality, and answer quality. Site operators may review these conversations. They are deleted after %d days. You can change this preference at any time from the chat privacy menu.', 'fe-search-ai' );
+			} elseif ( 'notice' === $analytics_mode ) {
+				$template = __( 'For conversation analytics, question and answer text is stored after pattern-based personal-data masking so the site operator can review unanswered questions, incorrect answers, referenced pages, and visitor ratings to improve FAQs, site content, search quality, and answer quality. Site operators may review these conversations. They are deleted after %d days.', 'fe-search-ai' );
+			} else {
+				$template = __( 'If you opt in to conversation analytics, question and answer text is stored after pattern-based personal-data masking so the site operator can review unanswered questions, incorrect answers, referenced pages, and visitor ratings to improve FAQs, site content, search quality, and answer quality. Site operators may review these conversations. They are deleted after %d days. You can change or withdraw this optional consent at any time from the chat privacy menu.', 'fe-search-ai' );
+			}
+			$content .= '<p>' . sprintf(
 				/* translators: %d: number of days */
-				__( 'If you opt in to conversation analytics, question and answer text is stored after personal-data masking for service improvement, and deleted after %d days. You can withdraw this consent at any time from the chat privacy menu.', 'fe-search-ai' ),
+				$template,
 				$retention_days
 			) . '</p>';
 		}
+
+		$content .= '<p>' . __( 'Automatic masking targets patterns such as email addresses, phone numbers, and Japanese postal codes, but it may not remove names, addresses, or information about other people. Please do not enter personal information or third-party information in the chat.', 'fe-search-ai' ) . '</p>';
 
 		$content .= '<h3>' . __( 'Rate limiting', 'fe-search-ai' ) . '</h3>';
 		$content .= '<p>' . __( 'To prevent abuse we keep a short-lived (1 hour) counter keyed by a keyed hash of your IP address. The IP address itself is not stored.', 'fe-search-ai' ) . '</p>';

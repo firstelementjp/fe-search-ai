@@ -38,6 +38,8 @@ document.addEventListener('DOMContentLoaded', () => {
 	const deleteConversationLogsStatus = document.querySelector(
 		'#fe_search_ai_delete_conversation_logs_status'
 	);
+	const deleteMetricsButton = document.querySelector('#fe_search_ai_delete_metrics_button');
+	const deleteMetricsStatus = document.querySelector('#fe_search_ai_delete_metrics_status');
 	const tabsWrapper = document.querySelector('.nav-tab-wrapper');
 	const hybridSearchCheckbox = document.querySelector('#fe_search_ai_hybrid_search');
 	const vectorStoreCheckboxes = document.querySelectorAll('.fe-search-ai-vector-store-checkbox');
@@ -611,6 +613,48 @@ document.addEventListener('DOMContentLoaded', () => {
 			);
 		} finally {
 			deleteConversationLogsButton.disabled = false;
+			spinner.style.visibility = 'hidden';
+		}
+	});
+
+	// Delete Operational Metrics Button
+	deleteMetricsButton?.addEventListener('click', async event => {
+		event.preventDefault();
+		event.stopPropagation();
+
+		if (
+			// eslint-disable-next-line no-alert
+			!confirm(
+				__(
+					'Are you sure you want to delete all operational metrics? This action cannot be undone.',
+					'fe-search-ai'
+				)
+			)
+		) {
+			return;
+		}
+		deleteMetricsButton.disabled = true;
+		const spinner = deleteMetricsButton.parentElement.querySelector('.spinner');
+		spinner.style.visibility = 'visible';
+		deleteMetricsStatus.textContent = '';
+		try {
+			const response = await wpPost('fe_search_ai_delete_interaction_metrics', {
+				nonce: fe_search_ai_sync_obj.nonce,
+			});
+			if (response.success) {
+				deleteMetricsStatus.style.color = 'green';
+				deleteMetricsStatus.textContent = response.data;
+			} else {
+				throw new Error(response.data.message || 'Deletion failed.');
+			}
+		} catch (error) {
+			deleteMetricsStatus.style.color = 'red';
+			deleteMetricsStatus.textContent = __(
+				'A communication error has occurred.',
+				'fe-search-ai'
+			);
+		} finally {
+			deleteMetricsButton.disabled = false;
 			spinner.style.visibility = 'hidden';
 		}
 	});

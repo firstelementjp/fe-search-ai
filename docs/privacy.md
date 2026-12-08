@@ -20,12 +20,13 @@ ZDR on the **provider side** (for example, Anthropic or OpenAI not storing promp
 | Record                  | Where                                             | Contains                                                                  | Default          | Retention                                                                 | Delete                             |
 | ----------------------- | ------------------------------------------------- | ------------------------------------------------------------------------- | ---------------- | ------------------------------------------------------------------------- | ---------------------------------- |
 | Conversation content    | Not stored server-side                            | —                                                                         | —                | —                                                                         | —                                  |
-| Browser session         | `sessionStorage`                                  | session ID, conversation history, feedback log IDs                        | On               | Until tab closes / clear history                                          | Chat menu                          |
+| Browser session         | `sessionStorage`                                  | session ID, conversation history, feedback log IDs, optional analytics opt-out preference                        | On               | Until tab closes / clear history                                          | Chat menu                          |
 | Consent token (Pro)     | `localStorage`                                    | token, version, purposes                                                  | Off              | Until withdrawn or version changes                                        | Chat privacy menu                  |
 | System diagnostic logs  | `{prefix}fe_search_ai_system_logs`                | level, message, metadata (no prompt/response text)                        | Off (Debug Mode) | `Log Retention (days)`, default 30                                        | Advanced → Delete System Logs      |
 | Retrieval traces        | `{prefix}fe_search_ai_retrieval_traces`, `_items` | SHA-256 of query, length, post IDs, scores                                | Off              | `Retrieval Trace Persistence`, default 30 days                            | Advanced → Delete Retrieval Traces |
-| Conversation logs (Pro) | `{prefix}fe_search_ai_logs`                       | lengths and status (diagnostic) or masked text (visitor opt-in analytics) | Off              | Pro Privacy → Conversation log retention, default 7 days                  | Pro → Delete Conversation Logs     |
+| Conversation logs (Pro) | `{prefix}fe_search_ai_logs`                       | lengths and status (diagnostic) or masked text (analytics, when enabled) | Off              | Pro Privacy → Conversation log retention, default 7 days                  | Pro → Delete Conversation Logs     |
 | Consent records (Pro)   | `{prefix}fe_search_ai_consents`                   | token hash, version, purposes, notice snapshot, timestamps                | Off              | Pro Privacy → consent record retention, default 180 days after revocation | Pro → Delete Consent Records       |
+| Operational metrics (Pro) | `{prefix}fe_search_ai_interaction_metrics` | session/sequence IDs, lengths, provider, context status, rating | Off | Pro Privacy → operational metrics retention, default 90 days | Pro → Delete Operational Metrics |
 | Rate-limit counters     | transients                                        | HMAC-SHA256 of IP (keyed with site salt), request count                   | On               | 1 hour (per IP), 1 day (global)                                           | Automatic                          |
 
 ## External endpoints
@@ -55,15 +56,20 @@ The frontend uses browser storage for:
 - a random session identifier;
 - conversation history for the current browser session;
 - feedback log identifiers;
-- a versioned consent token when Pro consent is enabled.
+- a versioned consent token when Pro consent is enabled;
+- a local analytics opt-out preference when notice-independent opt-out mode is enabled.
 
 Visitors can clear local chat history from the chat settings menu. Pro visitors can also withdraw consent.
 
+## Operational metrics
+
+Pro can store content-free interaction metrics independently of conversation logs. Metrics include the random browser session ID, request sequence ID, provider, question/answer lengths, context-found status, feedback rating, timestamps, and the notice version. They intentionally do not include question text, answer text, prompts, retrieval text, IP addresses, or User-Agent strings. Metrics allow feedback and quality measurement even when conversation logging is disabled, and are governed by their own retention period (90 days by default).
+
 ## Optional conversation analytics
 
-Pro administrators can offer a separate, optional service-improvement purpose. It is disabled by default and must not be preselected. Refusing it does not prevent chat use.
+Pro administrators can choose how conversation-content analytics is authorized: disabled, visitor opt-in, visitor opt-out, or notice-based recording. Visitor opt-in remains the strictest mode. Opt-out and notice-based modes require the administrator to confirm that the site's privacy notice, retention period, operator visibility, external AI transfer disclosure, and personal-data warning are in place.
 
-When enabled by both the administrator and visitor, only PII- and forbidden-word-masked question and answer text may be stored, along with the retrieval query rewritten from them when LLM query expansion ran for that turn. The plugin's masking is best-effort and does not replace an appropriate privacy policy or access controls.
+When analytics storage applies, only PII- and forbidden-word-masked question and answer text may be stored, along with the retrieval query rewritten from them when LLM query expansion ran for that turn. Rows also carry the analytics mode and notice version under which they were recorded. The plugin's masking is best-effort and does not replace an appropriate privacy policy or access controls. Visitors can change their analytics preference where the selected mode provides that control; withdrawing all consent stops future consent-based recording but does not by itself erase previously stored rows.
 
 ## Diagnostic conversation summaries
 
