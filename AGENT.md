@@ -300,3 +300,31 @@ Goal: give site owners (and ourselves) enough material to run a measure → eval
 
 - Keep ZDR invariants: traces keep hash-only query representation; conversation text stays consent-gated; drill-downs render server-side only (no new outbound data).
 - The drill-down must respect existing retention periods — joined data may already be partially rotated.
+
+## Roadmap: Cross-site / Multi-site RAG
+
+Goal: allow a single chatbot experience to answer across sibling sites or subdomains, such as `example.jp`, `blog.example.jp`, and `store.example.jp`, without requiring users to know which site owns the information.
+
+### Architecture options
+
+1. **Federated retrieval** — each site keeps its own index and exposes a retrieval interface; a hub site fans out the query, normalizes the returned chunks, reranks them centrally, and generates one answer. This is the most compatible short-term direction because it preserves the current per-site plugin architecture.
+2. **Central index** — all participating sites write tenant-tagged chunks/vectors to a shared Qdrant collection or central search service. This gives the cleanest cross-site ranking and lower retrieval latency, but requires globally unique tenant keys and point IDs, consistent embedding models, stronger deletion propagation, and a centralized keyword/BM25 strategy.
+3. **Hub ingestion/crawler** — a central service pulls content through WordPress REST APIs, feeds, sitemaps, or custom connectors. This is the only realistic option when some properties are not WordPress or cannot run the plugin.
+4. **WordPress multisite network mode** — when the subdomains are blogs inside one multisite network, a dedicated network-aware implementation can use blog IDs and network administration rather than remote APIs. Treat this as a separate deployment mode, not as a substitute for cross-install federation.
+5. **Agentic tool routing** — for commerce and other dynamic data, do not rely only on embedded content. Product prices, stock, shipping, and order status should come from live APIs or MCP tools, while static policy/blog/corporate content remains RAG-backed.
+
+### Current foundations and constraints
+
+- Qdrant payloads already include `site_id`, `post_id`, `permalink`, `title`, and `content_snippet`, but `site_id` is only the numeric blog ID and is not globally unique across independent WordPress installs.
+- Current Qdrant point IDs are derived from the local post ID and chunk index, so independent sites would collide in a shared collection. A tenant-aware UUID or hash is required before direct shared-collection writes are safe.
+- Retrieval-time visibility validation currently checks post IDs against the current site's database. Remote-site chunks need a tenant-aware visibility/freshness model rather than local post lookups.
+- BM25 is local to each site's WordPress database. Sharing Qdrant alone does not provide unified hybrid search; federation, centralized keyword indexing, or an external search engine is required.
+- Pro already exposes MCP `site_search` and authenticated REST endpoints. A retrieval-only cross-site endpoint or MCP client/orchestrator is a natural foundation for a federated proof of concept.
+- The `fe_search_ai_retrieved_chunks` filter is the short-term integration seam: remote chunks can be merged there before the existing central reranker runs.
+
+### Likely implementation direction
+
+- Start with a small federated-retrieval proof of concept involving two sites, server-to-server authentication, source labels, per-site/per-post caps, central reranking, and tenant-aware retrieval traces.
+- Treat a central index as a later advanced deployment option when federated latency, ranking normalization, or operational complexity becomes limiting.
+- Keep session continuity, source attribution, consent/versioning, retention, tenant-aware observability, and stale-content deletion as first-class design constraints.
+- Do not expose server-to-server API tokens to browser clients. Browser embedding should use a same-site proxy, a centrally hosted iframe/widget, or a carefully designed public remote-embed mode.
