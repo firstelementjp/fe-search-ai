@@ -185,8 +185,8 @@ msgstr "埋め込み（Embedding）モデルも追加・選択可能"
 
 #: includes/admin/class-fe-search-ai-license-settings.php:151
 #: includes/admin/class-fe-search-ai-settings.php:114
-msgid "Sync"
-msgstr "同期"
+msgid "Data"
+msgstr "データ"
 
 #: includes/admin/class-fe-search-ai-license-settings.php:153
 msgid "Add custom fields to the search index"

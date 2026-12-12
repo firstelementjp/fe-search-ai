@@ -148,7 +148,7 @@ class FE_Search_AI_License_Settings {
 						</li>
 
 						<li>
-							<h4><?php esc_html_e( 'Sync', 'fe-search-ai' ); ?></h4>
+							<h4><?php esc_html_e( 'Data', 'fe-search-ai' ); ?></h4>
 							<ul>
 								<li><?php esc_html_e( 'Add custom fields to the search index', 'fe-search-ai' ); ?></li>
 								<li><?php esc_html_e( 'Edit stop words', 'fe-search-ai' ); ?>

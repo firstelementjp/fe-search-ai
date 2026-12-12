@@ -188,7 +188,7 @@ msgstr ""
 
 #: includes/admin/class-fe-search-ai-license-settings.php:151
 #: includes/admin/class-fe-search-ai-settings.php:114
-msgid "Sync"
+msgid "Data"
 msgstr ""
 
 #: includes/admin/class-fe-search-ai-license-settings.php:153
