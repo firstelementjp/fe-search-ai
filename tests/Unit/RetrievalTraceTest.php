@@ -37,6 +37,8 @@ class RetrievalTraceTest extends TestCase {
 				'hybrid_rank'              => 1,
 				'cohere_relevance_score'   => 0.98,
 				'cohere_rank'              => 1,
+				'decision_relevance_score' => 0.87,
+				'decision_rank'            => 2,
 				'hybrid_sources'           => [ 'qdrant' => true, 'keyword' => true ],
 				'hybrid_rankings'          => [ 'qdrant' => 1, 'keyword' => 2 ],
 			],
@@ -51,11 +53,14 @@ class RetrievalTraceTest extends TestCase {
 		$this->assertTrue( $payload['pipeline']['qdrant'], 'Qdrant pipeline flag should be true' );
 		$this->assertTrue( $payload['pipeline']['hybrid'], 'Hybrid pipeline flag should be true' );
 		$this->assertTrue( $payload['pipeline']['cohere'], 'Cohere pipeline flag should be true' );
+		$this->assertTrue( $payload['pipeline']['decision'], 'Decision pipeline flag should be true' );
 		$this->assertArrayNotHasKey( 'question', $payload, 'Raw question should not be included' );
 		$this->assertArrayNotHasKey( 'content_chunk', $payload['items'][0], 'Raw chunk content should not be included' );
 		$this->assertArrayNotHasKey( 'summary_text', $payload['items'][0], 'Raw summary text should not be included' );
 		$this->assertSame( 0.98, $payload['items'][0]['scores']['cohere_relevance_score'], 'Cohere score should be included' );
 		$this->assertSame( 1, $payload['items'][0]['ranks']['cohere_rank'], 'Cohere rank should be included' );
+		$this->assertSame( 0.87, $payload['items'][0]['scores']['decision_relevance_score'], 'Decision score should be included' );
+		$this->assertSame( 2, $payload['items'][0]['ranks']['decision_rank'], 'Decision rank should be included' );
 		$this->assertSame( 2, $payload['items'][0]['hybrid_rankings']['keyword'], 'Hybrid source ranking should be included' );
 		$this->assertSame( 'openai', $payload['metadata']['provider'], 'Caller metadata should be preserved' );
 		$this->assertSame( 1, $payload['metadata']['source_counts']['both'], 'Both-source count should be included' );

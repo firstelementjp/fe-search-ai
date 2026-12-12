@@ -542,20 +542,30 @@ class FE_Search_AI_Settings {
 	 */
 	public function rerank_settings_field_html() {
 		$rerank                 = $this->options['rerank'] ?? [];
-		$enabled                = isset( $rerank['enabled'] ) ? ! empty( $rerank['enabled'] ) : true;
+		$enabled                = isset( $rerank['enabled'] ) ? ! empty( $rerank['enabled'] ) : false;
 		$top_n                  = isset( $rerank['top_n'] ) ? (int) $rerank['top_n'] : 5;
 		$initial_k              = isset( $rerank['initial_k'] ) ? (int) $rerank['initial_k'] : 50;
 		$keyword_initial_k      = isset( $rerank['keyword_initial_k'] ) ? min( max( (int) $rerank['keyword_initial_k'], 5 ), 200 ) : 100;
 		$hybrid_candidate_limit = isset( $rerank['hybrid_candidate_limit'] ) ? min( max( (int) $rerank['hybrid_candidate_limit'], 5 ), 200 ) : 50;
 		$timeout_sec            = isset( $rerank['timeout_sec'] ) ? (int) $rerank['timeout_sec'] : 15;
+		$rerank_provider        = sanitize_key( $this->options['provider']['rerank'] ?? 'cohere' );
 
-		// Check if Cohere API key is configured for reranker.
-		$encrypted_key = $this->options['provider']['cohere_key'] ?? '';
-		if ( '' === $encrypted_key ) {
-			$encrypted_key = $rerank['cohere_api_key'] ?? '';
+		// Check whether the API key required by the selected rerank provider is configured.
+		// Keys for Pro or custom providers are managed outside the free settings.
+		if ( 'openai_decision' === $rerank_provider ) {
+			$encrypted_key = $this->options['provider']['openai_key'] ?? '';
+			$api_key       = FE_Search_AI_Encryption_Helper::decrypt( $encrypted_key );
+			$has_api_key   = ! empty( $api_key );
+		} elseif ( 'cohere' === $rerank_provider ) {
+			$encrypted_key = $this->options['provider']['cohere_key'] ?? '';
+			if ( '' === $encrypted_key ) {
+				$encrypted_key = $rerank['cohere_api_key'] ?? '';
+			}
+			$api_key     = FE_Search_AI_Encryption_Helper::decrypt( $encrypted_key );
+			$has_api_key = ! empty( $api_key );
+		} else {
+			$has_api_key = true;
 		}
-		$api_key     = FE_Search_AI_Encryption_Helper::decrypt( $encrypted_key );
-		$has_api_key = ! empty( $api_key );
 		?>
 		<div class="fe-search-ai-boxed-option">
 			<p class="description">
@@ -563,23 +573,28 @@ class FE_Search_AI_Settings {
 			</p>
 			<p class="description">
 				<strong><?php esc_html_e( 'Note:', 'fe-search-ai' ); ?></strong>
-				<?php
-					echo wp_kses(
-						sprintf(
-							/* translators: %s: Cohere Rerank API keys URL */
-							__( '<a href="%s" target="_blank" rel="noopener">Cohere Rerank</a> free account Trial keys can be used for free but have rate limits and are not licensed for commercial use. Please obtain a Production key for commercial purposes.', 'fe-search-ai' ),
-							'https://dashboard.cohere.com/welcome/login?redirect_uri=%2Fapi-keys'
-						),
-						[
-							'a' => [
-								'href'   => [],
-								'target' => [],
-								'rel'    => [],
-							],
-						]
-					);
-				?>
+				<?php esc_html_e( 'Enabling the reranker sends the visitor query and retrieved content to the selected rerank provider and incurs usage-based API costs.', 'fe-search-ai' ); ?>
 			</p>
+			<?php if ( 'cohere' === $rerank_provider ) : ?>
+				<p class="description">
+					<?php
+						echo wp_kses(
+							sprintf(
+								/* translators: %s: Cohere Rerank API keys URL */
+								__( '<a href="%s" target="_blank" rel="noopener">Cohere Rerank</a> free account Trial keys can be used for free but have rate limits and are not licensed for commercial use. Please obtain a Production key for commercial purposes.', 'fe-search-ai' ),
+								'https://dashboard.cohere.com/welcome/login?redirect_uri=%2Fapi-keys'
+							),
+							[
+								'a' => [
+									'href'   => [],
+									'target' => [],
+									'rel'    => [],
+								],
+							]
+						);
+					?>
+				</p>
+			<?php endif; ?>
 			<p>
 				<input type="hidden" name="fe_search_ai_settings[rerank][enabled]" value="0">
 				<label>
@@ -590,12 +605,21 @@ class FE_Search_AI_Settings {
 			<?php if ( $enabled && ! $has_api_key ) : ?>
 				<p class="fe-search-ai-warning" style="color: #d63638; margin-top: 5px;">
 					<?php
-					printf(
-						/* translators: 1: opening link tag, 2: closing link tag */
-						esc_html__( 'Please configure the Cohere API key in the %1$sAPI Keys section%2$s.', 'fe-search-ai' ),
-						'<a href="#tab_provider" class="fe-search-ai-tab-link">',
-						'</a>'
-					);
+					if ( 'openai_decision' === $rerank_provider ) {
+						printf(
+							/* translators: 1: opening link tag, 2: closing link tag */
+							esc_html__( 'Please configure the OpenAI API key in the %1$sAPI Keys section%2$s.', 'fe-search-ai' ),
+							'<a href="#tab_provider" class="fe-search-ai-tab-link">',
+							'</a>'
+						);
+					} else {
+						printf(
+							/* translators: 1: opening link tag, 2: closing link tag */
+							esc_html__( 'Please configure the API key for the selected rerank provider in the %1$sAPI Keys section%2$s.', 'fe-search-ai' ),
+							'<a href="#tab_provider" class="fe-search-ai-tab-link">',
+							'</a>'
+						);
+					}
 					?>
 				</p>
 			<?php endif; ?>
@@ -914,7 +938,7 @@ class FE_Search_AI_Settings {
 	 * Renders the HTML for the rerank provider selection section.
 	 *
 	 * This method outputs a dropdown menu for selecting the AI rerank
-	 * provider used for reranking search results. Currently only Cohere is supported.
+	 * provider used for reranking search results.
 	 *
 	 * @since 0.9.0
 	 * @return void
@@ -923,7 +947,8 @@ class FE_Search_AI_Settings {
 		$provider = $this->options['provider']['rerank'] ?? 'cohere';
 
 		$providers = [
-			'cohere' => 'Cohere (Rerank)',
+			'openai_decision' => 'OpenAI Decisions (GPT-6 Luna)',
+			'cohere'          => 'Cohere (Rerank)',
 		];
 
 		/**
@@ -950,7 +975,7 @@ class FE_Search_AI_Settings {
 			<?php endforeach; ?>
 		</select>
 		<p class="description">
-			<?php esc_html_e( 'Select the AI that reranks search results for improved relevance.', 'fe-search-ai' ); ?>
+			<?php esc_html_e( 'Select the AI that reranks search results for improved relevance. Reranking sends the query and retrieved content to the selected API and incurs usage-based API costs.', 'fe-search-ai' ); ?>
 		</p>
 		<?php
 	}

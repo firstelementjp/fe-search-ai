@@ -117,6 +117,7 @@ class FE_Search_AI_Retrieval_Trace {
 			'qdrant_score',
 			'hybrid_score',
 			'cohere_relevance_score',
+			'decision_relevance_score',
 		];
 		$scores     = [];
 
@@ -142,6 +143,7 @@ class FE_Search_AI_Retrieval_Trace {
 			'qdrant_rank',
 			'hybrid_rank',
 			'cohere_rank',
+			'decision_rank',
 		];
 		$ranks     = [];
 
@@ -256,20 +258,22 @@ class FE_Search_AI_Retrieval_Trace {
 	 */
 	private static function detect_pipeline( array $chunks ) {
 		$pipeline = [
-			'bm25'   => false,
-			'qdrant' => false,
-			'hybrid' => false,
-			'cohere' => false,
+			'bm25'     => false,
+			'qdrant'   => false,
+			'hybrid'   => false,
+			'cohere'   => false,
+			'decision' => false,
 		];
 
 		foreach ( $chunks as $chunk ) {
 			if ( ! is_array( $chunk ) ) {
 				continue;
 			}
-			$pipeline['bm25']   = $pipeline['bm25'] || isset( $chunk['bm25_score'] );
-			$pipeline['qdrant'] = $pipeline['qdrant'] || isset( $chunk['qdrant_score'] );
-			$pipeline['hybrid'] = $pipeline['hybrid'] || isset( $chunk['hybrid_score'] );
-			$pipeline['cohere'] = $pipeline['cohere'] || isset( $chunk['cohere_relevance_score'] );
+			$pipeline['bm25']     = $pipeline['bm25'] || isset( $chunk['bm25_score'] );
+			$pipeline['qdrant']   = $pipeline['qdrant'] || isset( $chunk['qdrant_score'] );
+			$pipeline['hybrid']   = $pipeline['hybrid'] || isset( $chunk['hybrid_score'] );
+			$pipeline['cohere']   = $pipeline['cohere'] || isset( $chunk['cohere_relevance_score'] );
+			$pipeline['decision'] = $pipeline['decision'] || isset( $chunk['decision_relevance_score'] );
 		}
 
 		return $pipeline;

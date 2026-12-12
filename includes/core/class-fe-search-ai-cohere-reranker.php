@@ -63,6 +63,27 @@ class FE_Search_AI_Cohere_Reranker {
 	}
 
 	/**
+	 * Return original-order chunks when an unknown rerank provider is selected.
+	 *
+	 * @since 1.6.0
+	 * @param array  $chunks        Retrieved chunks.
+	 * @param int    $top_n         Maximum number of chunks to return.
+	 * @param string $provider_slug Selected rerank provider slug.
+	 * @return array Trimmed original chunks.
+	 */
+	private static function original_order_fallback_for_unknown_provider( array $chunks, $top_n, $provider_slug ) {
+		$trimmed = array_slice( $chunks, 0, $top_n );
+		if ( self::is_debug_enabled() ) {
+			FE_Search_AI_Logger::log(
+				'DEBUG',
+				'No reranker implementation is available for the selected provider. Returning trimmed chunks in original order.',
+				[ 'candidates' => count( $chunks ), 'returned' => count( $trimmed ), 'top_n' => $top_n, 'provider' => $provider_slug, 'items' => self::build_debug_items( $trimmed ) ]
+			);
+		}
+		return $trimmed;
+	}
+
+	/**
 	 * Register filter hooks.
 	 *
 	 * @since 0.9.0
@@ -119,7 +140,44 @@ class FE_Search_AI_Cohere_Reranker {
 			return $trimmed;
 		}
 
-		$provider     = isset( $settings['provider'] ) && is_array( $settings['provider'] ) ? $settings['provider'] : [];
+		$provider      = isset( $settings['provider'] ) && is_array( $settings['provider'] ) ? $settings['provider'] : [];
+		$provider_slug = sanitize_key( $provider['rerank'] ?? 'cohere' );
+
+		if ( 'openai_decision' === $provider_slug ) {
+			return FE_Search_AI_OpenAI_Decision_Reranker::maybe_rerank_chunks( $chunks, $question );
+		}
+
+		if ( ! in_array( $provider_slug, [ 'cohere', 'custom' ], true ) ) {
+			/**
+			 * Filters reranked chunks for providers implemented outside the free plugin.
+			 *
+			 * Pro decision-model providers can return a reordered chunk array here.
+			 * Returning null or a non-array value falls back to the original order.
+			 *
+			 * @since 1.6.0
+			 * @param array|null $reranked_chunks Reranked chunks supplied by an add-on.
+			 * @param array      $chunks          Retrieved chunks.
+			 * @param string     $question        User question.
+			 * @param array      $context         Rerank context (provider, top_n, timeout, sequence_id).
+			 */
+			$custom_result = apply_filters(
+				'fe_search_ai_custom_provider_rerank_chunks',
+				null,
+				$chunks,
+				$question,
+				[
+					'provider'    => $provider_slug,
+					'top_n'       => $top_n,
+					'timeout_sec' => isset( $rerank['timeout_sec'] ) ? (int) $rerank['timeout_sec'] : 15,
+					'sequence_id' => $sequence_id,
+				]
+			);
+			if ( is_array( $custom_result ) ) {
+				return array_slice( $custom_result, 0, $top_n );
+			}
+			return self::original_order_fallback_for_unknown_provider( $chunks, $top_n, $provider_slug );
+		}
+
 		$pro_active   = class_exists( '\\FESearchAI\\Core\\FE_Search_AI_License' ) && FE_Search_AI_License::is_pro_active();
 		$pro_settings = $pro_active ? get_option( 'fe_search_ai_pro_settings', [] ) : [];
 

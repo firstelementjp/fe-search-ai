@@ -28,7 +28,8 @@ includes/
   core/
     class-fe-search-ai-activator.php                # Plugin activation/deactivation
     class-fe-search-ai-assets.php                   # Script/style registration
-    class-fe-search-ai-cohere-reranker.php          # Cohere AI reranking
+    class-fe-search-ai-cohere-reranker.php          # Rerank provider dispatch and Cohere AI reranking
+    class-fe-search-ai-openai-decision-reranker.php   # OpenAI Decisions API reranking
     class-fe-search-ai-defaults.php                 # Default settings
     class-fe-search-ai-encryption-helper.php        # Encryption utilities
     class-fe-search-ai-license-handler.php          # License validation
@@ -62,8 +63,8 @@ vendor/                                             # Composer dependencies (php
 ## Key Features
 
 - **Hybrid Search**: Vector retrieval, BM25 keyword ranking, RRF fusion, and optional reranking
-- **Retrieval Trace**: Debug traces with BM25, Qdrant, RRF, and Cohere score metadata
-- **AI Reranking**: Cohere API for result reranking
+- **Retrieval Trace**: Debug traces with BM25, Qdrant, RRF, Cohere, and decision-model score metadata
+- **AI Reranking**: Cohere Rerank or OpenAI Decisions API (`gpt-6-luna`) for result reranking
 - **Multi-language Support**: Japanese (TinySegmenter) and other languages (php-stemmer)
 - **Sync System**: WordPress content synchronization with index health metrics
 - **GitHub Updates**: GitHub Releases updater for non-WordPress.org distribution
