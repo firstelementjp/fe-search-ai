@@ -41,6 +41,8 @@ document.addEventListener('DOMContentLoaded', () => {
 	const tabsWrapper = document.querySelector('.nav-tab-wrapper');
 	const hybridSearchCheckbox = document.querySelector('#fe_search_ai_hybrid_search');
 	const vectorStoreCheckboxes = document.querySelectorAll('.fe-search-ai-vector-store-checkbox');
+	const rerankEnabledCheckbox = document.querySelector('#fe_search_ai_rerank_enabled');
+	const rerankProviderSelect = document.querySelector('#fe_search_ai_rerank_provider');
 	const cancelSyncBtn = document.querySelector('#fe_search_ai_cancel_sync');
 	const unsavedSyncNotice = document.querySelector('#fe_search_ai_unsaved_notice');
 	const settingsForm = document.querySelector('form[action="options.php"]');
@@ -97,6 +99,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
 	syncHybridSearchStorageState();
 	hybridSearchCheckbox?.addEventListener('change', syncHybridSearchStorageState);
+
+	/**
+	 * Syncs the rerank provider selector with the reranker activation state.
+	 *
+	 * @return {void}
+	 */
+	function syncRerankProviderState() {
+		if (!rerankEnabledCheckbox || !rerankProviderSelect) {
+			return;
+		}
+		rerankProviderSelect.disabled = !rerankEnabledCheckbox.checked;
+	}
+
+	syncRerankProviderState();
+	rerankEnabledCheckbox?.addEventListener('change', syncRerankProviderState);
 
 	// Color Picker (Pickr) Initialization
 	if (typeof Pickr !== 'undefined') {

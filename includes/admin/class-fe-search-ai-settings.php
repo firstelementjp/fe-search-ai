@@ -505,9 +505,9 @@ class FE_Search_AI_Settings {
 		add_settings_section( 'fe_search_ai_qdrant_section', null, null, $page_slug );
 		add_settings_field( 'fe_search_ai_qdrant_settings', __( 'Qdrant Settings', 'fe-search-ai' ), [ $this, 'qdrant_settings_field_html' ], $page_slug, 'fe_search_ai_qdrant_section' );
 
-		// Reranker Settings Section
-		add_settings_section( 'fe_search_ai_rerank_section', __( 'Reranker Settings', 'fe-search-ai' ), null, $page_slug );
-		add_settings_field( 'fe_search_ai_rerank_settings', __( 'Reranker Settings', 'fe-search-ai' ), [ $this, 'rerank_settings_field_html' ], $page_slug, 'fe_search_ai_rerank_section' );
+		// Reranker Tuning Section
+		add_settings_section( 'fe_search_ai_rerank_section', __( 'Reranker Tuning', 'fe-search-ai' ), null, $page_slug );
+		add_settings_field( 'fe_search_ai_rerank_settings', __( 'Reranker Tuning', 'fe-search-ai' ), [ $this, 'rerank_settings_field_html' ], $page_slug, 'fe_search_ai_rerank_section' );
 
 		// Japanese Tokenizer Section
 		$locale = get_locale();
@@ -542,88 +542,20 @@ class FE_Search_AI_Settings {
 	 */
 	public function rerank_settings_field_html() {
 		$rerank                 = $this->options['rerank'] ?? [];
-		$enabled                = isset( $rerank['enabled'] ) ? ! empty( $rerank['enabled'] ) : false;
 		$top_n                  = isset( $rerank['top_n'] ) ? (int) $rerank['top_n'] : 5;
 		$initial_k              = isset( $rerank['initial_k'] ) ? (int) $rerank['initial_k'] : 50;
 		$keyword_initial_k      = isset( $rerank['keyword_initial_k'] ) ? min( max( (int) $rerank['keyword_initial_k'], 5 ), 200 ) : 100;
 		$hybrid_candidate_limit = isset( $rerank['hybrid_candidate_limit'] ) ? min( max( (int) $rerank['hybrid_candidate_limit'], 5 ), 200 ) : 50;
 		$candidate_limit        = isset( $rerank['candidate_limit'] ) ? min( max( (int) $rerank['candidate_limit'], 10 ), 200 ) : 50;
 		$timeout_sec            = isset( $rerank['timeout_sec'] ) ? (int) $rerank['timeout_sec'] : 15;
-		$rerank_provider        = sanitize_key( $this->options['provider']['rerank'] ?? 'cohere' );
-
-		// Check whether the API key required by the selected rerank provider is configured.
-		// Keys for Pro or custom providers are managed outside the free settings.
-		if ( 'openai_decision' === $rerank_provider ) {
-			$encrypted_key = $this->options['provider']['openai_key'] ?? '';
-			$api_key       = FE_Search_AI_Encryption_Helper::decrypt( $encrypted_key );
-			$has_api_key   = ! empty( $api_key );
-		} elseif ( 'cohere' === $rerank_provider ) {
-			$encrypted_key = $this->options['provider']['cohere_key'] ?? '';
-			if ( '' === $encrypted_key ) {
-				$encrypted_key = $rerank['cohere_api_key'] ?? '';
-			}
-			$api_key     = FE_Search_AI_Encryption_Helper::decrypt( $encrypted_key );
-			$has_api_key = ! empty( $api_key );
-		} else {
-			$has_api_key = true;
-		}
 		?>
 		<div class="fe-search-ai-boxed-option">
 			<p class="description">
 				<?php esc_html_e( 'Reranking improves answer quality and reduces the amount of context sent to the LLM by selecting the most relevant chunks.', 'fe-search-ai' ); ?>
 			</p>
 			<p class="description">
-				<strong><?php esc_html_e( 'Note:', 'fe-search-ai' ); ?></strong>
-				<?php esc_html_e( 'Enabling the reranker sends the visitor query and retrieved content to the selected rerank provider and incurs usage-based API costs.', 'fe-search-ai' ); ?>
+				<?php esc_html_e( 'Adjust how retrieval candidates are sent to the selected rerank provider. Enable the reranker and select its provider in the Providers tab.', 'fe-search-ai' ); ?>
 			</p>
-			<?php if ( 'cohere' === $rerank_provider ) : ?>
-				<p class="description">
-					<?php
-						echo wp_kses(
-							sprintf(
-								/* translators: %s: Cohere Rerank API keys URL */
-								__( '<a href="%s" target="_blank" rel="noopener">Cohere Rerank</a> free account Trial keys can be used for free but have rate limits and are not licensed for commercial use. Please obtain a Production key for commercial purposes.', 'fe-search-ai' ),
-								'https://dashboard.cohere.com/welcome/login?redirect_uri=%2Fapi-keys'
-							),
-							[
-								'a' => [
-									'href'   => [],
-									'target' => [],
-									'rel'    => [],
-								],
-							]
-						);
-					?>
-				</p>
-			<?php endif; ?>
-			<p>
-				<input type="hidden" name="fe_search_ai_settings[rerank][enabled]" value="0">
-				<label>
-					<input type="checkbox" name="fe_search_ai_settings[rerank][enabled]" value="1" <?php checked( $enabled ); ?>>
-					<?php esc_html_e( 'Enable reranker (recommended)', 'fe-search-ai' ); ?>
-				</label>
-			</p>
-			<?php if ( $enabled && ! $has_api_key ) : ?>
-				<p class="fe-search-ai-warning" style="color: #d63638; margin-top: 5px;">
-					<?php
-					if ( 'openai_decision' === $rerank_provider ) {
-						printf(
-							/* translators: 1: opening link tag, 2: closing link tag */
-							esc_html__( 'Please configure the OpenAI API key in the %1$sAPI Keys section%2$s.', 'fe-search-ai' ),
-							'<a href="#tab_provider" class="fe-search-ai-tab-link">',
-							'</a>'
-						);
-					} else {
-						printf(
-							/* translators: 1: opening link tag, 2: closing link tag */
-							esc_html__( 'Please configure the API key for the selected rerank provider in the %1$sAPI Keys section%2$s.', 'fe-search-ai' ),
-							'<a href="#tab_provider" class="fe-search-ai-tab-link">',
-							'</a>'
-						);
-					}
-					?>
-				</p>
-			<?php endif; ?>
 			<table class="form-table">
 				<tr>
 					<th scope="row"><label for="fe_search_ai_rerank_top_n"><?php esc_html_e( 'Top N chunks for LLM', 'fe-search-ai' ); ?></label></th>
@@ -945,14 +877,33 @@ class FE_Search_AI_Settings {
 	/**
 	 * Renders the HTML for the rerank provider selection section.
 	 *
-	 * This method outputs a dropdown menu for selecting the AI rerank
-	 * provider used for reranking search results.
+	 * This method outputs the reranker activation control and a dropdown menu
+	 * for selecting the AI rerank provider used for reranking search results.
 	 *
 	 * @since 0.9.0
 	 * @return void
 	 */
 	public function rerank_provider_field_html() {
 		$provider = $this->options['provider']['rerank'] ?? 'cohere';
+		$rerank   = $this->options['rerank'] ?? [];
+		$enabled  = isset( $rerank['enabled'] ) ? ! empty( $rerank['enabled'] ) : false;
+
+		// Check whether the API key required by the selected rerank provider is configured.
+		// Keys for Pro or custom providers are managed outside the free settings.
+		if ( 'openai_decision' === $provider ) {
+			$encrypted_key = $this->options['provider']['openai_key'] ?? '';
+			$api_key       = FE_Search_AI_Encryption_Helper::decrypt( $encrypted_key );
+			$has_api_key   = ! empty( $api_key );
+		} elseif ( 'cohere' === $provider ) {
+			$encrypted_key = $this->options['provider']['cohere_key'] ?? '';
+			if ( '' === $encrypted_key ) {
+				$encrypted_key = $rerank['cohere_api_key'] ?? '';
+			}
+			$api_key     = FE_Search_AI_Encryption_Helper::decrypt( $encrypted_key );
+			$has_api_key = ! empty( $api_key );
+		} else {
+			$has_api_key = true;
+		}
 
 		$providers = [
 			'openai_decision' => 'OpenAI Decisions (GPT-6 Luna)',
@@ -975,7 +926,14 @@ class FE_Search_AI_Settings {
 		$providers = apply_filters( 'fe_search_ai_rerank_providers', $providers );
 
 		?>
-		<select name="fe_search_ai_settings[provider][rerank]">
+		<input type="hidden" name="fe_search_ai_settings[rerank][enabled]" value="0">
+		<p>
+			<label>
+				<input type="checkbox" id="fe_search_ai_rerank_enabled" name="fe_search_ai_settings[rerank][enabled]" value="1" <?php checked( $enabled ); ?>>
+				<?php esc_html_e( 'Enable reranker (recommended)', 'fe-search-ai' ); ?>
+			</label>
+		</p>
+		<select id="fe_search_ai_rerank_provider" name="fe_search_ai_settings[provider][rerank]" <?php disabled( ! $enabled ); ?>>
 			<?php foreach ( $providers as $key => $name ) : ?>
 				<option value="<?php echo esc_attr( $key ); ?>" <?php selected( $provider, $key ); ?>>
 					<?php echo esc_html( $name ); ?>
@@ -985,6 +943,47 @@ class FE_Search_AI_Settings {
 		<p class="description">
 			<?php esc_html_e( 'Select the AI that reranks search results for improved relevance. Reranking sends the query and retrieved content to the selected API and incurs usage-based API costs.', 'fe-search-ai' ); ?>
 		</p>
+		<?php if ( 'cohere' === $provider ) : ?>
+			<p class="description">
+				<?php
+					echo wp_kses(
+						sprintf(
+							/* translators: %s: Cohere Rerank API keys URL */
+							__( '<a href="%s" target="_blank" rel="noopener">Cohere Rerank</a> free account Trial keys can be used for free but have rate limits and are not licensed for commercial use. Please obtain a Production key for commercial purposes.', 'fe-search-ai' ),
+							'https://dashboard.cohere.com/welcome/login?redirect_uri=%2Fapi-keys'
+						),
+						[
+							'a' => [
+								'href'   => [],
+								'target' => [],
+								'rel'    => [],
+							],
+						]
+					);
+				?>
+			</p>
+		<?php endif; ?>
+		<?php if ( $enabled && ! $has_api_key ) : ?>
+			<p class="fe-search-ai-warning" style="color: #d63638; margin-top: 5px;">
+				<?php
+				if ( 'openai_decision' === $provider ) {
+					printf(
+						/* translators: 1: opening link tag, 2: closing link tag */
+						esc_html__( 'Please configure the OpenAI API key in the %1$sAPI Keys section%2$s.', 'fe-search-ai' ),
+						'<a href="#tab_provider" class="fe-search-ai-tab-link">',
+						'</a>'
+					);
+				} else {
+					printf(
+						/* translators: 1: opening link tag, 2: closing link tag */
+						esc_html__( 'Please configure the API key for the selected rerank provider in the %1$sAPI Keys section%2$s.', 'fe-search-ai' ),
+						'<a href="#tab_provider" class="fe-search-ai-tab-link">',
+						'</a>'
+					);
+				}
+				?>
+			</p>
+		<?php endif; ?>
 		<?php
 	}
 
@@ -2841,7 +2840,7 @@ class FE_Search_AI_Settings {
 		$new_input['provider']['cohere_key']    = $this->sanitize_encrypted_secret( $input['provider']['cohere_key'] ?? '', $new_input['provider']['cohere_key'] ?? '' );
 		$new_input['provider']['embedding']     = sanitize_key( $input['provider']['embedding'] ?? 'openai' );
 		$new_input['provider']['chat']          = sanitize_key( $input['provider']['chat'] ?? 'openai' );
-		$new_input['provider']['rerank']        = sanitize_key( $input['provider']['rerank'] ?? 'cohere' );
+		$new_input['provider']['rerank']        = sanitize_key( $input['provider']['rerank'] ?? ( $new_input['provider']['rerank'] ?? 'cohere' ) );
 
 		// OpenAI-Compatible key (stored in Free version settings).
 		$new_input['provider']['openai_compatible_key'] = $this->sanitize_encrypted_secret( $input['provider']['openai_compatible_key'] ?? '', $new_input['provider']['openai_compatible_key'] ?? '' );

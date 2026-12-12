@@ -242,6 +242,36 @@ class SettingsTest extends TestCase {
 	}
 
 	/**
+	 * Test sanitize_main_settings preserves the rerank provider when its disabled select is not submitted.
+	 *
+	 * @since 1.6.0
+	 * @return void
+	 */
+	public function test_sanitize_main_settings_preserves_unsubmitted_rerank_provider() {
+		update_option(
+			'fe_search_ai_settings',
+			[
+				'provider' => [
+					'rerank' => 'openai_decision',
+				],
+			]
+		);
+
+		$settings = new \FESearchAI\Admin\FE_Search_AI_Settings();
+		$result   = $settings->sanitize_main_settings(
+			[
+				'provider' => [],
+				'rerank'   => [],
+				'sync'     => [],
+				'vector'   => [],
+				'display'  => [],
+			]
+		);
+
+		$this->assertSame( 'openai_decision', $result['provider']['rerank'], 'Rerank provider should be preserved when the disabled select is not submitted' );
+	}
+
+	/**
 	 * Test sanitize_main_settings stores hybrid candidate limit.
 	 *
 	 * @since 1.0.0

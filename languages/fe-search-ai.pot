@@ -571,7 +571,7 @@ msgstr ""
 
 #: includes/admin/class-fe-search-ai-settings.php:466
 #: includes/admin/class-fe-search-ai-settings.php:467
-msgid "Reranker Settings"
+msgid "Reranker Tuning"
 msgstr ""
 
 #: includes/admin/class-fe-search-ai-settings.php:472
@@ -1935,4 +1935,24 @@ msgstr ""
 
 #: assets/js/frontend-scripts.js:1293
 msgid "References"
+msgstr ""
+
+#: includes/admin/class-fe-search-ai-settings.php:557
+msgid "Adjust how retrieval candidates are sent to the selected rerank provider. Enable the reranker and select its provider in the Providers tab."
+msgstr ""
+
+#: includes/admin/class-fe-search-ai-settings.php:944
+msgid "Select the AI that reranks search results for improved relevance. Reranking sends the query and retrieved content to the selected API and incurs usage-based API costs."
+msgstr ""
+
+#. translators: 1: opening link tag, 2: closing link tag
+#: includes/admin/class-fe-search-ai-settings.php:977
+#, php-format
+msgid "Please configure the OpenAI API key in the %1$sAPI Keys section%2$s."
+msgstr ""
+
+#. translators: 1: opening link tag, 2: closing link tag
+#: includes/admin/class-fe-search-ai-settings.php:985
+#, php-format
+msgid "Please configure the API key for the selected rerank provider in the %1$sAPI Keys section%2$s."
 msgstr ""

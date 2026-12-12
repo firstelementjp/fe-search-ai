@@ -603,8 +603,8 @@ msgstr "Qdrant 設定"
 
 #: includes/admin/class-fe-search-ai-settings.php:466
 #: includes/admin/class-fe-search-ai-settings.php:467
-msgid "Reranker Settings"
-msgstr "リランカー設定"
+msgid "Reranker Tuning"
+msgstr "リランカーの調整"
 
 #: includes/admin/class-fe-search-ai-settings.php:472
 #: includes/admin/class-fe-search-ai-settings.php:473
@@ -1896,3 +1896,23 @@ msgstr ""
 #: includes/admin/class-fe-search-ai-settings.php:1511
 msgid "Settings have unsaved changes. Save before syncing."
 msgstr ""
+
+#: includes/admin/class-fe-search-ai-settings.php:557
+msgid "Adjust how retrieval candidates are sent to the selected rerank provider. Enable the reranker and select its provider in the Providers tab."
+msgstr "選択したリランクプロバイダーへの検索候補の送信方法を調整します。リランカーの有効化とプロバイダーの選択はプロバイダータブで行います。"
+
+#: includes/admin/class-fe-search-ai-settings.php:944
+msgid "Select the AI that reranks search results for improved relevance. Reranking sends the query and retrieved content to the selected API and incurs usage-based API costs."
+msgstr "検索結果の関連性を高めるためにリランクを行うAIを選択します。リランキングでは、質問と取得したコンテンツが選択したAPIへ送信され、使用量に応じたAPIコストが発生します。"
+
+#. translators: 1: opening link tag, 2: closing link tag
+#: includes/admin/class-fe-search-ai-settings.php:977
+#, php-format
+msgid "Please configure the OpenAI API key in the %1$sAPI Keys section%2$s."
+msgstr "%1$sAPIキー設定セクション%2$sでOpenAI APIキーを設定してください。"
+
+#. translators: 1: opening link tag, 2: closing link tag
+#: includes/admin/class-fe-search-ai-settings.php:985
+#, php-format
+msgid "Please configure the API key for the selected rerank provider in the %1$sAPI Keys section%2$s."
+msgstr "%1$sAPIキー設定セクション%2$sで、選択したリランクプロバイダーのAPIキーを設定してください。"
