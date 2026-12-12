@@ -704,11 +704,19 @@ msgstr "リランキング前にキーワードインデックスから取得す
 msgid "Hybrid candidate limit"
 msgstr "ハイブリッド候補数"
 
-#: includes/admin/class-fe-search-ai-settings.php:585
-msgid "When hybrid search is enabled, retrieve this many candidates from both vector and keyword search before RRF and reranking."
-msgstr "ハイブリッド検索が有効な場合、RRFとリランクの前に、ベクトル検索とキーワード検索の両方からこの件数の候補を取得します。"
+#: includes/admin/class-fe-search-ai-settings.php:653
+msgid "When hybrid search is enabled, retrieve this many candidates from each of vector and keyword search before RRF. The merged candidate pool can be larger."
+msgstr "ハイブリッド検索が有効な場合、RRFの前にベクトル検索とキーワード検索のそれぞれからこの件数の候補を取得します。マージ後の候補プールはこの件数より大きくなる場合があります。"
 
-#: includes/admin/class-fe-search-ai-settings.php:589
+#: includes/admin/class-fe-search-ai-settings.php:657
+msgid "Rerank candidate limit"
+msgstr "リランク候補数の上限"
+
+#: includes/admin/class-fe-search-ai-settings.php:660
+msgid "Maximum number of merged candidates sent to the selected rerank provider. Higher values can recover lower-ranked matches but increase API cost and latency."
+msgstr "選択したリランクプロバイダーに送信する、マージ後候補の最大件数です。値を大きくすると下位の候補を拾える可能性が高まりますが、APIコストとレイテンシーが増加します。"
+
+#: includes/admin/class-fe-search-ai-settings.php:663
 msgid "Rerank timeout (sec)"
 msgstr "リランキングタイムアウト（秒）"
 

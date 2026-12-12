@@ -672,11 +672,19 @@ msgstr ""
 msgid "Hybrid candidate limit"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:585
-msgid "When hybrid search is enabled, retrieve this many candidates from both vector and keyword search before RRF and reranking."
+#: includes/admin/class-fe-search-ai-settings.php:653
+msgid "When hybrid search is enabled, retrieve this many candidates from each of vector and keyword search before RRF. The merged candidate pool can be larger."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:589
+#: includes/admin/class-fe-search-ai-settings.php:657
+msgid "Rerank candidate limit"
+msgstr ""
+
+#: includes/admin/class-fe-search-ai-settings.php:660
+msgid "Maximum number of merged candidates sent to the selected rerank provider. Higher values can recover lower-ranked matches but increase API cost and latency."
+msgstr ""
+
+#: includes/admin/class-fe-search-ai-settings.php:663
 msgid "Rerank timeout (sec)"
 msgstr ""
 
