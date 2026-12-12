@@ -36,6 +36,7 @@ class CohereRerankerTest extends TestCase {
 		parent::tearDown();
 		// Clear settings after each test
 		delete_option( 'fe_search_ai_settings' );
+		remove_all_filters( 'fe_search_ai_custom_provider_rerank_chunks' );
 	}
 
 	/**
@@ -271,6 +272,99 @@ class CohereRerankerTest extends TestCase {
 		$this->assertSame( 1, $result[1]['post_id'], 'Second result should be Cohere second-ranked chunk' );
 		$this->assertSame( 0.72, $result[1]['cohere_relevance_score'], 'Second result should include Cohere score' );
 		$this->assertSame( 2, $result[1]['cohere_rank'], 'Second result should include Cohere rank' );
+	}
+
+	/**
+	 * Test the configured shared candidate limit is applied before custom provider dispatch.
+	 *
+	 * @since 1.6.0
+	 * @return void
+	 */
+	public function test_maybe_rerank_chunks_applies_shared_candidate_limit_to_custom_providers() {
+		update_option(
+			'fe_search_ai_settings',
+			[
+				'rerank'   => [
+					'enabled'         => true,
+					'top_n'           => 5,
+					'candidate_limit' => 12,
+				],
+				'provider' => [
+					'rerank' => 'typesafe_jev',
+				],
+			]
+		);
+
+		$captured_count   = 0;
+		$captured_context = null;
+		add_filter(
+			'fe_search_ai_custom_provider_rerank_chunks',
+			function ( $result, $chunks, $question, $context ) use ( &$captured_count, &$captured_context ) {
+				$captured_count   = count( $chunks );
+				$captured_context = $context;
+				return $chunks;
+			},
+			10,
+			4
+		);
+
+		$chunks = [];
+		for ( $i = 1; $i <= 14; $i++ ) {
+			$chunks[] = [
+				'content_chunk' => 'Chunk ' . $i,
+				'post_id'       => $i,
+			];
+		}
+
+		$result = \FESearchAI\Core\FE_Search_AI_Cohere_Reranker::maybe_rerank_chunks( $chunks, 'test question' );
+
+		$this->assertSame( 12, $captured_count, 'Custom provider should receive only the configured number of candidates' );
+		$this->assertSame( 12, $captured_context['candidate_limit'], 'Custom provider context should include the shared candidate limit' );
+		$this->assertCount( 5, $result, 'Result should still be trimmed to top_n after provider reranking' );
+	}
+
+	/**
+	 * Test the shared candidate limit defaults to 50.
+	 *
+	 * @since 1.6.0
+	 * @return void
+	 */
+	public function test_maybe_rerank_chunks_shared_candidate_limit_defaults_to_50() {
+		update_option(
+			'fe_search_ai_settings',
+			[
+				'rerank'   => [
+					'enabled' => true,
+					'top_n'   => 5,
+				],
+				'provider' => [
+					'rerank' => 'typesafe_jev',
+				],
+			]
+		);
+
+		$captured_count = 0;
+		add_filter(
+			'fe_search_ai_custom_provider_rerank_chunks',
+			function ( $result, $chunks ) use ( &$captured_count ) {
+				$captured_count = count( $chunks );
+				return $chunks;
+			},
+			10,
+			2
+		);
+
+		$chunks = [];
+		for ( $i = 1; $i <= 55; $i++ ) {
+			$chunks[] = [
+				'content_chunk' => 'Chunk ' . $i,
+				'post_id'       => $i,
+			];
+		}
+
+		\FESearchAI\Core\FE_Search_AI_Cohere_Reranker::maybe_rerank_chunks( $chunks, 'test question' );
+
+		$this->assertSame( 50, $captured_count, 'Custom provider should receive 50 candidates by default' );
 	}
 
 	/**

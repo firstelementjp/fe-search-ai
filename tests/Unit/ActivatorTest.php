@@ -274,6 +274,7 @@ class ActivatorTest extends TestCase {
 
 		$this->assertSame( 'openai_decision', $options['provider']['rerank'], 'New installs should default to the OpenAI decision reranker' );
 		$this->assertFalse( $options['rerank']['enabled'], 'Reranking should remain disabled by default because it incurs API costs' );
+		$this->assertSame( 50, $options['rerank']['candidate_limit'], 'New installs should default to 50 rerank candidates' );
 	}
 
 }

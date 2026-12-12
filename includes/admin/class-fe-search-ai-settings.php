@@ -547,6 +547,7 @@ class FE_Search_AI_Settings {
 		$initial_k              = isset( $rerank['initial_k'] ) ? (int) $rerank['initial_k'] : 50;
 		$keyword_initial_k      = isset( $rerank['keyword_initial_k'] ) ? min( max( (int) $rerank['keyword_initial_k'], 5 ), 200 ) : 100;
 		$hybrid_candidate_limit = isset( $rerank['hybrid_candidate_limit'] ) ? min( max( (int) $rerank['hybrid_candidate_limit'], 5 ), 200 ) : 50;
+		$candidate_limit        = isset( $rerank['candidate_limit'] ) ? min( max( (int) $rerank['candidate_limit'], 10 ), 200 ) : 50;
 		$timeout_sec            = isset( $rerank['timeout_sec'] ) ? (int) $rerank['timeout_sec'] : 15;
 		$rerank_provider        = sanitize_key( $this->options['provider']['rerank'] ?? 'cohere' );
 
@@ -649,7 +650,14 @@ class FE_Search_AI_Settings {
 					<th scope="row"><label for="fe_search_ai_hybrid_candidate_limit"><?php esc_html_e( 'Hybrid candidate limit', 'fe-search-ai' ); ?></label></th>
 					<td>
 						<input type="number" min="5" max="200" step="1" id="fe_search_ai_hybrid_candidate_limit" name="fe_search_ai_settings[rerank][hybrid_candidate_limit]" value="<?php echo esc_attr( $hybrid_candidate_limit ); ?>" class="small-text">
-						<p class="description"><?php esc_html_e( 'When hybrid search is enabled, retrieve this many candidates from both vector and keyword search before RRF and reranking.', 'fe-search-ai' ); ?></p>
+						<p class="description"><?php esc_html_e( 'When hybrid search is enabled, retrieve this many candidates from each of vector and keyword search before RRF. The merged candidate pool can be larger.', 'fe-search-ai' ); ?></p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="fe_search_ai_rerank_candidate_limit"><?php esc_html_e( 'Rerank candidate limit', 'fe-search-ai' ); ?></label></th>
+					<td>
+						<input type="number" min="10" max="200" step="1" id="fe_search_ai_rerank_candidate_limit" name="fe_search_ai_settings[rerank][candidate_limit]" value="<?php echo esc_attr( $candidate_limit ); ?>" class="small-text">
+						<p class="description"><?php esc_html_e( 'Maximum number of merged candidates sent to the selected rerank provider. Higher values can recover lower-ranked matches but increase API cost and latency.', 'fe-search-ai' ); ?></p>
 					</td>
 				</tr>
 				<tr>
@@ -2854,6 +2862,13 @@ class FE_Search_AI_Settings {
 			$hybrid_candidate_limit = 200;
 		}
 
+		$candidate_limit = absint( $rerank_input['candidate_limit'] ?? ( $existing_rerank['candidate_limit'] ?? 50 ) );
+		if ( $candidate_limit < 10 ) {
+			$candidate_limit = 10;
+		} elseif ( $candidate_limit > 200 ) {
+			$candidate_limit = 200;
+		}
+
 		$keyword_initial_k = absint( $rerank_input['keyword_initial_k'] ?? ( $existing_rerank['keyword_initial_k'] ?? 100 ) );
 		if ( $keyword_initial_k < 5 ) {
 			$keyword_initial_k = 5;
@@ -2866,6 +2881,7 @@ class FE_Search_AI_Settings {
 		$new_input['rerank']['initial_k']              = absint( $rerank_input['initial_k'] ?? ( $existing_rerank['initial_k'] ?? 50 ) );
 		$new_input['rerank']['keyword_initial_k']      = $keyword_initial_k;
 		$new_input['rerank']['hybrid_candidate_limit'] = $hybrid_candidate_limit;
+		$new_input['rerank']['candidate_limit']        = $candidate_limit;
 		$new_input['rerank']['timeout_sec']            = absint( $rerank_input['timeout_sec'] ?? ( $existing_rerank['timeout_sec'] ?? 15 ) );
 		$new_input['rerank']['model']                  = 'rerank-v3.5';
 

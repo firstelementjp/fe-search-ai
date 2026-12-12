@@ -264,7 +264,10 @@ class FE_Search_AI_Activator {
 
 		// Reranking remains opt-in because it incurs additional API usage.
 		if ( ! isset( $options['rerank'] ) || ! is_array( $options['rerank'] ) ) {
-			$options['rerank'] = [ 'enabled' => false ];
+			$options['rerank'] = [
+				'enabled'         => false,
+				'candidate_limit' => 50,
+			];
 		}
 
 		if ( ! isset( $options['sync'] ) || ! is_array( $options['sync'] ) ) {

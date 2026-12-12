@@ -294,6 +294,66 @@ class SettingsTest extends TestCase {
 	}
 
 	/**
+	 * Test sanitize_main_settings stores rerank candidate limit.
+	 *
+	 * @since 1.6.0
+	 * @return void
+	 */
+	public function test_sanitize_main_settings_rerank_candidate_limit() {
+		$settings = new \FESearchAI\Admin\FE_Search_AI_Settings();
+
+		$result = $settings->sanitize_main_settings(
+			[
+				'provider' => [],
+				'rerank'   => [
+					'candidate_limit' => '50',
+				],
+				'sync'     => [],
+				'vector'   => [],
+				'display'  => [],
+			]
+		);
+
+		$this->assertSame( 50, $result['rerank']['candidate_limit'], 'Rerank candidate limit should be saved' );
+	}
+
+	/**
+	 * Test sanitize_main_settings clamps rerank candidate limit.
+	 *
+	 * @since 1.6.0
+	 * @return void
+	 */
+	public function test_sanitize_main_settings_clamps_rerank_candidate_limit() {
+		$settings = new \FESearchAI\Admin\FE_Search_AI_Settings();
+
+		$high = $settings->sanitize_main_settings(
+			[
+				'provider' => [],
+				'rerank'   => [
+					'candidate_limit' => '999',
+				],
+				'sync'     => [],
+				'vector'   => [],
+				'display'  => [],
+			]
+		);
+		$low  = $settings->sanitize_main_settings(
+			[
+				'provider' => [],
+				'rerank'   => [
+					'candidate_limit' => '1',
+				],
+				'sync'     => [],
+				'vector'   => [],
+				'display'  => [],
+			]
+		);
+
+		$this->assertSame( 200, $high['rerank']['candidate_limit'], 'Rerank candidate limit should be capped at 200' );
+		$this->assertSame( 10, $low['rerank']['candidate_limit'], 'Rerank candidate limit should have a minimum of 10' );
+	}
+
+	/**
 	 * Test sanitize_main_settings clamps the advanced retention settings.
 	 *
 	 * @since 1.2.0

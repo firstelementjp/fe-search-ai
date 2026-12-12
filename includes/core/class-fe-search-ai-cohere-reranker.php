@@ -143,6 +143,29 @@ class FE_Search_AI_Cohere_Reranker {
 		$provider      = isset( $settings['provider'] ) && is_array( $settings['provider'] ) ? $settings['provider'] : [];
 		$provider_slug = sanitize_key( $provider['rerank'] ?? 'cohere' );
 
+		$candidate_limit = isset( $rerank['candidate_limit'] ) ? (int) $rerank['candidate_limit'] : 50;
+		if ( $candidate_limit <= 0 ) {
+			$candidate_limit = 50;
+		}
+
+		/**
+		 * Filters how many merged retrieval candidates are sent to the selected rerank provider.
+		 *
+		 * The configured setting applies to all rerank providers before provider-specific
+		 * processing. Higher values can recover lower-ranked matches but increase API cost
+		 * and latency.
+		 *
+		 * @since 1.6.0
+		 * @param int    $candidate_limit Maximum number of candidates to send. Default 50.
+		 * @param string $question        User question.
+		 * @param string $provider_slug   Selected rerank provider slug.
+		 */
+		$candidate_limit = (int) apply_filters( 'fe_search_ai_rerank_candidate_limit', $candidate_limit, $question, $provider_slug );
+		$candidate_limit = min( 400, max( 1, $candidate_limit ) );
+		if ( count( $chunks ) > $candidate_limit ) {
+			$chunks = array_slice( $chunks, 0, $candidate_limit );
+		}
+
 		if ( 'openai_decision' === $provider_slug ) {
 			return FE_Search_AI_OpenAI_Decision_Reranker::maybe_rerank_chunks( $chunks, $question );
 		}
@@ -166,10 +189,11 @@ class FE_Search_AI_Cohere_Reranker {
 				$chunks,
 				$question,
 				[
-					'provider'    => $provider_slug,
-					'top_n'       => $top_n,
-					'timeout_sec' => isset( $rerank['timeout_sec'] ) ? (int) $rerank['timeout_sec'] : 15,
-					'sequence_id' => $sequence_id,
+					'provider'        => $provider_slug,
+					'top_n'           => $top_n,
+					'candidate_limit' => $candidate_limit,
+					'timeout_sec'     => isset( $rerank['timeout_sec'] ) ? (int) $rerank['timeout_sec'] : 15,
+					'sequence_id'     => $sequence_id,
 				]
 			);
 			if ( is_array( $custom_result ) ) {

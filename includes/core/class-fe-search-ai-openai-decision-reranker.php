@@ -141,13 +141,14 @@ class FE_Search_AI_OpenAI_Decision_Reranker {
 		 * Filters how many candidates are sent to the decision-model reranker.
 		 *
 		 * Candidates beyond this limit remain in the original order after the
-		 * scored candidates. The OpenAI Decisions API accepts up to 400
-		 * questions per request, but the lower default helps control cost.
+		 * scored candidates. The shared rerank dispatcher normally applies the
+		 * configured candidate limit before calling this provider; this filter
+		 * remains available for provider-specific further restriction.
 		 *
 		 * @since 1.6.0
-		 * @param int $limit Maximum number of candidates to score. Default 100.
+		 * @param int $limit Maximum number of candidates to score. Default 400.
 		 */
-		$candidate_limit = (int) apply_filters( 'fe_search_ai_decision_rerank_candidate_limit', 100 );
+		$candidate_limit = (int) apply_filters( 'fe_search_ai_decision_rerank_candidate_limit', 400 );
 		$candidate_limit = min( 400, max( 1, $candidate_limit ) );
 
 		$scored_documents = array_slice( $documents, 0, $candidate_limit );
