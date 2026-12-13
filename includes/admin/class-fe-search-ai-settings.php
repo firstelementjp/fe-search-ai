@@ -468,8 +468,7 @@ class FE_Search_AI_Settings {
 		// Sync Targets Section
 		add_settings_section( 'fe_search_ai_sync_options_section', __( 'Content to Sync', 'fe-search-ai' ), null, $page_slug );
 		add_settings_field( 'fe_search_ai_sync_options', __( 'Sync Targets', 'fe-search-ai' ), [ $this, 'sync_options_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
-		add_settings_field( 'fe_search_ai_include_post_ids', __( 'Only Sync Specific Posts', 'fe-search-ai' ), [ $this, 'include_post_ids_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
-		add_settings_field( 'fe_search_ai_exclude_post_ids', __( 'Exclude Specific Posts', 'fe-search-ai' ), [ $this, 'exclude_post_ids_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
+		add_settings_field( 'fe_search_ai_post_id_filter', __( 'Specific Post IDs', 'fe-search-ai' ), [ $this, 'post_id_filter_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
 		add_settings_field( 'fe_search_ai_vector_store', __( 'Data Storage', 'fe-search-ai' ), [ $this, 'vector_store_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
 		add_settings_field( 'fe_search_ai_use_summary_for_embedding', __( 'Embeddings from Summaries', 'fe-search-ai' ), [ $this, 'use_summary_for_embedding_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
 		add_settings_field( 'fe_search_ai_sync_limit', __( 'Sync Limit', 'fe-search-ai' ), [ $this, 'sync_limit_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
@@ -2421,54 +2420,57 @@ class FE_Search_AI_Settings {
 	}
 
 	/**
-	 * Renders the input field for limiting sync to specific post IDs.
+	 * Renders the include/exclude filter for specific post IDs.
 	 *
-	 * When any IDs are provided here, general post-type based sync rules
-	 * are ignored and only the specified posts are synchronized.
+	 * The unified control stores values in the legacy include/exclude keys so
+	 * existing sync logic and integrations continue to read the same format.
 	 *
-	 * @since 0.9.0
+	 * @since 1.6.0
 	 * @return void
 	 */
-	public function include_post_ids_field_html() {
+	public function post_id_filter_field_html() {
 		$sync_options = $this->options['sync'] ?? [];
-		$ids          = $sync_options['include']['ids'] ?? '';
-		?>
-		<input
-			type="text"
-			name="fe_search_ai_settings[sync][include][ids]"
-			value="<?php echo esc_attr( $ids ); ?>"
-			class="regular-text"
-		>
-		<p class="description">
-			<?php echo wp_kses_post( __( 'If you want to sync only certain posts, enter the post IDs separated by commas (e.g. 10, 25, 103).<br><strong>Note:</strong> When you enter post IDs here, only those posts are prioritized as sync targets. The per-post-type “Sync Targets” settings (which metadata to include, etc.) are still applied.', 'fe-search-ai' ) ); ?>
-		</p>
-		<?php
-	}
+		$raw_include  = $sync_options['include'] ?? [];
+		$raw_exclude  = $sync_options['exclude'] ?? [];
 
-	/**
-	 * Renders the input field for excluding specific post IDs from sync.
-	 *
-	 * Posts whose IDs are entered here will be skipped even if they match
-	 * the post-type based inclusion rules.
-	 *
-	 * @since 0.9.0
-	 * @return void
-	 */
-	public function exclude_post_ids_field_html() {
-		$sync_options = $this->options['sync'] ?? [];
-		$ids          = $sync_options['exclude']['ids'] ?? '';
+		if ( ! is_array( $raw_include ) ) {
+			$raw_include = [ 'ids' => $raw_include ];
+		}
+		if ( ! is_array( $raw_exclude ) ) {
+			$raw_exclude = [ 'ids' => $raw_exclude ];
+		}
+
+		$include_ids = (string) ( $raw_include['ids'] ?? '' );
+		$exclude_ids = (string) ( $raw_exclude['ids'] ?? '' );
+		$behavior    = '' !== trim( $include_ids ) ? 'include' : 'exclude';
+		if ( '' === trim( $include_ids ) && '' === trim( $exclude_ids ) ) {
+			$behavior = 'include';
+		}
+		$ids = 'include' === $behavior ? $include_ids : $exclude_ids;
 		?>
-		<input
-			type="text"
-			name="fe_search_ai_settings[sync][exclude][ids]"
-			value="<?php echo esc_attr( $ids ); ?>"
-			class="regular-text"
-		>
-		<p class="description">
-			<?php
-			esc_html_e( 'If you want to exclude posts from synchronization, enter the post IDs separated by commas (e.g., 15, 30).', 'fe-search-ai' );
-			?>
-		</p>
+		<fieldset>
+			<div style="margin-bottom: 0.5em;">
+				<label style="margin-right: 1em;">
+					<input type="radio" name="fe_search_ai_settings[sync][post_id_filter][behavior]" value="include" <?php checked( $behavior, 'include' ); ?>>
+					<?php esc_html_e( 'Include only specified post IDs', 'fe-search-ai' ); ?>
+				</label>
+				<label>
+					<input type="radio" name="fe_search_ai_settings[sync][post_id_filter][behavior]" value="exclude" <?php checked( $behavior, 'exclude' ); ?>>
+					<?php esc_html_e( 'Exclude specified post IDs', 'fe-search-ai' ); ?>
+				</label>
+			</div>
+			<input
+				type="text"
+				name="fe_search_ai_settings[sync][post_id_filter][ids]"
+				value="<?php echo esc_attr( $ids ); ?>"
+				class="regular-text"
+				placeholder="<?php esc_attr_e( 'e.g.', 'fe-search-ai' ); ?> 10,25,103"
+			>
+			<p class="description">
+				<?php esc_html_e( 'Comma-separated post IDs. Leave empty to disable this filter.', 'fe-search-ai' ); ?>
+				<?php esc_html_e( 'When including posts, only those posts are synchronized; the per-post-type Sync Targets settings still control which metadata is included.', 'fe-search-ai' ); ?>
+			</p>
+		</fieldset>
 		<?php
 	}
 
@@ -2945,18 +2947,33 @@ class FE_Search_AI_Settings {
 		$new_input['sync']['import_sync']   = ! empty( $sync_input['import_sync'] );
 		// Per-post-type targets (post types, taxonomies, custom fields).
 		$new_input['sync']['targets'] = $this->sanitize_sync_targets( $sync_input['targets'] ?? [] );
-		// Normalize include / exclude to arrays before accessing ['ids'] to avoid TypeError
-		$raw_include = $sync_input['include'] ?? [];
-		if ( ! is_array( $raw_include ) ) {
-			$raw_include = [ 'ids' => $raw_include ];
+		// The settings UI submits a unified post ID filter. Keep writing the legacy
+		// include/exclude keys because sync logic and external integrations read them.
+		$raw_post_id_filter = $sync_input['post_id_filter'] ?? null;
+		if ( is_array( $raw_post_id_filter ) ) {
+			$post_id_behavior = in_array( $raw_post_id_filter['behavior'] ?? '', [ 'include', 'exclude' ], true ) ? $raw_post_id_filter['behavior'] : 'include';
+			$post_ids         = $this->sanitize_numeric_string( $raw_post_id_filter['ids'] ?? '' );
+
+			if ( 'exclude' === $post_id_behavior ) {
+				$new_input['sync']['include']['ids'] = '';
+				$new_input['sync']['exclude']['ids'] = $post_ids;
+			} else {
+				$new_input['sync']['include']['ids'] = $post_ids;
+				$new_input['sync']['exclude']['ids'] = '';
+			}
+		} else {
+			// Preserve support for legacy form submissions that still send separate fields.
+			$raw_include = $sync_input['include'] ?? [];
+			if ( ! is_array( $raw_include ) ) {
+				$raw_include = [ 'ids' => $raw_include ];
+			}
+			$raw_exclude = $sync_input['exclude'] ?? [];
+			if ( ! is_array( $raw_exclude ) ) {
+				$raw_exclude = [ 'ids' => $raw_exclude ];
+			}
+			$new_input['sync']['include']['ids'] = $this->sanitize_numeric_string( $raw_include['ids'] ?? '' );
+			$new_input['sync']['exclude']['ids'] = $this->sanitize_numeric_string( $raw_exclude['ids'] ?? '' );
 		}
-		$raw_exclude = $sync_input['exclude'] ?? [];
-		if ( ! is_array( $raw_exclude ) ) {
-			$raw_exclude = [ 'ids' => $raw_exclude ];
-		}
-		// Include and exclude IDs are stored in the sync settings.
-		$new_input['sync']['include']['ids'] = $this->sanitize_numeric_string( $raw_include['ids'] ?? '' );
-		$new_input['sync']['exclude']['ids'] = $this->sanitize_numeric_string( $raw_exclude['ids'] ?? '' );
 
 		// Vector Store / Qdrant (Free)
 		$existing_vector = $new_input['vector'] ?? [];

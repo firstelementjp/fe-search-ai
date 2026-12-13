@@ -316,6 +316,9 @@ class SettingsTest extends TestCase {
 		$this->assertNotFalse( $data_start, 'Data tab content should exist' );
 		$data_html = substr( $html, $data_start, $search_start - $data_start );
 		$this->assertStringContainsString( 'fe_search_ai_settings[vector][qdrant][endpoint]', $data_html, 'Qdrant settings should be in Data tab' );
+		$this->assertStringContainsString( 'fe_search_ai_settings[sync][post_id_filter][behavior]', $data_html, 'Unified post ID filter should be in Data tab' );
+		$this->assertStringNotContainsString( 'fe_search_ai_settings[sync][include][ids]', $data_html, 'Separate include IDs field should not be rendered' );
+		$this->assertStringNotContainsString( 'fe_search_ai_settings[sync][exclude][ids]', $data_html, 'Separate exclude IDs field should not be rendered' );
 
 		$advanced_start = strpos( $html, '<div id="tab_advanced" class="tab-content">' );
 		$this->assertNotFalse( $advanced_start, 'Advanced tab content should exist' );
@@ -480,6 +483,132 @@ class SettingsTest extends TestCase {
 		$this->assertSame( 30, $result_enabled['advanced']['log_retention_days'], 'Log retention should be saved' );
 		$this->assertTrue( $result_enabled['advanced']['retrieval_trace_persistence'], 'Trace persistence checkbox should be true' );
 		$this->assertSame( 7, $result_enabled['advanced']['retrieval_trace_retention_days'], 'Trace retention should be saved' );
+	}
+
+	/**
+	 * Test the unified post ID filter stores include IDs in the legacy format.
+	 *
+	 * @since 1.6.0
+	 * @return void
+	 */
+	public function test_sanitize_main_settings_post_id_filter_include() {
+		update_option(
+			'fe_search_ai_settings',
+			[
+				'sync' => [
+					'include' => [ 'ids' => '111' ],
+					'exclude' => [ 'ids' => '222' ],
+				],
+			]
+		);
+
+		$settings = new \FESearchAI\Admin\FE_Search_AI_Settings();
+		$result   = $settings->sanitize_main_settings(
+			[
+				'provider' => [],
+				'rerank'   => [],
+				'sync'     => [
+					'post_id_filter' => [
+						'behavior' => 'include',
+						'ids'      => '１２３，４５６',
+					],
+				],
+				'vector'   => [],
+				'display'  => [],
+			]
+		);
+
+		$this->assertSame( '123,456', $result['sync']['include']['ids'], 'Include IDs should be sanitized and stored' );
+		$this->assertSame( '', $result['sync']['exclude']['ids'], 'Exclude IDs should be cleared when include is selected' );
+	}
+
+	/**
+	 * Test the unified post ID filter stores exclude IDs in the legacy format.
+	 *
+	 * @since 1.6.0
+	 * @return void
+	 */
+	public function test_sanitize_main_settings_post_id_filter_exclude() {
+		update_option(
+			'fe_search_ai_settings',
+			[
+				'sync' => [
+					'include' => [ 'ids' => '111' ],
+					'exclude' => [ 'ids' => '' ],
+				],
+			]
+		);
+
+		$settings = new \FESearchAI\Admin\FE_Search_AI_Settings();
+		$result   = $settings->sanitize_main_settings(
+			[
+				'provider' => [],
+				'rerank'   => [],
+				'sync'     => [
+					'post_id_filter' => [
+						'behavior' => 'exclude',
+						'ids'      => '15, 30',
+					],
+				],
+				'vector'   => [],
+				'display'  => [],
+			]
+		);
+
+		$this->assertSame( '', $result['sync']['include']['ids'], 'Include IDs should be cleared when exclude is selected' );
+		$this->assertSame( '15,30', $result['sync']['exclude']['ids'], 'Exclude IDs should be sanitized and stored' );
+	}
+
+	/**
+	 * Test legacy separate include and exclude submissions remain supported.
+	 *
+	 * @since 1.6.0
+	 * @return void
+	 */
+	public function test_sanitize_main_settings_legacy_post_id_fields() {
+		$settings = new \FESearchAI\Admin\FE_Search_AI_Settings();
+		$result   = $settings->sanitize_main_settings(
+			[
+				'provider' => [],
+				'rerank'   => [],
+				'sync'     => [
+					'include' => [ 'ids' => '10,25' ],
+					'exclude' => [ 'ids' => '30' ],
+				],
+				'vector'   => [],
+				'display'  => [],
+			]
+		);
+
+		$this->assertSame( '10,25', $result['sync']['include']['ids'], 'Legacy include IDs should still be accepted' );
+		$this->assertSame( '30', $result['sync']['exclude']['ids'], 'Legacy exclude IDs should still be accepted' );
+	}
+
+	/**
+	 * Test saved exclude IDs select the exclude behavior in the unified control.
+	 *
+	 * @since 1.6.0
+	 * @return void
+	 */
+	public function test_post_id_filter_field_uses_saved_exclude_ids() {
+		update_option(
+			'fe_search_ai_settings',
+			[
+				'sync' => [
+					'include' => [ 'ids' => '' ],
+					'exclude' => [ 'ids' => '15,30' ],
+				],
+			]
+		);
+
+		$settings = new \FESearchAI\Admin\FE_Search_AI_Settings();
+		ob_start();
+		$settings->post_id_filter_field_html();
+		$html = ob_get_clean();
+
+		$this->assertStringContainsString( 'name="fe_search_ai_settings[sync][post_id_filter][ids]"', $html, 'Unified ID input should be rendered' );
+		$this->assertStringContainsString( 'value="15,30"', $html, 'Saved exclude IDs should populate the unified input' );
+		$this->assertMatchesRegularExpression( "/value=\"exclude\"\\s+checked='checked'/", $html, 'Exclude radio should be checked' );
 	}
 
 	/**
