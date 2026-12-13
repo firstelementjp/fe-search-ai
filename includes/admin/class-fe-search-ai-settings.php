@@ -219,16 +219,6 @@ class FE_Search_AI_Settings {
 						do_action( 'fe_search_ai_after_search_settings_fields', $is_pro );
 						?>
 
-						<?php
-						$locale = get_locale();
-						if ( 'ja' === $locale || 'ja_JP' === $locale ) :
-							?>
-							<?php do_settings_sections( 'fe_search_ai_japanese_tokenizer_section' ); ?>
-							<table class="form-table">
-								<?php do_settings_fields( 'fe-search-ai', 'fe_search_ai_japanese_tokenizer_section' ); ?>
-							</table>
-						<?php endif; ?>
-
 						<?php do_settings_sections( 'fe_search_ai_rerank_section' ); ?>
 						<table class="form-table">
 							<?php do_settings_fields( 'fe-search-ai', 'fe_search_ai_rerank_section' ); ?>
@@ -470,6 +460,10 @@ class FE_Search_AI_Settings {
 		add_settings_field( 'fe_search_ai_sync_options', __( 'Sync Targets', 'fe-search-ai' ), [ $this, 'sync_options_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
 		add_settings_field( 'fe_search_ai_post_id_filter', __( 'Specific Post IDs', 'fe-search-ai' ), [ $this, 'post_id_filter_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
 		add_settings_field( 'fe_search_ai_vector_store', __( 'Data Storage', 'fe-search-ai' ), [ $this, 'vector_store_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
+		$locale = get_locale();
+		if ( 'ja' === $locale || 'ja_JP' === $locale ) {
+			add_settings_field( 'fe_search_ai_japanese_tokenizer', __( 'Japanese Tokenizer', 'fe-search-ai' ), [ $this, 'japanese_tokenizer_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
+		}
 		add_settings_field( 'fe_search_ai_use_summary_for_embedding', __( 'Embeddings from Summaries', 'fe-search-ai' ), [ $this, 'use_summary_for_embedding_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
 		add_settings_field( 'fe_search_ai_sync_limit', __( 'Sync Limit', 'fe-search-ai' ), [ $this, 'sync_limit_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
 		add_settings_field( 'fe_search_ai_batch_size', __( 'Batch Size', 'fe-search-ai' ), [ $this, 'batch_size_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
@@ -521,13 +515,6 @@ class FE_Search_AI_Settings {
 		add_settings_section( 'fe_search_ai_search_section', __( 'Search Behavior', 'fe-search-ai' ), null, $page_slug );
 		add_settings_field( 'fe_search_ai_hybrid_search', __( 'Hybrid Search', 'fe-search-ai' ), [ $this, 'hybrid_search_field_html' ], $page_slug, 'fe_search_ai_search_section' );
 		add_settings_field( 'fe_search_ai_contextual_query', __( 'Contextual Query Expansion', 'fe-search-ai' ), [ $this, 'contextual_query_field_html' ], $page_slug, 'fe_search_ai_search_section' );
-
-		// Japanese Tokenizer Section
-		$locale = get_locale();
-		if ( 'ja' === $locale || 'ja_JP' === $locale ) {
-			add_settings_section( 'fe_search_ai_japanese_tokenizer_section', __( 'Japanese Tokenizer', 'fe-search-ai' ), null, $page_slug );
-			add_settings_field( 'fe_search_ai_japanese_tokenizer', __( 'Japanese Tokenizer', 'fe-search-ai' ), [ $this, 'japanese_tokenizer_field_html' ], $page_slug, 'fe_search_ai_japanese_tokenizer_section' );
-		}
 
 		// Reranker Tuning Section
 		add_settings_section( 'fe_search_ai_rerank_section', __( 'Reranker Tuning', 'fe-search-ai' ), null, $page_slug );

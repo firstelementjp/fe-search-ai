@@ -328,6 +328,59 @@ class SettingsTest extends TestCase {
 	}
 
 	/**
+	 * Test the Japanese tokenizer field is rendered in the Data tab before summary embeddings.
+	 *
+	 * @since 1.6.0
+	 * @return void
+	 */
+	public function test_japanese_tokenizer_field_is_in_data_tab_before_summary_embeddings() {
+		if ( ! function_exists( 'submit_button' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/template.php';
+		}
+
+		$locale_filter = static function () {
+			return 'ja_JP';
+		};
+		add_filter( 'locale', $locale_filter );
+
+		// Reset Settings API globals so repeated test registrations do not affect field order.
+		global $wp_settings_fields, $wp_settings_sections;
+		$wp_settings_fields   = [];
+		$wp_settings_sections = [];
+
+		$settings = new \FESearchAI\Admin\FE_Search_AI_Settings();
+		$settings->settings_init();
+
+		ob_start();
+		\FESearchAI\Admin\FE_Search_AI_Settings::render_page();
+		$html = ob_get_clean();
+
+		remove_filter( 'locale', $locale_filter );
+		remove_filter( 'sanitize_option_fe_search_ai_settings', [ $settings, 'sanitize_main_settings' ] );
+		remove_filter( 'sanitize_option_fe_search_ai_site_info', [ $settings, 'sanitize_site_info' ] );
+		remove_filter( 'sanitize_option_fe_search_ai_custom_prompts', [ $settings, 'sanitize_custom_prompts' ] );
+
+		$data_start   = strpos( $html, '<div id="tab_sync" class="tab-content">' );
+		$search_start = strpos( $html, '<div id="tab_search" class="tab-content">' );
+		$display_start = strpos( $html, '<div id="tab_display" class="tab-content">' );
+		$this->assertNotFalse( $data_start, 'Data tab content should exist' );
+		$this->assertNotFalse( $search_start, 'Search tab content should exist' );
+		$this->assertNotFalse( $display_start, 'Display tab content should exist' );
+
+		$data_html   = substr( $html, $data_start, $search_start - $data_start );
+		$search_html = substr( $html, $search_start, $display_start - $search_start );
+
+		$this->assertStringContainsString( 'fe_search_ai_settings[tokenizer][ja][engine]', $data_html, 'Japanese tokenizer should be rendered in Data tab' );
+		$this->assertStringNotContainsString( 'fe_search_ai_settings[tokenizer][ja][engine]', $search_html, 'Japanese tokenizer should not remain in Search tab' );
+		$this->assertLessThan(
+			strpos( $data_html, 'fe_search_ai_settings[sync][use_summary_for_embedding]' ),
+			strpos( $data_html, 'fe_search_ai_settings[tokenizer][ja][engine]' ),
+			'Japanese tokenizer should appear before summary embeddings'
+		);
+		$this->assertStringNotContainsString( 'Japanese Tokenizer Status', $data_html, 'Built-in tokenizer status should not duplicate the setting' );
+	}
+
+	/**
 	 * Test sanitize_main_settings stores hybrid candidate limit.
 	 *
 	 * @since 1.0.0
