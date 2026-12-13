@@ -306,6 +306,11 @@ class SettingsTest extends TestCase {
 		$this->assertStringContainsString( 'fe_search_ai_settings[advanced][contextual_query]', $search_html, 'Contextual query expansion should be in Search tab' );
 		$this->assertStringContainsString( 'fe_search_ai_settings[vector][hybrid_search]', $search_html, 'Hybrid search should be in Search tab' );
 		$this->assertStringContainsString( 'fe_search_ai_settings[rerank][top_n]', $search_html, 'Reranker tuning should be in Search tab' );
+		$this->assertLessThan(
+			strpos( $search_html, 'fe_search_ai_settings[advanced][contextual_query]' ),
+			strpos( $search_html, 'fe_search_ai_settings[vector][hybrid_search]' ),
+			'Hybrid search should appear before contextual query expansion'
+		);
 
 		$data_start = strpos( $html, '<div id="tab_sync" class="tab-content">' );
 		$this->assertNotFalse( $data_start, 'Data tab content should exist' );

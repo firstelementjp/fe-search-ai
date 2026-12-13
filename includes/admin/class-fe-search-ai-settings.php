@@ -520,8 +520,8 @@ class FE_Search_AI_Settings {
 		// Search Tab
 		// ------------------
 		add_settings_section( 'fe_search_ai_search_section', __( 'Search Behavior', 'fe-search-ai' ), null, $page_slug );
-		add_settings_field( 'fe_search_ai_contextual_query', __( 'Contextual Query Expansion', 'fe-search-ai' ), [ $this, 'contextual_query_field_html' ], $page_slug, 'fe_search_ai_search_section' );
 		add_settings_field( 'fe_search_ai_hybrid_search', __( 'Hybrid Search', 'fe-search-ai' ), [ $this, 'hybrid_search_field_html' ], $page_slug, 'fe_search_ai_search_section' );
+		add_settings_field( 'fe_search_ai_contextual_query', __( 'Contextual Query Expansion', 'fe-search-ai' ), [ $this, 'contextual_query_field_html' ], $page_slug, 'fe_search_ai_search_section' );
 
 		// Japanese Tokenizer Section
 		$locale = get_locale();
