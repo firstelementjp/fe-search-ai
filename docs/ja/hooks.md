@@ -169,6 +169,7 @@ add_filter(
 | ---------------------------------------------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------- |
 | `fe_search_ai_settings_tabs`                         | なし                                                  | 設定画面のナビゲーションタブ内。                                                 |
 | `fe_search_ai_settings_tabs_content`                 | なし                                                  | 設定コンテンツ領域の末尾。`fe_search_ai_settings_tabs`と組み合わせて使用します。 |
+| `fe_search_ai_before_rerank_settings_fields`          | `bool $is_pro`                                        | 「プロバイダー」タブのリランクプロバイダー項目前。                                             |
 | `fe_search_ai_after_api_settings_fields`             | なし                                                  | 「プロバイダー」タブの全フィールド後。                                           |
 | `fe_search_ai_after_vector_store_settings_fields`    | `bool $is_pro`                                        | 「同期」タブのベクトルストア項目後。                                             |
 | `fe_search_ai_after_display_embed_settings_fields`   | なし                                                  | 埋め込み表示項目後。                                                             |

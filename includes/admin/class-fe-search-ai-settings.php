@@ -164,6 +164,22 @@ class FE_Search_AI_Settings {
 							<?php do_settings_fields( 'fe-search-ai', 'fe_search_ai_embedding_section' ); ?>
 						</table>
 
+						<?php
+						/**
+						 * Fires before the rerank provider fields in the Providers tab.
+						 *
+						 * Allows add-ons to insert provider-selection controls for retrieval
+						 * pipeline features that run before reranking.
+						 *
+						 * @since 1.6.0
+						 *
+						 * @param bool $is_pro Whether the Pro plugin is active.
+						 */
+						// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+						// Hook name is properly prefixed with fe_search_ai_.
+						do_action( 'fe_search_ai_before_rerank_settings_fields', $is_pro );
+						?>
+
 						<?php do_settings_sections( 'fe_search_ai_rerank_provider_section' ); ?>
 						<table class="form-table">
 							<?php do_settings_fields( 'fe-search-ai', 'fe_search_ai_rerank_provider_section' ); ?>

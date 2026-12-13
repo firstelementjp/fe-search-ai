@@ -395,6 +395,53 @@ class SettingsTest extends TestCase {
 	}
 
 	/**
+	 * Test the pre-rerank settings hook renders before the rerank provider field.
+	 *
+	 * @since 1.6.0
+	 * @return void
+	 */
+	public function test_before_rerank_settings_fields_hook_position() {
+		if ( ! function_exists( 'submit_button' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/template.php';
+		}
+
+		// Reset Settings API globals so repeated test registrations do not affect field order.
+		global $wp_settings_fields, $wp_settings_sections;
+		$wp_settings_fields   = [];
+		$wp_settings_sections = [];
+
+		$settings = new \FESearchAI\Admin\FE_Search_AI_Settings();
+		$settings->settings_init();
+
+		$marker_callback = static function ( $is_pro ) {
+			unset( $is_pro );
+			echo '<div id="fe-search-ai-test-before-rerank"></div>';
+		};
+		add_action( 'fe_search_ai_before_rerank_settings_fields', $marker_callback );
+
+		ob_start();
+		\FESearchAI\Admin\FE_Search_AI_Settings::render_page();
+		$html = ob_get_clean();
+
+		remove_action( 'fe_search_ai_before_rerank_settings_fields', $marker_callback );
+		remove_filter( 'sanitize_option_fe_search_ai_settings', [ $settings, 'sanitize_main_settings' ] );
+		remove_filter( 'sanitize_option_fe_search_ai_site_info', [ $settings, 'sanitize_site_info' ] );
+		remove_filter( 'sanitize_option_fe_search_ai_custom_prompts', [ $settings, 'sanitize_custom_prompts' ] );
+
+		$provider_start = strpos( $html, '<div id="tab_provider" class="tab-content">' );
+		$data_start     = strpos( $html, '<div id="tab_sync" class="tab-content">' );
+		$this->assertNotFalse( $provider_start, 'Providers tab content should exist' );
+		$this->assertNotFalse( $data_start, 'Data tab content should exist' );
+		$provider_html = substr( $html, $provider_start, $data_start - $provider_start );
+
+		$marker_pos = strpos( $provider_html, 'fe-search-ai-test-before-rerank' );
+		$rerank_pos = strpos( $provider_html, 'id="fe_search_ai_rerank_provider"' );
+		$this->assertNotFalse( $marker_pos, 'Pre-rerank hook output should be rendered' );
+		$this->assertNotFalse( $rerank_pos, 'Rerank provider field should be rendered' );
+		$this->assertLessThan( $rerank_pos, $marker_pos, 'Pre-rerank hook output should appear before the rerank provider field' );
+	}
+
+	/**
 	 * Test sanitize_main_settings stores hybrid candidate limit.
 	 *
 	 * @since 1.0.0

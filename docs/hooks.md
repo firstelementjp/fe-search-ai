@@ -171,6 +171,7 @@ Callbacks that output markup must escape their output appropriately.
 | ---------------------------------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | `fe_search_ai_settings_tabs`                         | None                                                  | Inside the settings navigation tab wrapper.                                              |
 | `fe_search_ai_settings_tabs_content`                 | None                                                  | At the end of the settings content container; pair it with `fe_search_ai_settings_tabs`. |
+| `fe_search_ai_before_rerank_settings_fields`          | `bool $is_pro`                                        | Before rerank provider fields in the Providers tab.                                            |
 | `fe_search_ai_after_api_settings_fields`             | None                                                  | After all fields in the Providers tab.                                                   |
 | `fe_search_ai_after_vector_store_settings_fields`    | `bool $is_pro`                                        | After vector-store fields in the Sync tab.                                               |
 | `fe_search_ai_after_display_embed_settings_fields`   | None                                                  | After embedded-display fields.                                                           |
