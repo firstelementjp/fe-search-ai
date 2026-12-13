@@ -1916,3 +1916,29 @@ msgstr "%1$sAPIキー設定セクション%2$sでOpenAI APIキーを設定して
 #, php-format
 msgid "Please configure the API key for the selected rerank provider in the %1$sAPI Keys section%2$s."
 msgstr "%1$sAPIキー設定セクション%2$sで、選択したリランクプロバイダーのAPIキーを設定してください。"
+
+#: includes/admin/class-fe-search-ai-settings.php:116
+msgid "Search"
+msgstr "検索"
+
+#: includes/admin/class-fe-search-ai-settings.php:522
+msgid "Search Behavior"
+msgstr "検索動作"
+
+#: includes/admin/class-fe-search-ai-settings.php:700
+msgid "Please configure the Qdrant endpoint, API key, and collection below."
+msgstr "以下でQdrantエンドポイント、APIキー、コレクションを設定してください。"
+
+#: includes/admin/class-fe-search-ai-settings.php:707
+msgid "Qdrant connection settings are configured below."
+msgstr "Qdrant接続設定は以下にあります。"
+
+#: includes/admin/class-fe-search-ai-settings.php:709
+msgid "To use Qdrant, configure the endpoint, API key, and collection below."
+msgstr "Qdrantを使用するには、以下でエンドポイント、APIキー、コレクションを設定してください。"
+
+#. translators: 1: opening link tag, 2: closing link tag
+#: includes/admin/class-fe-search-ai-settings.php:700
+#, php-format
+msgid "Hybrid Search is enabled in the %1$sSearch tab%2$s, so both storage backends are required."
+msgstr "%1$s検索タブ%2$sでハイブリッド検索が有効になっているため、両方のストレージバックエンドが必要です。"

@@ -1956,3 +1956,29 @@ msgstr ""
 #, php-format
 msgid "Please configure the API key for the selected rerank provider in the %1$sAPI Keys section%2$s."
 msgstr ""
+
+#: includes/admin/class-fe-search-ai-settings.php:116
+msgid "Search"
+msgstr ""
+
+#: includes/admin/class-fe-search-ai-settings.php:522
+msgid "Search Behavior"
+msgstr ""
+
+#: includes/admin/class-fe-search-ai-settings.php:700
+msgid "Please configure the Qdrant endpoint, API key, and collection below."
+msgstr ""
+
+#: includes/admin/class-fe-search-ai-settings.php:707
+msgid "Qdrant connection settings are configured below."
+msgstr ""
+
+#: includes/admin/class-fe-search-ai-settings.php:709
+msgid "To use Qdrant, configure the endpoint, API key, and collection below."
+msgstr ""
+
+#. translators: 1: opening link tag, 2: closing link tag
+#: includes/admin/class-fe-search-ai-settings.php:700
+#, php-format
+msgid "Hybrid Search is enabled in the %1$sSearch tab%2$s, so both storage backends are required."
+msgstr ""

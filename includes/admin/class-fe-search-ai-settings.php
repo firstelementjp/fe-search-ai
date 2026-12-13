@@ -113,6 +113,7 @@ class FE_Search_AI_Settings {
 				<?php endif; ?>
 				<a href="#tab_prompt" class="nav-tab"><?php esc_html_e( 'Prompts', 'fe-search-ai' ); ?></a>
 				<a href="#tab_sync" class="nav-tab"><?php esc_html_e( 'Data', 'fe-search-ai' ); ?></a>
+				<a href="#tab_search" class="nav-tab"><?php esc_html_e( 'Search', 'fe-search-ai' ); ?></a>
 				<a href="#tab_display" class="nav-tab"><?php esc_html_e( 'Display', 'fe-search-ai' ); ?></a>
 				<a href="#tab_privacy" class="nav-tab"><?php esc_html_e( 'Privacy', 'fe-search-ai' ); ?></a>
 				<?php if ( class_exists( '\\FESearchAI\\Pro\\Admin\\FE_Search_AI_Pro_Settings' ) ) : ?>
@@ -175,6 +176,10 @@ class FE_Search_AI_Settings {
 						<table class="form-table">
 							<?php do_settings_fields( 'fe-search-ai', 'fe_search_ai_sync_options_section' ); ?>
 						</table>
+						<?php do_settings_sections( 'fe_search_ai_qdrant_section' ); ?>
+						<table class="form-table">
+							<?php do_settings_fields( 'fe-search-ai', 'fe_search_ai_qdrant_section' ); ?>
+						</table>
 
 						<?php do_settings_sections( 'fe_search_ai_sync_ui_section' ); ?>
 						<table class="form-table">
@@ -195,11 +200,39 @@ class FE_Search_AI_Settings {
 						<table class="form-table">
 							<?php do_settings_fields( 'fe-search-ai', 'fe_search_ai_vector_store_section' ); ?>
 						</table>
+
 						<?php
 						// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
 						// Hook name is properly prefixed with fe_search_ai_.
 						do_action( 'fe_search_ai_after_vector_store_settings_fields', $is_pro );
 						?>
+					</div>
+
+					<div id="tab_search" class="tab-content">
+						<?php do_settings_sections( 'fe_search_ai_search_section' ); ?>
+						<table class="form-table">
+							<?php do_settings_fields( 'fe-search-ai', 'fe_search_ai_search_section' ); ?>
+						</table>
+						<?php
+						// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+						// Hook name is properly prefixed with fe_search_ai_.
+						do_action( 'fe_search_ai_after_search_settings_fields', $is_pro );
+						?>
+
+						<?php
+						$locale = get_locale();
+						if ( 'ja' === $locale || 'ja_JP' === $locale ) :
+							?>
+							<?php do_settings_sections( 'fe_search_ai_japanese_tokenizer_section' ); ?>
+							<table class="form-table">
+								<?php do_settings_fields( 'fe-search-ai', 'fe_search_ai_japanese_tokenizer_section' ); ?>
+							</table>
+						<?php endif; ?>
+
+						<?php do_settings_sections( 'fe_search_ai_rerank_section' ); ?>
+						<table class="form-table">
+							<?php do_settings_fields( 'fe-search-ai', 'fe_search_ai_rerank_section' ); ?>
+						</table>
 					</div>
 
 					<div id="tab_display" class="tab-content">
@@ -255,24 +288,6 @@ class FE_Search_AI_Settings {
 					</div>
 
 					<div id="tab_advanced" class="tab-content">
-						<?php do_settings_sections( 'fe_search_ai_rerank_section' ); ?>
-						<table class="form-table">
-							<?php do_settings_fields( 'fe-search-ai', 'fe_search_ai_rerank_section' ); ?>
-						</table>
-						<?php do_settings_sections( 'fe_search_ai_qdrant_section' ); ?>
-						<table class="form-table">
-							<?php do_settings_fields( 'fe-search-ai', 'fe_search_ai_qdrant_section' ); ?>
-						</table>
-						<?php
-						$locale = get_locale();
-						if ( 'ja' === $locale || 'ja_JP' === $locale ) :
-							?>
-							<?php do_settings_sections( 'fe_search_ai_japanese_tokenizer_section' ); ?>
-							<table class="form-table">
-								<?php do_settings_fields( 'fe-search-ai', 'fe_search_ai_japanese_tokenizer_section' ); ?>
-							</table>
-						<?php endif; ?>
-
 						<?php do_settings_sections( 'fe_search_ai_advanced_section' ); ?>
 						<table class="form-table">
 							<?php do_settings_fields( 'fe-search-ai', 'fe_search_ai_advanced_section' ); ?>
@@ -440,7 +455,7 @@ class FE_Search_AI_Settings {
 		add_settings_field( 'fe_search_ai_rerank_provider', __( 'Rerank AI', 'fe-search-ai' ), [ $this, 'rerank_provider_field_html' ], $page_slug, 'fe_search_ai_rerank_provider_section' );
 
 		// ------------------
-		// Sync Tab
+		// Data Tab
 		// ------------------
 		// Sync Controls Section
 		add_settings_section( 'fe_search_ai_sync_ui_section', __( 'Synchronization', 'fe-search-ai' ), null, $page_slug );
@@ -456,13 +471,16 @@ class FE_Search_AI_Settings {
 		add_settings_field( 'fe_search_ai_include_post_ids', __( 'Only Sync Specific Posts', 'fe-search-ai' ), [ $this, 'include_post_ids_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
 		add_settings_field( 'fe_search_ai_exclude_post_ids', __( 'Exclude Specific Posts', 'fe-search-ai' ), [ $this, 'exclude_post_ids_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
 		add_settings_field( 'fe_search_ai_vector_store', __( 'Data Storage', 'fe-search-ai' ), [ $this, 'vector_store_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
-		add_settings_field( 'fe_search_ai_hybrid_search', __( 'Hybrid Search', 'fe-search-ai' ), [ $this, 'hybrid_search_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
 		add_settings_field( 'fe_search_ai_use_summary_for_embedding', __( 'Embeddings from Summaries', 'fe-search-ai' ), [ $this, 'use_summary_for_embedding_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
 		add_settings_field( 'fe_search_ai_sync_limit', __( 'Sync Limit', 'fe-search-ai' ), [ $this, 'sync_limit_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
 		add_settings_field( 'fe_search_ai_batch_size', __( 'Batch Size', 'fe-search-ai' ), [ $this, 'batch_size_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
 
 		// Advanced Sync Section
 		add_settings_section( 'fe_search_ai_sync_advanced_section', __( 'Advanced Sync Settings', 'fe-search-ai' ), null, $page_slug );
+
+		// Qdrant connection settings (endpoint, API key, collection).
+		add_settings_section( 'fe_search_ai_qdrant_section', null, null, $page_slug );
+		add_settings_field( 'fe_search_ai_qdrant_settings', __( 'Qdrant Settings', 'fe-search-ai' ), [ $this, 'qdrant_settings_field_html' ], $page_slug, 'fe_search_ai_qdrant_section' );
 
 		// ------------------
 		// Display Tab
@@ -490,7 +508,6 @@ class FE_Search_AI_Settings {
 		add_settings_field( 'fe_search_ai_site_purpose', __( 'Site Purpose (AI)', 'fe-search-ai' ), [ $this, 'site_purpose_field_html' ], $page_slug, 'fe_search_ai_prompt_section' );
 		add_settings_field( 'fe_search_ai_system_prompt', __( 'Base System Prompt', 'fe-search-ai' ), [ $this, 'system_prompt_field_html' ], $page_slug, 'fe_search_ai_prompt_section' );
 		add_settings_field( 'fe_search_ai_structured_output', __( 'Structured Output', 'fe-search-ai' ), [ $this, 'structured_output_field_html' ], $page_slug, 'fe_search_ai_prompt_section' );
-		add_settings_field( 'fe_search_ai_contextual_query', __( 'Contextual Query Expansion', 'fe-search-ai' ), [ $this, 'contextual_query_field_html' ], $page_slug, 'fe_search_ai_prompt_section' );
 
 		// ------------------
 		// Privacy Tab
@@ -499,15 +516,12 @@ class FE_Search_AI_Settings {
 		add_settings_field( 'fe_search_ai_privacy_summary', __( 'Current Data Handling', 'fe-search-ai' ), [ $this, 'privacy_summary_field_html' ], $page_slug, 'fe_search_ai_privacy_section' );
 		add_settings_field( 'fe_search_ai_display_links', __( 'Legal Documents', 'fe-search-ai' ), [ $this, 'display_links_field_html' ], $page_slug, 'fe_search_ai_privacy_section' );
 
-		// Advanced Tab
 		// ------------------
-		// Qdrant connection settings (endpoint, API key, collection) shown in Advanced tab.
-		add_settings_section( 'fe_search_ai_qdrant_section', null, null, $page_slug );
-		add_settings_field( 'fe_search_ai_qdrant_settings', __( 'Qdrant Settings', 'fe-search-ai' ), [ $this, 'qdrant_settings_field_html' ], $page_slug, 'fe_search_ai_qdrant_section' );
-
-		// Reranker Tuning Section
-		add_settings_section( 'fe_search_ai_rerank_section', __( 'Reranker Tuning', 'fe-search-ai' ), null, $page_slug );
-		add_settings_field( 'fe_search_ai_rerank_settings', __( 'Reranker Tuning', 'fe-search-ai' ), [ $this, 'rerank_settings_field_html' ], $page_slug, 'fe_search_ai_rerank_section' );
+		// Search Tab
+		// ------------------
+		add_settings_section( 'fe_search_ai_search_section', __( 'Search Behavior', 'fe-search-ai' ), null, $page_slug );
+		add_settings_field( 'fe_search_ai_contextual_query', __( 'Contextual Query Expansion', 'fe-search-ai' ), [ $this, 'contextual_query_field_html' ], $page_slug, 'fe_search_ai_search_section' );
+		add_settings_field( 'fe_search_ai_hybrid_search', __( 'Hybrid Search', 'fe-search-ai' ), [ $this, 'hybrid_search_field_html' ], $page_slug, 'fe_search_ai_search_section' );
 
 		// Japanese Tokenizer Section
 		$locale = get_locale();
@@ -516,6 +530,13 @@ class FE_Search_AI_Settings {
 			add_settings_field( 'fe_search_ai_japanese_tokenizer', __( 'Japanese Tokenizer', 'fe-search-ai' ), [ $this, 'japanese_tokenizer_field_html' ], $page_slug, 'fe_search_ai_japanese_tokenizer_section' );
 		}
 
+		// Reranker Tuning Section
+		add_settings_section( 'fe_search_ai_rerank_section', __( 'Reranker Tuning', 'fe-search-ai' ), null, $page_slug );
+		add_settings_field( 'fe_search_ai_rerank_settings', __( 'Reranker Tuning', 'fe-search-ai' ), [ $this, 'rerank_settings_field_html' ], $page_slug, 'fe_search_ai_rerank_section' );
+
+		// ------------------
+		// Advanced Tab
+		// ------------------
 		// Advanced settings
 		add_settings_section( 'fe_search_ai_advanced_section', __( 'Advanced Settings', 'fe-search-ai' ), null, $page_slug );
 		add_settings_field( 'fe_search_ai_display_advanced', __( 'Assets Loading', 'fe-search-ai' ), [ $this, 'display_advanced_field_html' ], $page_slug, 'fe_search_ai_advanced_section' );
@@ -674,24 +695,29 @@ class FE_Search_AI_Settings {
 					<?php esc_html_e( 'Qdrant (external vector database)', 'fe-search-ai' ); ?>
 				</label>
 			</fieldset>
+			<p id="fe_search_ai_hybrid_storage_notice" class="description" <?php echo esc_attr( $hybrid_on ? '' : 'hidden' ); ?>>
+				<?php
+				printf(
+					/* translators: 1: opening link tag, 2: closing link tag */
+					esc_html__( 'Hybrid Search is enabled in the %1$sSearch tab%2$s, so both storage backends are required.', 'fe-search-ai' ),
+					'<a href="#tab_search" class="fe-search-ai-tab-link">',
+					'</a>'
+				);
+				?>
+			</p>
 			<?php if ( $qdrant_on && ! $qdrant_configured ) : ?>
 				<p class="fe-search-ai-warning" style="color: #d63638; margin-top: 5px;">
 					<?php
-					printf(
-						/* translators: 1: opening link tag, 2: closing link tag */
-						esc_html__( 'Please configure the Qdrant endpoint, API key, and collection in the %1$sAdvanced settings tab%2$s.', 'fe-search-ai' ),
-						'<a href="#tab_advanced" class="fe-search-ai-tab-link">',
-						'</a>'
-					);
+					esc_html_e( 'Please configure the Qdrant endpoint, API key, and collection below.', 'fe-search-ai' );
 					?>
 				</p>
 			<?php endif; ?>
 			<p class="description">
 				<?php
 				if ( ! empty( $endpoint ) && ! empty( $collection ) ) {
-					esc_html_e( 'Qdrant connection settings are configured in the Advanced settings tab.', 'fe-search-ai' );
+					esc_html_e( 'Qdrant connection settings are configured below.', 'fe-search-ai' );
 				} else {
-					esc_html_e( 'To use Qdrant, configure the endpoint, API key, and collection in the Advanced settings tab.', 'fe-search-ai' );
+					esc_html_e( 'To use Qdrant, configure the endpoint, API key, and collection below.', 'fe-search-ai' );
 				}
 				?>
 			</p>

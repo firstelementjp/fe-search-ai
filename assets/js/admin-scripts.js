@@ -41,6 +41,7 @@ document.addEventListener('DOMContentLoaded', () => {
 	const tabsWrapper = document.querySelector('.nav-tab-wrapper');
 	const hybridSearchCheckbox = document.querySelector('#fe_search_ai_hybrid_search');
 	const vectorStoreCheckboxes = document.querySelectorAll('.fe-search-ai-vector-store-checkbox');
+	const hybridStorageNotice = document.querySelector('#fe_search_ai_hybrid_storage_notice');
 	const rerankEnabledCheckbox = document.querySelector('#fe_search_ai_rerank_enabled');
 	const rerankProviderSelect = document.querySelector('#fe_search_ai_rerank_provider');
 	const cancelSyncBtn = document.querySelector('#fe_search_ai_cancel_sync');
@@ -95,6 +96,9 @@ document.addEventListener('DOMContentLoaded', () => {
 				checkbox.disabled = false;
 			}
 		});
+		if (hybridStorageNotice) {
+			hybridStorageNotice.hidden = !hybridSearchCheckbox.checked;
+		}
 	}
 
 	syncHybridSearchStorageState();

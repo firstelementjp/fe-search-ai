@@ -272,6 +272,54 @@ class SettingsTest extends TestCase {
 	}
 
 	/**
+	 * Test retrieval-related settings are rendered in the dedicated Search tab.
+	 *
+	 * @since 1.6.0
+	 * @return void
+	 */
+	public function test_search_tab_contains_retrieval_settings() {
+		if ( ! function_exists( 'submit_button' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/template.php';
+		}
+
+		$settings = new \FESearchAI\Admin\FE_Search_AI_Settings();
+		$settings->settings_init();
+
+		ob_start();
+		\FESearchAI\Admin\FE_Search_AI_Settings::render_page();
+		$html = ob_get_clean();
+
+		// register_setting() adds sanitize callbacks that would otherwise leak into
+		// later tests and rewrite directly updated options.
+		remove_filter( 'sanitize_option_fe_search_ai_settings', [ $settings, 'sanitize_main_settings' ] );
+		remove_filter( 'sanitize_option_fe_search_ai_site_info', [ $settings, 'sanitize_site_info' ] );
+		remove_filter( 'sanitize_option_fe_search_ai_custom_prompts', [ $settings, 'sanitize_custom_prompts' ] );
+
+		$this->assertStringContainsString( 'id="tab_search"', $html, 'Search tab should be rendered' );
+
+		$search_start = strpos( $html, '<div id="tab_search" class="tab-content">' );
+		$display_start = strpos( $html, '<div id="tab_display" class="tab-content">' );
+		$this->assertNotFalse( $search_start, 'Search tab content should exist' );
+		$this->assertNotFalse( $display_start, 'Display tab content should exist' );
+		$search_html = substr( $html, $search_start, $display_start - $search_start );
+
+		$this->assertStringContainsString( 'fe_search_ai_settings[advanced][contextual_query]', $search_html, 'Contextual query expansion should be in Search tab' );
+		$this->assertStringContainsString( 'fe_search_ai_settings[vector][hybrid_search]', $search_html, 'Hybrid search should be in Search tab' );
+		$this->assertStringContainsString( 'fe_search_ai_settings[rerank][top_n]', $search_html, 'Reranker tuning should be in Search tab' );
+
+		$data_start = strpos( $html, '<div id="tab_sync" class="tab-content">' );
+		$this->assertNotFalse( $data_start, 'Data tab content should exist' );
+		$data_html = substr( $html, $data_start, $search_start - $data_start );
+		$this->assertStringContainsString( 'fe_search_ai_settings[vector][qdrant][endpoint]', $data_html, 'Qdrant settings should be in Data tab' );
+
+		$advanced_start = strpos( $html, '<div id="tab_advanced" class="tab-content">' );
+		$this->assertNotFalse( $advanced_start, 'Advanced tab content should exist' );
+		$advanced_html = substr( $html, $advanced_start );
+		$this->assertStringNotContainsString( 'fe_search_ai_settings[rerank][top_n]', $advanced_html, 'Reranker tuning should not remain in Advanced tab' );
+		$this->assertStringNotContainsString( 'fe_search_ai_settings[vector][qdrant][endpoint]', $advanced_html, 'Qdrant settings should not remain in Advanced tab' );
+	}
+
+	/**
 	 * Test sanitize_main_settings stores hybrid candidate limit.
 	 *
 	 * @since 1.0.0
