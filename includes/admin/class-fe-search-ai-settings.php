@@ -149,11 +149,6 @@ class FE_Search_AI_Settings {
 							<?php do_settings_fields( 'fe-search-ai', 'fe_search_ai_api_section' ); ?>
 						</table>
 
-						<h2><?php esc_html_e( 'External Service Connections', 'fe-search-ai' ); ?></h2>
-						<table class="form-table">
-							<?php do_settings_fields( 'fe-search-ai', 'fe_search_ai_external_service_section' ); ?>
-						</table>
-
 						<?php do_settings_sections( 'fe_search_ai_chat_provider_section' ); ?>
 						<table class="form-table">
 							<?php do_settings_fields( 'fe-search-ai', 'fe_search_ai_chat_provider_section' ); ?>
@@ -190,6 +185,10 @@ class FE_Search_AI_Settings {
 						// Hook name is properly prefixed with fe_search_ai_.
 						do_action( 'fe_search_ai_after_api_settings_fields' );
 						?>
+
+						<table class="form-table">
+							<?php do_settings_fields( 'fe-search-ai', 'fe_search_ai_external_service_section' ); ?>
+						</table>
 					</div>
 
 					<div id="tab_sync" class="tab-content">
@@ -449,7 +448,7 @@ class FE_Search_AI_Settings {
 		add_settings_field( 'fe_search_ai_api_keys', __( 'API Keys', 'fe-search-ai' ), [ $this, 'api_keys_field_html' ], $page_slug, 'fe_search_ai_api_section' );
 
 		// External service connection settings that are not AI model providers.
-		add_settings_section( 'fe_search_ai_external_service_section', __( 'External Service Connections', 'fe-search-ai' ), null, $page_slug );
+		add_settings_section( 'fe_search_ai_external_service_section', null, null, $page_slug );
 		$locale = get_locale();
 		if ( 'ja' === $locale || 'ja_JP' === $locale ) {
 			add_settings_field( 'fe_search_ai_japanese_tokenizer', __( 'Japanese Tokenizer', 'fe-search-ai' ), [ $this, 'japanese_tokenizer_field_html' ], $page_slug, 'fe_search_ai_external_service_section' );

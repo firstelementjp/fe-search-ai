@@ -323,7 +323,7 @@ class SettingsTest extends TestCase {
 		$provider_start = strpos( $html, '<div id="tab_provider" class="tab-content">' );
 		$this->assertNotFalse( $provider_start, 'Providers tab content should exist' );
 		$provider_html = substr( $html, $provider_start, $data_start - $provider_start );
-		$this->assertStringContainsString( 'External Service Connections', $provider_html, 'External service section should be in Providers tab' );
+		$this->assertStringNotContainsString( 'External Service Connections', $provider_html, 'External service heading should not be rendered' );
 		$this->assertStringContainsString( 'fe_search_ai_settings[vector][qdrant][endpoint]', $provider_html, 'Qdrant settings should be in Providers tab' );
 
 		$advanced_start = strpos( $html, '<div id="tab_advanced" class="tab-content">' );
@@ -383,6 +383,19 @@ class SettingsTest extends TestCase {
 		$this->assertStringContainsString( 'fe_search_ai_settings[vector][qdrant][endpoint]', $provider_html, 'Qdrant endpoint should be rendered in Providers tab' );
 		$this->assertStringContainsString( 'fe_search_ai_settings[vector][qdrant][api_key]', $provider_html, 'Qdrant API key should be rendered in Providers tab' );
 		$this->assertStringContainsString( 'fe_search_ai_settings[vector][qdrant][collection]', $provider_html, 'Qdrant collection should be rendered in Providers tab' );
+		$this->assertStringNotContainsString( 'External Service Connections', $provider_html, 'External service heading should not be rendered' );
+		$rerank_provider_pos = strpos( $provider_html, 'id="fe_search_ai_rerank_provider"' );
+		$this->assertNotFalse( $rerank_provider_pos, 'Rerank provider should be rendered in Providers tab' );
+		$this->assertGreaterThan(
+			$rerank_provider_pos,
+			strpos( $provider_html, 'fe_search_ai_settings[tokenizer][ja][engine]' ),
+			'Japanese tokenizer should appear after the rerank provider'
+		);
+		$this->assertGreaterThan(
+			$rerank_provider_pos,
+			strpos( $provider_html, 'fe_search_ai_settings[vector][qdrant][endpoint]' ),
+			'Qdrant settings should appear after the rerank provider'
+		);
 		$this->assertStringNotContainsString( 'fe_search_ai_settings[tokenizer][ja][engine]', $data_html, 'Japanese tokenizer should not remain in Data tab' );
 		$this->assertStringNotContainsString( 'fe_search_ai_settings[vector][qdrant][endpoint]', $data_html, 'Qdrant settings should not remain in Data tab' );
 		$this->assertStringNotContainsString( 'fe_search_ai_settings[tokenizer][ja][engine]', $search_html, 'Japanese tokenizer should not remain in Search tab' );
