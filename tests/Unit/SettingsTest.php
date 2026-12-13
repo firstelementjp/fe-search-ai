@@ -315,10 +315,16 @@ class SettingsTest extends TestCase {
 		$data_start = strpos( $html, '<div id="tab_sync" class="tab-content">' );
 		$this->assertNotFalse( $data_start, 'Data tab content should exist' );
 		$data_html = substr( $html, $data_start, $search_start - $data_start );
-		$this->assertStringContainsString( 'fe_search_ai_settings[vector][qdrant][endpoint]', $data_html, 'Qdrant settings should be in Data tab' );
+		$this->assertStringNotContainsString( 'fe_search_ai_settings[vector][qdrant][endpoint]', $data_html, 'Qdrant settings should not remain in Data tab' );
 		$this->assertStringContainsString( 'fe_search_ai_settings[sync][post_id_filter][behavior]', $data_html, 'Unified post ID filter should be in Data tab' );
 		$this->assertStringNotContainsString( 'fe_search_ai_settings[sync][include][ids]', $data_html, 'Separate include IDs field should not be rendered' );
 		$this->assertStringNotContainsString( 'fe_search_ai_settings[sync][exclude][ids]', $data_html, 'Separate exclude IDs field should not be rendered' );
+
+		$provider_start = strpos( $html, '<div id="tab_provider" class="tab-content">' );
+		$this->assertNotFalse( $provider_start, 'Providers tab content should exist' );
+		$provider_html = substr( $html, $provider_start, $data_start - $provider_start );
+		$this->assertStringContainsString( 'External Service Connections', $provider_html, 'External service section should be in Providers tab' );
+		$this->assertStringContainsString( 'fe_search_ai_settings[vector][qdrant][endpoint]', $provider_html, 'Qdrant settings should be in Providers tab' );
 
 		$advanced_start = strpos( $html, '<div id="tab_advanced" class="tab-content">' );
 		$this->assertNotFalse( $advanced_start, 'Advanced tab content should exist' );
@@ -328,12 +334,12 @@ class SettingsTest extends TestCase {
 	}
 
 	/**
-	 * Test the Japanese tokenizer field is rendered in the Data tab before summary embeddings.
+	 * Test external service connection fields are rendered in the Providers tab.
 	 *
 	 * @since 1.6.0
 	 * @return void
 	 */
-	public function test_japanese_tokenizer_field_is_in_data_tab_before_summary_embeddings() {
+	public function test_external_service_connections_are_in_providers_tab() {
 		if ( ! function_exists( 'submit_button' ) ) {
 			require_once ABSPATH . 'wp-admin/includes/template.php';
 		}
@@ -360,22 +366,30 @@ class SettingsTest extends TestCase {
 		remove_filter( 'sanitize_option_fe_search_ai_site_info', [ $settings, 'sanitize_site_info' ] );
 		remove_filter( 'sanitize_option_fe_search_ai_custom_prompts', [ $settings, 'sanitize_custom_prompts' ] );
 
-		$data_start   = strpos( $html, '<div id="tab_sync" class="tab-content">' );
-		$search_start = strpos( $html, '<div id="tab_search" class="tab-content">' );
-		$display_start = strpos( $html, '<div id="tab_display" class="tab-content">' );
+		$provider_start = strpos( $html, '<div id="tab_provider" class="tab-content">' );
+		$data_start     = strpos( $html, '<div id="tab_sync" class="tab-content">' );
+		$search_start   = strpos( $html, '<div id="tab_search" class="tab-content">' );
+		$display_start  = strpos( $html, '<div id="tab_display" class="tab-content">' );
+		$this->assertNotFalse( $provider_start, 'Providers tab content should exist' );
 		$this->assertNotFalse( $data_start, 'Data tab content should exist' );
 		$this->assertNotFalse( $search_start, 'Search tab content should exist' );
 		$this->assertNotFalse( $display_start, 'Display tab content should exist' );
 
-		$data_html   = substr( $html, $data_start, $search_start - $data_start );
-		$search_html = substr( $html, $search_start, $display_start - $search_start );
+		$provider_html = substr( $html, $provider_start, $data_start - $provider_start );
+		$data_html     = substr( $html, $data_start, $search_start - $data_start );
+		$search_html   = substr( $html, $search_start, $display_start - $search_start );
 
-		$this->assertStringContainsString( 'fe_search_ai_settings[tokenizer][ja][engine]', $data_html, 'Japanese tokenizer should be rendered in Data tab' );
+		$this->assertStringContainsString( 'fe_search_ai_settings[tokenizer][ja][engine]', $provider_html, 'Japanese tokenizer should be rendered in Providers tab' );
+		$this->assertStringContainsString( 'fe_search_ai_settings[vector][qdrant][endpoint]', $provider_html, 'Qdrant endpoint should be rendered in Providers tab' );
+		$this->assertStringContainsString( 'fe_search_ai_settings[vector][qdrant][api_key]', $provider_html, 'Qdrant API key should be rendered in Providers tab' );
+		$this->assertStringContainsString( 'fe_search_ai_settings[vector][qdrant][collection]', $provider_html, 'Qdrant collection should be rendered in Providers tab' );
+		$this->assertStringNotContainsString( 'fe_search_ai_settings[tokenizer][ja][engine]', $data_html, 'Japanese tokenizer should not remain in Data tab' );
+		$this->assertStringNotContainsString( 'fe_search_ai_settings[vector][qdrant][endpoint]', $data_html, 'Qdrant settings should not remain in Data tab' );
 		$this->assertStringNotContainsString( 'fe_search_ai_settings[tokenizer][ja][engine]', $search_html, 'Japanese tokenizer should not remain in Search tab' );
 		$this->assertLessThan(
-			strpos( $data_html, 'fe_search_ai_settings[sync][use_summary_for_embedding]' ),
-			strpos( $data_html, 'fe_search_ai_settings[tokenizer][ja][engine]' ),
-			'Japanese tokenizer should appear before summary embeddings'
+			strpos( $provider_html, 'fe_search_ai_settings[vector][qdrant][endpoint]' ),
+			strpos( $provider_html, 'fe_search_ai_settings[tokenizer][ja][engine]' ),
+			'Japanese tokenizer should appear before Qdrant settings'
 		);
 		$this->assertStringNotContainsString( 'Japanese Tokenizer Status', $data_html, 'Built-in tokenizer status should not duplicate the setting' );
 	}

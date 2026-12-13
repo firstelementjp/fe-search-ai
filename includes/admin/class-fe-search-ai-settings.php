@@ -149,6 +149,11 @@ class FE_Search_AI_Settings {
 							<?php do_settings_fields( 'fe-search-ai', 'fe_search_ai_api_section' ); ?>
 						</table>
 
+						<h2><?php esc_html_e( 'External Service Connections', 'fe-search-ai' ); ?></h2>
+						<table class="form-table">
+							<?php do_settings_fields( 'fe-search-ai', 'fe_search_ai_external_service_section' ); ?>
+						</table>
+
 						<?php do_settings_sections( 'fe_search_ai_chat_provider_section' ); ?>
 						<table class="form-table">
 							<?php do_settings_fields( 'fe-search-ai', 'fe_search_ai_chat_provider_section' ); ?>
@@ -176,11 +181,6 @@ class FE_Search_AI_Settings {
 						<table class="form-table">
 							<?php do_settings_fields( 'fe-search-ai', 'fe_search_ai_sync_options_section' ); ?>
 						</table>
-						<?php do_settings_sections( 'fe_search_ai_qdrant_section' ); ?>
-						<table class="form-table">
-							<?php do_settings_fields( 'fe-search-ai', 'fe_search_ai_qdrant_section' ); ?>
-						</table>
-
 						<?php do_settings_sections( 'fe_search_ai_sync_ui_section' ); ?>
 						<table class="form-table">
 							<?php do_settings_fields( 'fe-search-ai', 'fe_search_ai_sync_ui_section' ); ?>
@@ -432,6 +432,14 @@ class FE_Search_AI_Settings {
 		add_settings_section( 'fe_search_ai_api_section', __( 'API Keys', 'fe-search-ai' ), null, $page_slug );
 		add_settings_field( 'fe_search_ai_api_keys', __( 'API Keys', 'fe-search-ai' ), [ $this, 'api_keys_field_html' ], $page_slug, 'fe_search_ai_api_section' );
 
+		// External service connection settings that are not AI model providers.
+		add_settings_section( 'fe_search_ai_external_service_section', __( 'External Service Connections', 'fe-search-ai' ), null, $page_slug );
+		$locale = get_locale();
+		if ( 'ja' === $locale || 'ja_JP' === $locale ) {
+			add_settings_field( 'fe_search_ai_japanese_tokenizer', __( 'Japanese Tokenizer', 'fe-search-ai' ), [ $this, 'japanese_tokenizer_field_html' ], $page_slug, 'fe_search_ai_external_service_section' );
+		}
+		add_settings_field( 'fe_search_ai_qdrant_settings', __( 'Qdrant Settings', 'fe-search-ai' ), [ $this, 'qdrant_settings_field_html' ], $page_slug, 'fe_search_ai_external_service_section' );
+
 		// Chat Model Section
 		add_settings_section( 'fe_search_ai_chat_provider_section', __( 'Chat Model', 'fe-search-ai' ), null, $page_slug );
 		add_settings_field( 'fe_search_ai_chat_provider', __( 'Chat AI', 'fe-search-ai' ), [ $this, 'chat_provider_field_html' ], $page_slug, 'fe_search_ai_chat_provider_section' );
@@ -460,20 +468,12 @@ class FE_Search_AI_Settings {
 		add_settings_field( 'fe_search_ai_sync_options', __( 'Sync Targets', 'fe-search-ai' ), [ $this, 'sync_options_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
 		add_settings_field( 'fe_search_ai_post_id_filter', __( 'Specific Post IDs', 'fe-search-ai' ), [ $this, 'post_id_filter_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
 		add_settings_field( 'fe_search_ai_vector_store', __( 'Data Storage', 'fe-search-ai' ), [ $this, 'vector_store_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
-		$locale = get_locale();
-		if ( 'ja' === $locale || 'ja_JP' === $locale ) {
-			add_settings_field( 'fe_search_ai_japanese_tokenizer', __( 'Japanese Tokenizer', 'fe-search-ai' ), [ $this, 'japanese_tokenizer_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
-		}
 		add_settings_field( 'fe_search_ai_use_summary_for_embedding', __( 'Embeddings from Summaries', 'fe-search-ai' ), [ $this, 'use_summary_for_embedding_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
 		add_settings_field( 'fe_search_ai_sync_limit', __( 'Sync Limit', 'fe-search-ai' ), [ $this, 'sync_limit_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
 		add_settings_field( 'fe_search_ai_batch_size', __( 'Batch Size', 'fe-search-ai' ), [ $this, 'batch_size_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
 
 		// Advanced Sync Section
 		add_settings_section( 'fe_search_ai_sync_advanced_section', __( 'Advanced Sync Settings', 'fe-search-ai' ), null, $page_slug );
-
-		// Qdrant connection settings (endpoint, API key, collection).
-		add_settings_section( 'fe_search_ai_qdrant_section', null, null, $page_slug );
-		add_settings_field( 'fe_search_ai_qdrant_settings', __( 'Qdrant Settings', 'fe-search-ai' ), [ $this, 'qdrant_settings_field_html' ], $page_slug, 'fe_search_ai_qdrant_section' );
 
 		// ------------------
 		// Display Tab
@@ -694,16 +694,31 @@ class FE_Search_AI_Settings {
 			<?php if ( $qdrant_on && ! $qdrant_configured ) : ?>
 				<p class="fe-search-ai-warning" style="color: #d63638; margin-top: 5px;">
 					<?php
-					esc_html_e( 'Please configure the Qdrant endpoint, API key, and collection below.', 'fe-search-ai' );
+					printf(
+						/* translators: 1: opening link tag, 2: closing link tag */
+						esc_html__( 'Please configure the Qdrant endpoint, API key, and collection in the %1$sProviders tab%2$s.', 'fe-search-ai' ),
+						'<a href="#tab_provider" class="fe-search-ai-tab-link">',
+						'</a>'
+					);
 					?>
 				</p>
 			<?php endif; ?>
 			<p class="description">
 				<?php
 				if ( ! empty( $endpoint ) && ! empty( $collection ) ) {
-					esc_html_e( 'Qdrant connection settings are configured below.', 'fe-search-ai' );
+					printf(
+						/* translators: 1: opening link tag, 2: closing link tag */
+						esc_html__( 'Qdrant connection settings are managed in the %1$sProviders tab%2$s.', 'fe-search-ai' ),
+						'<a href="#tab_provider" class="fe-search-ai-tab-link">',
+						'</a>'
+					);
 				} else {
-					esc_html_e( 'To use Qdrant, configure the endpoint, API key, and collection below.', 'fe-search-ai' );
+					printf(
+						/* translators: 1: opening link tag, 2: closing link tag */
+						esc_html__( 'To use Qdrant, configure the endpoint, API key, and collection in the %1$sProviders tab%2$s.', 'fe-search-ai' ),
+						'<a href="#tab_provider" class="fe-search-ai-tab-link">',
+						'</a>'
+					);
 				}
 				?>
 			</p>
@@ -779,61 +794,50 @@ class FE_Search_AI_Settings {
 				);
 				?>
 			</p>
-			<table class="form-table">
-				<tr>
-					<th scope="row">
-						<label for="fe_search_ai_qdrant_endpoint"><?php esc_html_e( 'Qdrant Endpoint', 'fe-search-ai' ); ?></label>
-					</th>
-					<td>
-						<input
-							type="url"
-							id="fe_search_ai_qdrant_endpoint"
-							name="fe_search_ai_settings[vector][qdrant][endpoint]"
-							value="<?php echo esc_attr( $endpoint ); ?>"
-							class="regular-text"
-							placeholder="https://your-instance.qdrant.io:6333"
-						>
-						<p class="description">
-							<?php esc_html_e( 'Enter the base URL of your Qdrant HTTP API (including port).', 'fe-search-ai' ); ?>
-						</p>
-					</td>
-				</tr>
-				<tr>
-					<th scope="row">
-						<label for="fe_search_ai_qdrant_api_key"><?php esc_html_e( 'Qdrant API Key', 'fe-search-ai' ); ?></label>
-					</th>
-					<td>
-						<input
-							type="password"
-							id="fe_search_ai_qdrant_api_key"
-							name="fe_search_ai_settings[vector][qdrant][api_key]"
-							value="<?php echo esc_attr( $api_key ); ?>"
-							class="regular-text"
-						>
-						<p class="description">
-							<?php esc_html_e( 'If you leave this field empty, the previously saved API key will be kept.', 'fe-search-ai' ); ?>
-						</p>
-					</td>
-				</tr>
-				<tr>
-					<th scope="row">
-						<label for="fe_search_ai_qdrant_collection"><?php esc_html_e( 'Collection Name', 'fe-search-ai' ); ?></label>
-					</th>
-					<td>
-						<input
-							type="text"
-							id="fe_search_ai_qdrant_collection"
-							name="fe_search_ai_settings[vector][qdrant][collection]"
-							value="<?php echo esc_attr( $collection ); ?>"
-							class="regular-text"
-							placeholder="collection-1"
-						>
-						<p class="description">
-							<?php esc_html_e( 'The Qdrant collection name used for this site. It should match the collection used during synchronization.', 'fe-search-ai' ); ?>
-						</p>
-					</td>
-				</tr>
-			</table>
+
+			<div class="fe-search-ai-qdrant-field">
+				<label for="fe_search_ai_qdrant_endpoint"><strong><?php esc_html_e( 'Qdrant Endpoint', 'fe-search-ai' ); ?></strong></label>
+				<input
+					type="url"
+					id="fe_search_ai_qdrant_endpoint"
+					name="fe_search_ai_settings[vector][qdrant][endpoint]"
+					value="<?php echo esc_attr( $endpoint ); ?>"
+					class="regular-text"
+					placeholder="https://your-instance.qdrant.io:6333"
+				>
+				<p class="description">
+					<?php esc_html_e( 'Enter the base URL of your Qdrant HTTP API (including port).', 'fe-search-ai' ); ?>
+				</p>
+			</div>
+
+			<div class="fe-search-ai-qdrant-field">
+				<label for="fe_search_ai_qdrant_api_key"><strong><?php esc_html_e( 'Qdrant API Key', 'fe-search-ai' ); ?></strong></label>
+				<input
+					type="password"
+					id="fe_search_ai_qdrant_api_key"
+					name="fe_search_ai_settings[vector][qdrant][api_key]"
+					value="<?php echo esc_attr( $api_key ); ?>"
+					class="regular-text"
+				>
+				<p class="description">
+					<?php esc_html_e( 'If you leave this field empty, the previously saved API key will be kept.', 'fe-search-ai' ); ?>
+				</p>
+			</div>
+
+			<div class="fe-search-ai-qdrant-field">
+				<label for="fe_search_ai_qdrant_collection"><strong><?php esc_html_e( 'Collection Name', 'fe-search-ai' ); ?></strong></label>
+				<input
+					type="text"
+					id="fe_search_ai_qdrant_collection"
+					name="fe_search_ai_settings[vector][qdrant][collection]"
+					value="<?php echo esc_attr( $collection ); ?>"
+					class="regular-text"
+					placeholder="collection-1"
+				>
+				<p class="description">
+					<?php esc_html_e( 'The Qdrant collection name used for this site. It should match the collection used during synchronization.', 'fe-search-ai' ); ?>
+				</p>
+			</div>
 		</div>
 		<?php
 	}
@@ -2066,7 +2070,15 @@ class FE_Search_AI_Settings {
 			</select>
 			<p class="description">
 				<?php esc_html_e( 'Select the tokenizer used for Japanese keyword extraction in indexing and search.', 'fe-search-ai' ); ?><br>
-				<?php echo wp_kses_post( __( '<strong>Note:</strong> Not used when using vector database.', 'fe-search-ai' ) ); ?>
+				<?php echo wp_kses_post( __( '<strong>Note:</strong> Not used when using vector database.', 'fe-search-ai' ) ); ?><br>
+				<?php
+				printf(
+					/* translators: 1: opening link tag, 2: closing link tag */
+					esc_html__( 'Rebuild the index in the %1$sData tab%2$s after changing this setting.', 'fe-search-ai' ),
+					'<a href="#tab_sync" class="fe-search-ai-tab-link">',
+					'</a>'
+				);
+				?>
 			</p>
 
 			<div style="margin-top:1em;">
