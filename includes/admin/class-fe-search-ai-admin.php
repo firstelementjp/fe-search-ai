@@ -42,6 +42,7 @@ class FE_Search_AI_Admin {
 	public function __construct() {
 
 		new FE_Search_AI_Settings();
+		new FE_Search_AI_Security_Notices();
 
 		add_action( 'admin_enqueue_scripts', [ $this, 'enqueue_admin_assets' ] );
 		add_action( 'admin_menu', [ $this, 'add_admin_menu' ] );
