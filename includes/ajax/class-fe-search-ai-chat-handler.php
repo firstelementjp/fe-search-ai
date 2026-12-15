@@ -860,6 +860,22 @@ class FE_Search_AI_Chat_Handler {
 	 * @return bool True when sampling parameters may be sent to the model.
 	 */
 	private function model_supports_sampling_params( $model ) {
+		return self::openai_supports_sampling_params( $model );
+	}
+
+	/**
+	 * Determines whether an OpenAI model accepts sampling parameters.
+	 *
+	 * Static variant of the detection logic so that non-chat components
+	 * (e.g. summary generation during sync) can apply the same rule without
+	 * instantiating the chat handler.
+	 *
+	 * @since 1.5.2
+	 *
+	 * @param string $model The model identifier.
+	 * @return bool True when sampling parameters may be sent to the model.
+	 */
+	public static function openai_supports_sampling_params( $model ) {
 		$supports = ! (bool) preg_match( '/^(o\d|gpt-5(?!\.)|gpt-6)/i', (string) $model );
 
 		/**

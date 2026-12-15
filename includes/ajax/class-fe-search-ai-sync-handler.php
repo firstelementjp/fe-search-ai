@@ -106,6 +106,10 @@ class FE_Search_AI_Sync_Handler {
 		$summaries       = [];
 		$summary_hashes  = [];
 
+		$failure_count      = 0;
+		$first_error_code   = '';
+		$first_error_detail = '';
+
 		foreach ( $chunks_with_meta as $index => $chunk_item ) {
 			$chunk_text = isset( $chunk_item['content_chunk'] ) ? (string) $chunk_item['content_chunk'] : '';
 			if ( '' === trim( $chunk_text ) ) {
@@ -124,7 +128,21 @@ class FE_Search_AI_Sync_Handler {
 
 			$summary_hash = md5( $chunk_text );
 			$summary      = $this->generate_summary_for_chunk( $chunk_item, $post, $lang_code );
-			$summary      = is_string( $summary ) ? trim( $summary ) : '';
+
+			if ( is_wp_error( $summary ) ) {
+				++$failure_count;
+				if ( '' === $first_error_code ) {
+					$first_error_code   = (string) $summary->get_error_code();
+					$first_error_detail = (string) $summary->get_error_message();
+					$error_data         = $summary->get_error_data();
+					if ( is_array( $error_data ) && ! empty( $error_data['upstream_message'] ) ) {
+						$first_error_detail .= ' (' . (string) $error_data['upstream_message'] . ')';
+					}
+				}
+				$summary = '';
+			} else {
+				$summary = is_string( $summary ) ? trim( $summary ) : '';
+			}
 
 			if ( '' === $summary ) {
 				// Fail safe: fall back to the original chunk for embedding.
@@ -137,6 +155,20 @@ class FE_Search_AI_Sync_Handler {
 			$embedding_texts[ $index ] = $summary;
 			$summaries[ $index ]       = $summary;
 			$summary_hashes[ $index ]  = $summary_hash;
+		}
+
+		if ( $failure_count > 0 ) {
+			\FESearchAI\Core\FE_Search_AI_Logger::log(
+				'ERROR',
+				'Summary generation failed; falling back to raw chunk text for embedding.',
+				[
+					'post_id'        => $post->ID,
+					'failed_chunks'  => $failure_count,
+					'error_code'     => $first_error_code,
+					'error_detail'   => $first_error_detail,
+					'embedding_note' => 'Affected chunks were embedded without summaries.',
+				]
+			);
 		}
 
 		return [
@@ -1257,17 +1289,22 @@ class FE_Search_AI_Sync_Handler {
 		}
 		$model = 'gpt-6-luna';
 		$body  = [
-			'model'       => $model,
-			'messages'    => [
+			'model'    => $model,
+			'messages' => [
 				[ 'role' => 'system', 'content' => 'You are a helpful assistant.' ],
 				[ 'role' => 'user', 'content' => $prompt ],
 			],
-			'temperature' => 0.1,
 		];
 
 		$reasoning_effort = \FESearchAI\Ajax\FE_Search_AI_Chat_Handler::resolve_openai_reasoning_effort( $model, 'summary', 'openai' );
 		if ( '' !== $reasoning_effort ) {
 			$body['reasoning_effort'] = $reasoning_effort;
+		}
+
+		// Reasoning models reject sampling parameters unless reasoning_effort
+		// is "none", so only send temperature when the model supports it.
+		if ( \FESearchAI\Ajax\FE_Search_AI_Chat_Handler::openai_supports_sampling_params( $model ) || 'none' === $reasoning_effort ) {
+			$body['temperature'] = 0.1;
 		}
 
 		$response = wp_remote_post(
@@ -1287,7 +1324,15 @@ class FE_Search_AI_Sync_Handler {
 		$code = (int) wp_remote_retrieve_response_code( $response );
 		$data = json_decode( wp_remote_retrieve_body( $response ), true );
 		if ( 200 !== $code || ! is_array( $data ) ) {
-			return new WP_Error( 'api_error', __( 'API Error', 'fe-search-ai' ) );
+			$upstream_message = is_array( $data ) && isset( $data['error']['message'] ) ? (string) $data['error']['message'] : '';
+			return new WP_Error(
+				'api_error',
+				__( 'API Error', 'fe-search-ai' ),
+				[
+					'http_status'      => $code,
+					'upstream_message' => $upstream_message,
+				]
+			);
 		}
 		$text = $data['choices'][0]['message']['content'] ?? '';
 		return is_string( $text ) ? $text : '';
@@ -1330,7 +1375,15 @@ class FE_Search_AI_Sync_Handler {
 		$code = (int) wp_remote_retrieve_response_code( $response );
 		$data = json_decode( wp_remote_retrieve_body( $response ), true );
 		if ( 200 !== $code || ! is_array( $data ) ) {
-			return new WP_Error( 'api_error', __( 'API Error', 'fe-search-ai' ) );
+			$upstream_message = is_array( $data ) && isset( $data['error']['message'] ) ? (string) $data['error']['message'] : '';
+			return new WP_Error(
+				'api_error',
+				__( 'API Error', 'fe-search-ai' ),
+				[
+					'http_status'      => $code,
+					'upstream_message' => $upstream_message,
+				]
+			);
 		}
 		$text = $data['candidates'][0]['content']['parts'][0]['text'] ?? '';
 		return is_string( $text ) ? $text : '';
@@ -1376,7 +1429,15 @@ class FE_Search_AI_Sync_Handler {
 		$code = (int) wp_remote_retrieve_response_code( $response );
 		$data = json_decode( wp_remote_retrieve_body( $response ), true );
 		if ( 200 !== $code || ! is_array( $data ) ) {
-			return new WP_Error( 'api_error', __( 'API Error', 'fe-search-ai' ) );
+			$upstream_message = is_array( $data ) && isset( $data['error']['message'] ) ? (string) $data['error']['message'] : '';
+			return new WP_Error(
+				'api_error',
+				__( 'API Error', 'fe-search-ai' ),
+				[
+					'http_status'      => $code,
+					'upstream_message' => $upstream_message,
+				]
+			);
 		}
 		$blocks = $data['content'] ?? [];
 		if ( is_array( $blocks ) && ! empty( $blocks[0]['text'] ) ) {
