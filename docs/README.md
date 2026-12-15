@@ -23,7 +23,7 @@ FE Search AI is designed for WordPress sites where visitors need quick, accurate
 
 ## Current release
 
-Version 1.5.1 adds a targeted admin security notice for sites configured with Qdrant Cloud, following Qdrant's December 2026 security incident. The notice guides administrators through rotating the Qdrant database API key used by the plugin and reviewing Qdrant's recommended account-security actions. This release does not fix a vulnerability in FE Search AI itself.
+Version 1.5.1 adds a targeted admin security notice for sites configured with Qdrant Cloud, following [Qdrant's December 2026 security incident](https://qdrant.tech/security/incidents/qdrant-cloud-december-2026/). The notice guides administrators through rotating the Qdrant database API key used by the plugin and reviewing Qdrant's recommended account-security actions. This release does not fix a vulnerability in FE Search AI itself.
 
 ## Recommended reading
 

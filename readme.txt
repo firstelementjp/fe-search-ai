@@ -149,7 +149,7 @@ Yes, the plugin includes numerous customization options and filter hooks for dev
 == Changelog ==
 
 = 1.5.1 =
-* Added a targeted admin security notice for sites configured with Qdrant Cloud, guiding administrators through Qdrant's recommended database and management API key rotation after the December 2026 Qdrant Cloud incident
+* Added a targeted admin security notice for sites configured with Qdrant Cloud, guiding administrators through Qdrant's recommended database and management API key rotation after the [December 2026 Qdrant Cloud incident](https://qdrant.tech/security/incidents/qdrant-cloud-december-2026/)
 
 = 1.5.0 =
 * Added context-aware retrieval: a decision gate routes each question to index search, a direct answer, or a clarifying prompt, and vague follow-up questions are expanded with entities from the conversation history
@@ -256,7 +256,7 @@ Yes, the plugin includes numerous customization options and filter hooks for dev
 == Upgrade Notice ==
 
 = 1.5.1 =
-Security notice release. Adds an admin notice for sites configured with Qdrant Cloud so administrators rotate Qdrant database API keys and update the plugin setting. This release does not fix a vulnerability in the plugin itself; review Qdrant's advisory for the current incident status.
+Security notice release. Adds an admin notice for sites configured with Qdrant Cloud so administrators rotate Qdrant database API keys and update the plugin setting. This release does not fix a vulnerability in the plugin itself; review [Qdrant's advisory](https://qdrant.tech/security/incidents/qdrant-cloud-december-2026/) for the current incident status.
 
 = 1.5.0 =
 Feature release. Adds context-aware retrieval (questions are routed to search, direct answers, or clarifying prompts, and vague follow-ups are expanded from conversation context), configurable automatic indexing including an opt-in bulk-import hook, and Pro support for custom Cohere-compatible rerank endpoints. Review the new settings after updating.
