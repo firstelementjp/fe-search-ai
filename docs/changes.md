@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.1 (2026-12-15)
+
+### Security
+
+- Added a targeted, dismissible admin security notice for sites with a Qdrant Cloud endpoint and API key configured, following Qdrant's December 2026 security incident. The notice links to the Sync settings and Qdrant's advisory, and guides administrators to create a new database API key, update the plugin setting, verify search and synchronization, revoke the old key, and rotate Qdrant Cloud management API keys
+- This release does not fix a vulnerability in FE Search AI itself; it helps affected Qdrant Cloud users complete the credential rotation recommended by Qdrant
+
 ## 1.5.0 (2026-12-03)
 
 ### Search and Retrieval

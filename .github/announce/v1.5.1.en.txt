@@ -1,0 +1,1 @@
+Admin security notice for the Qdrant Cloud incident
