@@ -657,4 +657,163 @@ class SyncHooksTest extends TestCase {
 			delete_option( 'fe_search_ai_settings' );
 		}
 	}
+	/**
+	 * Test process_sync_queue requeues posts when embedding generation fails.
+	 *
+	 * Failed posts must be retried with a capped attempt count instead of
+	 * being dropped silently, and the retry must be deferred to a later run
+	 * so transient provider errors have time to recover.
+	 *
+	 * @since 1.5.2
+	 * @return void
+	 */
+	public function test_process_sync_queue_requeues_failed_posts_with_attempt_cap() {
+		update_option(
+			'fe_search_ai_settings',
+			[
+				'provider' => [ 'embedding' => 'openai' ],
+				'sync'     => [
+					'targets' => [
+						'post' => [ 'enabled' => true ],
+					],
+				],
+			]
+		);
+
+		$sync_handler = new \FESearchAI\Ajax\FE_Search_AI_Sync_Handler();
+		$sync_hooks   = new \FESearchAI\Core\FE_Search_AI_Sync_Hooks( $sync_handler );
+
+		$embedding_filter = function () {
+			return new \WP_Error( 'api_error', 'rate limited' );
+		};
+		add_filter( 'fe_search_ai_embedding_result_for_openai', $embedding_filter );
+
+		$post_id = wp_insert_post(
+			[
+				'post_title'   => 'test_requeue_on_failure',
+				'post_content' => 'Requeue test content.',
+				'post_status'  => 'publish',
+			]
+		);
+
+		try {
+			// Clear noise from the save_post hook fired by wp_insert_post().
+			delete_option( 'fe_search_ai_sync_queue' );
+
+			$sync_hooks->enqueue_post_for_sync( $post_id );
+			$sync_hooks->process_sync_queue();
+
+			$queue = get_option( 'fe_search_ai_sync_queue', [] );
+			$this->assertArrayHasKey( $post_id, $queue, 'Failed post should be re-queued after the first failure' );
+			$this->assertIsArray( $queue[ $post_id ], 'Re-queued entry should carry attempt metadata' );
+			$this->assertSame( 1, (int) $queue[ $post_id ]['attempts'], 'First retry should record one attempt' );
+
+			$sync_hooks->process_sync_queue();
+
+			$queue = get_option( 'fe_search_ai_sync_queue', [] );
+			$this->assertSame( 2, (int) $queue[ $post_id ]['attempts'], 'Second retry should record two attempts' );
+
+			$sync_hooks->process_sync_queue();
+
+			$queue = get_option( 'fe_search_ai_sync_queue', [] );
+			$this->assertArrayNotHasKey( $post_id, $queue, 'Post should be dropped once the attempt cap is reached' );
+		} finally {
+			remove_filter( 'fe_search_ai_embedding_result_for_openai', $embedding_filter );
+			wp_delete_post( $post_id, true );
+			delete_option( 'fe_search_ai_settings' );
+			delete_option( 'fe_search_ai_sync_queue' );
+		}
+	}
+
+	/**
+	 * Test index_post returns false when embedding generation fails.
+	 *
+	 * @since 1.5.2
+	 * @return void
+	 */
+	public function test_index_post_returns_false_on_embedding_failure() {
+		update_option(
+			'fe_search_ai_settings',
+			[
+				'provider' => [ 'embedding' => 'openai' ],
+				'sync'     => [
+					'targets' => [
+						'post' => [ 'enabled' => true ],
+					],
+				],
+			]
+		);
+
+		$sync_handler = new \FESearchAI\Ajax\FE_Search_AI_Sync_Handler();
+		$sync_hooks   = new \FESearchAI\Core\FE_Search_AI_Sync_Hooks( $sync_handler );
+
+		$embedding_filter = function () {
+			return new \WP_Error( 'api_error', 'rate limited' );
+		};
+		add_filter( 'fe_search_ai_embedding_result_for_openai', $embedding_filter );
+
+		$post_id = wp_insert_post(
+			[
+				'post_title'   => 'test_index_post_failure_return',
+				'post_content' => 'Failure return test content.',
+				'post_status'  => 'publish',
+			]
+		);
+
+		try {
+			$this->assertFalse( $sync_hooks->index_post( $post_id ), 'index_post should report failure for retry' );
+		} finally {
+			remove_filter( 'fe_search_ai_embedding_result_for_openai', $embedding_filter );
+			wp_delete_post( $post_id, true );
+			delete_option( 'fe_search_ai_settings' );
+		}
+	}
+
+	/**
+	 * Test index_post returns true when indexing succeeds.
+	 *
+	 * @since 1.5.2
+	 * @return void
+	 */
+	public function test_index_post_returns_true_on_success() {
+		update_option(
+			'fe_search_ai_settings',
+			[
+				'provider' => [ 'embedding' => 'openai' ],
+				'sync'     => [
+					'targets' => [
+						'post' => [ 'enabled' => true ],
+					],
+				],
+			]
+		);
+
+		$sync_handler = new \FESearchAI\Ajax\FE_Search_AI_Sync_Handler();
+		$sync_hooks   = new \FESearchAI\Core\FE_Search_AI_Sync_Hooks( $sync_handler );
+
+		$embedding_filter = function () {
+			return [
+				'data'            => [ [ 'embedding' => [ 0.1, 0.2, 0.3 ] ] ],
+				'embedding_model' => 'test-embedding',
+				'embedding_dim'   => 3,
+			];
+		};
+		add_filter( 'fe_search_ai_embedding_result_for_openai', $embedding_filter );
+
+		$post_id = wp_insert_post(
+			[
+				'post_title'   => 'test_index_post_success_return',
+				'post_content' => 'Success return test content.',
+				'post_status'  => 'publish',
+			]
+		);
+
+		try {
+			$this->assertTrue( $sync_hooks->index_post( $post_id ), 'index_post should report success' );
+		} finally {
+			remove_filter( 'fe_search_ai_embedding_result_for_openai', $embedding_filter );
+			wp_delete_post( $post_id, true );
+			delete_option( 'fe_search_ai_settings' );
+		}
+	}
 }

@@ -302,6 +302,34 @@ class FE_Search_AI_Sync_Hooks {
 		// Hook name is properly prefixed with fe_search_ai_.
 		$max_seconds = (float) apply_filters( 'fe_search_ai_sync_queue_time_limit', 50 );
 
+		/**
+		 * Filters the maximum number of indexing attempts per queued post.
+		 *
+		 * When an embedding API call fails transiently, the post is re-queued
+		 * at the end of the queue until this cap is reached, after which it is
+		 * dropped and an error is logged.
+		 *
+		 * @since 1.5.2
+		 * @param  int $attempts Maximum attempts per post. Default 3.
+		 */
+		// Hook name is properly prefixed with fe_search_ai_.
+		$max_attempts = max( 1, (int) apply_filters( 'fe_search_ai_sync_queue_max_attempts', 3 ) );
+
+		/**
+		 * Filters the delay in seconds before a failed post is retried.
+		 *
+		 * @since 1.5.2
+		 * @param  int $seconds Delay before the retry runner event. Default 120.
+		 */
+		// Hook name is properly prefixed with fe_search_ai_.
+		$retry_delay = max( 0, (int) apply_filters( 'fe_search_ai_sync_queue_retry_delay', 120 ) );
+
+		// Posts re-queued for retry during this run. When the loop reaches one
+		// of them again, every newer item has been processed, so the run ends
+		// and the retry is left to a later runner event. Retrying within the
+		// same run would defeat the purpose of spacing out transient failures.
+		$deferred = [];
+
 		while ( true ) {
 			$queue = get_option( self::QUEUE_OPTION, [] );
 			if ( ! is_array( $queue ) || empty( $queue ) ) {
@@ -309,10 +337,45 @@ class FE_Search_AI_Sync_Hooks {
 			}
 
 			$post_id = (int) array_key_first( $queue );
+
+			if ( isset( $deferred[ $post_id ] ) ) {
+				wp_schedule_single_event( time() + $retry_delay, self::CRON_HOOK, [ wp_generate_uuid4() ] );
+				break;
+			}
+
+			$entry = $queue[ $post_id ];
 			unset( $queue[ $post_id ] );
 			$this->save_queue( $queue );
 
-			$this->index_post( $post_id );
+			$indexed = $this->index_post( $post_id );
+
+			if ( false === $indexed ) {
+				// Queue entries are plain timestamps when first enqueued, and
+				// arrays carrying the attempt count once retried.
+				$attempts = is_array( $entry ) ? (int) ( $entry['attempts'] ?? 0 ) : 0;
+				if ( $attempts + 1 < $max_attempts ) {
+					// Re-queue at the end so other pending posts are processed
+					// first and a transient error does not block the queue.
+					$queue = get_option( self::QUEUE_OPTION, [] );
+					if ( is_array( $queue ) && ! isset( $queue[ $post_id ] ) ) {
+						$queue[ $post_id ] = [
+							'ts'       => time(),
+							'attempts' => $attempts + 1,
+						];
+						$this->save_queue( $queue );
+						$deferred[ $post_id ] = true;
+					}
+				} else {
+					\FESearchAI\Core\FE_Search_AI_Logger::log(
+						'ERROR',
+						'Real-time indexing gave up after repeated failures.',
+						[
+							'post_id'  => $post_id,
+							'attempts' => $attempts + 1,
+						]
+					);
+				}
+			}
 
 			// Refresh the lock so a legitimate long run is never stolen.
 			update_option( self::LOCK_OPTION, time() );
@@ -366,19 +429,21 @@ class FE_Search_AI_Sync_Hooks {
 	 * @since 1.3.0
 	 * @param  int           $post_id The ID of the post to index.
 	 * @param  \WP_Post|null $post    Optional post object; loaded when omitted.
-	 * @return void
+	 * @return bool True when the post was handled (indexed or intentionally
+	 *              skipped); false when indexing failed due to a transient
+	 *              error and the post should be retried later.
 	 */
 	public function index_post( $post_id, $post = null ) {
 		$post = $post instanceof \WP_Post ? $post : get_post( $post_id );
 		if ( ! $post ) {
-			return;
+			return true;
 		}
 
 		$sync_targets = $this->options['sync']['targets'] ?? [];
 		$pt_options   = $sync_targets[ $post->post_type ] ?? [];
 
 		if ( empty( $pt_options['enabled'] ) ) {
-			return;
+			return true;
 		}
 
 		// Drop stale rows when the post is no longer publicly viewable
@@ -386,7 +451,7 @@ class FE_Search_AI_Sync_Hooks {
 		if ( 'publish' !== $post->post_status || '' !== $post->post_password ) {
 			$this->delete_post_from_index( $post_id );
 			$this->sync_handler->delete_vectors_from_qdrant( $post_id );
-			return;
+			return true;
 		}
 
 		$lang_code = $this->detect_post_language_code( $post_id, $post );
@@ -396,7 +461,7 @@ class FE_Search_AI_Sync_Hooks {
 		// Returns array of chunks with metadata including content and permalink.
 		$chunks_with_meta = $this->sync_handler->create_chunks_from_post( $post );
 		if ( empty( $chunks_with_meta ) ) {
-			return;
+			return true;
 		}
 
 		$prepared        = $this->sync_handler->prepare_embedding_texts_from_chunks( $post, $lang_code, $chunks_with_meta );
@@ -409,79 +474,94 @@ class FE_Search_AI_Sync_Hooks {
 		$embedding_texts    = array_values( $embedding_texts );
 		$embedding_response = $this->sync_handler->get_embeddings_via_selected_provider( $embedding_texts );
 
-		if ( ! is_wp_error( $embedding_response ) && ! empty( $embedding_response['data'] ) ) {
-			global $wpdb;
-			$vectors_table = $wpdb->prefix . 'fe_search_ai_vectors';
-			$index_table   = $wpdb->prefix . 'fe_search_ai_keyword_index';
+		if ( is_wp_error( $embedding_response ) || empty( $embedding_response['data'] ) ) {
+			$error_code    = is_wp_error( $embedding_response ) ? (string) $embedding_response->get_error_code() : 'empty_response';
+			$error_message = is_wp_error( $embedding_response ) ? (string) $embedding_response->get_error_message() : '';
+			\FESearchAI\Core\FE_Search_AI_Logger::log(
+				'ERROR',
+				'Real-time indexing failed: embedding generation error.',
+				[
+					'post_id'      => $post_id,
+					'error_code'   => $error_code,
+					'error_detail' => $error_message,
+				]
+			);
+			return false;
+		}
 
-			$vectors_data    = $embedding_response['data'];
-			$embedding_model = $embedding_response['embedding_model'] ?? '';
-			$embedding_dim   = (int) ( $embedding_response['embedding_dim'] ?? 0 );
+		global $wpdb;
+		$vectors_table = $wpdb->prefix . 'fe_search_ai_vectors';
+		$index_table   = $wpdb->prefix . 'fe_search_ai_keyword_index';
 
-			foreach ( $vectors_data as $index => $vector_item ) {
-				if ( empty( $vector_item['embedding'] ) ) {
-					continue;
-				}
+		$vectors_data    = $embedding_response['data'];
+		$embedding_model = $embedding_response['embedding_model'] ?? '';
+		$embedding_dim   = (int) ( $embedding_response['embedding_dim'] ?? 0 );
 
-				$chunk_content = $chunks_with_meta[ $index ]['content_chunk'] ?? '';
-				if ( empty( $chunk_content ) ) {
-					continue;
-				}
-				$summary_text        = isset( $summaries[ $index ] ) ? (string) $summaries[ $index ] : '';
-				$summary_hash        = isset( $summary_hashes[ $index ] ) ? (string) $summary_hashes[ $index ] : '';
-				$keyword_index_data  = $this->sync_handler->build_keyword_index_data( $chunk_content );
-				$keyword_token_count = (int) ( $keyword_index_data['token_count'] ?? 0 );
-				$term_frequencies    = isset( $keyword_index_data['term_frequencies'] ) && is_array( $keyword_index_data['term_frequencies'] ) ? $keyword_index_data['term_frequencies'] : [];
-
-				// Insert the vector data into the vectors table.
-				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
-				// Direct insert required for custom table.
-				$wpdb->insert(
-					$vectors_table,
-					[
-						'post_id'             => $post->ID,
-						'lang'                => $lang_code,
-						'chunk_index'         => $index,
-						'content_chunk'       => $chunk_content,
-						'summary_text'        => $summary_text,
-						'summary_hash'        => $summary_hash,
-						'vector_data'         => wp_json_encode( $vector_item['embedding'] ),
-						'embedding_model'     => $embedding_model,
-						'embedding_dim'       => $embedding_dim,
-						'keyword_token_count' => $keyword_token_count,
-						'created_at'          => current_time( 'mysql' ),
-					]
-				);
-
-				$vector_id = $wpdb->insert_id;
-
-				if ( $vector_id ) {
-					$this->sync_handler->insert_keyword_index_terms( $index_table, $vector_id, $lang_code, $term_frequencies );
-				}
+		foreach ( $vectors_data as $index => $vector_item ) {
+			if ( empty( $vector_item['embedding'] ) ) {
+				continue;
 			}
 
-			// Update runtime sync status in the dedicated state option so it is not
-			// affected by main settings sanitization.
-			$state = get_option( 'fe_search_ai_sync_state', [] );
-			if ( ! is_array( $state ) ) {
-				$state = [];
+			$chunk_content = $chunks_with_meta[ $index ]['content_chunk'] ?? '';
+			if ( empty( $chunk_content ) ) {
+				continue;
 			}
-			if ( ! isset( $state['status'] ) || ! is_array( $state['status'] ) ) {
-				$state['status'] = [];
-			}
-			// Update last_realtime_sync_timestamp for individual post syncs.
-			$state['status']['last_realtime_sync_timestamp'] = time();
-			update_option( 'fe_search_ai_sync_state', $state );
+			$summary_text        = isset( $summaries[ $index ] ) ? (string) $summaries[ $index ] : '';
+			$summary_hash        = isset( $summary_hashes[ $index ] ) ? (string) $summary_hashes[ $index ] : '';
+			$keyword_index_data  = $this->sync_handler->build_keyword_index_data( $chunk_content );
+			$keyword_token_count = (int) ( $keyword_index_data['token_count'] ?? 0 );
+			$term_frequencies    = isset( $keyword_index_data['term_frequencies'] ) && is_array( $keyword_index_data['term_frequencies'] ) ? $keyword_index_data['term_frequencies'] : [];
 
-			// Mirror vectors to Qdrant when enabled. Existing points for the
-			// post are deleted first so stale chunks left by a longer
-			// previous version do not linger in the collection.
-			$qdrant_config = $this->sync_handler->get_enabled_qdrant_config();
-			if ( null !== $qdrant_config ) {
-				$this->sync_handler->delete_vectors_from_qdrant( $post_id );
-				$this->sync_handler->upsert_vectors_to_qdrant( $post, $lang_code, $chunks_with_meta, $vectors_data, $qdrant_config );
+			// Insert the vector data into the vectors table.
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+			// Direct insert required for custom table.
+			$wpdb->insert(
+				$vectors_table,
+				[
+					'post_id'             => $post->ID,
+					'lang'                => $lang_code,
+					'chunk_index'         => $index,
+					'content_chunk'       => $chunk_content,
+					'summary_text'        => $summary_text,
+					'summary_hash'        => $summary_hash,
+					'vector_data'         => wp_json_encode( $vector_item['embedding'] ),
+					'embedding_model'     => $embedding_model,
+					'embedding_dim'       => $embedding_dim,
+					'keyword_token_count' => $keyword_token_count,
+					'created_at'          => current_time( 'mysql' ),
+				]
+			);
+
+			$vector_id = $wpdb->insert_id;
+
+			if ( $vector_id ) {
+				$this->sync_handler->insert_keyword_index_terms( $index_table, $vector_id, $lang_code, $term_frequencies );
 			}
 		}
+
+		// Update runtime sync status in the dedicated state option so it is not
+		// affected by main settings sanitization.
+		$state = get_option( 'fe_search_ai_sync_state', [] );
+		if ( ! is_array( $state ) ) {
+			$state = [];
+		}
+		if ( ! isset( $state['status'] ) || ! is_array( $state['status'] ) ) {
+			$state['status'] = [];
+		}
+		// Update last_realtime_sync_timestamp for individual post syncs.
+		$state['status']['last_realtime_sync_timestamp'] = time();
+		update_option( 'fe_search_ai_sync_state', $state );
+
+		// Mirror vectors to Qdrant when enabled. Existing points for the
+		// post are deleted first so stale chunks left by a longer
+		// previous version do not linger in the collection.
+		$qdrant_config = $this->sync_handler->get_enabled_qdrant_config();
+		if ( null !== $qdrant_config ) {
+			$this->sync_handler->delete_vectors_from_qdrant( $post_id );
+			$this->sync_handler->upsert_vectors_to_qdrant( $post, $lang_code, $chunks_with_meta, $vectors_data, $qdrant_config );
+		}
+
+		return true;
 	}
 
 	/**
