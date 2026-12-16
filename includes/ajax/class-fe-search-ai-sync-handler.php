@@ -815,12 +815,11 @@ class FE_Search_AI_Sync_Handler {
 				$snippet_length = 1000;
 			}
 
-			$content_for_snippet = '';
-			if ( '' !== $summary_text ) {
-				$content_for_snippet = $summary_text;
-			} elseif ( isset( $chunk['content_chunk'] ) ) {
-				$content_for_snippet = (string) $chunk['content_chunk'];
-			}
+			// The snippet always carries the raw chunk text so retrieval can
+			// ground answers in the original content; the summary is stored in
+			// its own payload field and only ever serves as embedding input or
+			// reranking material.
+			$content_for_snippet = isset( $chunk['content_chunk'] ) ? (string) $chunk['content_chunk'] : '';
 
 			$points[] = [
 				'id'      => (int) ( $post->ID * 10000 + $index ),
@@ -1619,6 +1618,7 @@ class FE_Search_AI_Sync_Handler {
 			$qdrant_score = isset( $point['score'] ) ? (float) $point['score'] : 0.0;
 			$results[]    = [
 				'content_chunk' => $content_snippet,
+				'summary_text'  => isset( $payload['summary'] ) ? (string) $payload['summary'] : '',
 				'permalink'     => $permalink,
 				'post_id'       => $post_id,
 				'title'         => $title ? $title : 'Untitled',
