@@ -110,6 +110,8 @@ class FE_Search_AI_Sync_Handler {
 		$first_error_code   = '';
 		$first_error_detail = '';
 
+		$summary_cache = $use_summary ? $this->load_summary_cache( $chunks_with_meta, $post, $lang_code ) : [];
+
 		foreach ( $chunks_with_meta as $index => $chunk_item ) {
 			$chunk_text = isset( $chunk_item['content_chunk'] ) ? (string) $chunk_item['content_chunk'] : '';
 			if ( '' === trim( $chunk_text ) ) {
@@ -127,7 +129,15 @@ class FE_Search_AI_Sync_Handler {
 			}
 
 			$summary_hash = md5( $chunk_text );
-			$summary      = $this->generate_summary_for_chunk( $chunk_item, $post, $lang_code );
+			$cache_key    = $this->get_summary_cache_key( $chunk_item, $post, $lang_code );
+			if ( null !== $summary_cache && '' !== $cache_key && isset( $summary_cache[ $cache_key ] ) ) {
+				$summary = $summary_cache[ $cache_key ];
+			} else {
+				$summary = $this->generate_summary_for_chunk( $chunk_item, $post, $lang_code );
+				if ( ! is_wp_error( $summary ) && '' !== trim( (string) $summary ) && null !== $summary_cache && '' !== $cache_key ) {
+					$this->store_summary_cache( $cache_key, (string) $summary );
+				}
+			}
 
 			if ( is_wp_error( $summary ) ) {
 				++$failure_count;
@@ -1123,6 +1133,115 @@ class FE_Search_AI_Sync_Handler {
 	}
 
 	/**
+	 * Builds the cache key for a chunk summary.
+	 *
+	 * The key covers the language and the raw chunk text, which are the inputs
+	 * of the default summary prompt. Sites customizing the prompt through
+	 * filters should salt the key or disable the cache.
+	 *
+	 * @since 1.5.2
+	 * @param array    $chunk_item Chunk item.
+	 * @param \WP_Post $post      The post.
+	 * @param string   $lang_code  Language code.
+	 * @return string Cache key, or an empty string when caching is unavailable.
+	 */
+	private function get_summary_cache_key( $chunk_item, $post, $lang_code ) {
+		$chunk_text = isset( $chunk_item['content_chunk'] ) ? (string) $chunk_item['content_chunk'] : '';
+		if ( '' === trim( $chunk_text ) ) {
+			return '';
+		}
+		$key = md5( $lang_code . ':' . $chunk_text );
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+		// Hook name is properly prefixed with fe_search_ai_.
+		$key = apply_filters( 'fe_search_ai_summary_cache_key', $key, $chunk_item, $post, $lang_code );
+		return is_string( $key ) ? substr( $key, 0, 32 ) : '';
+	}
+
+	/**
+	 * Loads cached summaries for the given chunks in a single query.
+	 *
+	 * Returns null when the cache is disabled or bypassed, in which case
+	 * neither reads nor writes should happen. Sites overriding summary
+	 * generation through the fe_search_ai_chunk_summary or
+	 * fe_search_ai_summary_chat_result filters are bypassed automatically
+	 * because their output may not be a pure function of the chunk text.
+	 *
+	 * @since 1.5.2
+	 * @param array    $chunks_with_meta Chunk items.
+	 * @param \WP_Post $post            The post.
+	 * @param string   $lang_code        Language code.
+	 * @return array<string,string>|null Map of cache key to summary, or null when disabled.
+	 */
+	private function load_summary_cache( $chunks_with_meta, $post, $lang_code ) {
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+		// Hook name is properly prefixed with fe_search_ai_.
+		$enabled = apply_filters( 'fe_search_ai_summary_cache_enabled', true );
+		if ( ! $enabled ) {
+			return null;
+		}
+		if ( has_filter( 'fe_search_ai_chunk_summary' ) || has_filter( 'fe_search_ai_summary_chat_result' ) ) {
+			return null;
+		}
+
+		$keys = [];
+		foreach ( $chunks_with_meta as $chunk_item ) {
+			$key = $this->get_summary_cache_key( $chunk_item, $post, $lang_code );
+			if ( '' !== $key ) {
+				$keys[] = $key;
+			}
+		}
+		$keys = array_values( array_unique( $keys ) );
+		if ( empty( $keys ) ) {
+			return [];
+		}
+
+		global $wpdb;
+		$cache_table  = $wpdb->prefix . 'fe_search_ai_summary_cache';
+		$placeholders = implode( ',', array_fill( 0, count( $keys ), '%s' ) );
+		// Table name is interpolated but controlled internally; the IN-clause placeholders are generated dynamically and prepared.
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT cache_key, summary_text FROM `{$cache_table}` WHERE cache_key IN ( {$placeholders} )",
+				$keys
+			),
+			ARRAY_A
+		);
+		// phpcs:enable
+
+		$map = [];
+		foreach ( (array) $rows as $row ) {
+			if ( isset( $row['cache_key'], $row['summary_text'] ) && '' !== (string) $row['summary_text'] ) {
+				$map[ (string) $row['cache_key'] ] = (string) $row['summary_text'];
+			}
+		}
+		return $map;
+	}
+
+	/**
+	 * Stores a generated summary in the persistent cache.
+	 *
+	 * @since 1.5.2
+	 * @param string $cache_key Cache key.
+	 * @param string $summary   Generated summary.
+	 * @return void
+	 */
+	private function store_summary_cache( $cache_key, $summary ) {
+		global $wpdb;
+		$cache_table = $wpdb->prefix . 'fe_search_ai_summary_cache';
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+		// Direct write required for custom table. Table name is controlled internally.
+		$wpdb->replace(
+			$cache_table,
+			[
+				'cache_key'    => $cache_key,
+				'summary_text' => $summary,
+				'created_at'   => current_time( 'mysql' ),
+			]
+		);
+	}
+
+	/**
 	 * Generates a normalized summary for a single chunk.
 	 *
 	 * @since 1.1.0
@@ -1287,6 +1406,9 @@ class FE_Search_AI_Sync_Handler {
 			return new WP_Error( 'api_key_missing', __( 'The OpenAI API key is not configured.', 'fe-search-ai' ) );
 		}
 		$model = 'gpt-6-luna';
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+		// Hook name is properly prefixed with fe_search_ai_.
+		$model = (string) apply_filters( 'fe_search_ai_summary_model', $model, 'openai' );
 		$body  = [
 			'model'    => $model,
 			'messages' => [
@@ -1351,6 +1473,9 @@ class FE_Search_AI_Sync_Handler {
 			return new WP_Error( 'api_key_missing', __( 'The Google Cloud API key is not configured.', 'fe-search-ai' ) );
 		}
 		$model = 'gemini-3.5-flash-lite';
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+		// Hook name is properly prefixed with fe_search_ai_.
+		$model = (string) apply_filters( 'fe_search_ai_summary_model', $model, 'google' );
 		$url   = sprintf(
 			'https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s',
 			rawurlencode( $model ),
@@ -1402,6 +1527,9 @@ class FE_Search_AI_Sync_Handler {
 			return new WP_Error( 'api_key_missing', __( 'The Anthropic API key is not configured.', 'fe-search-ai' ) );
 		}
 		$model = 'claude-haiku-5-5';
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+		// Hook name is properly prefixed with fe_search_ai_.
+		$model = (string) apply_filters( 'fe_search_ai_summary_model', $model, 'anthropic' );
 		$body  = [
 			'model'      => $model,
 			'max_tokens' => 1024,

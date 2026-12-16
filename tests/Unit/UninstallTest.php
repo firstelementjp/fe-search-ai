@@ -27,6 +27,7 @@ class UninstallTest extends TestCase {
 		'fe_search_ai_logs',
 		'fe_search_ai_retrieval_traces',
 		'fe_search_ai_retrieval_trace_items',
+		'fe_search_ai_summary_cache',
 	];
 
 	/**
