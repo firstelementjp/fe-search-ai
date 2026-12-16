@@ -7,7 +7,7 @@
 **FE Search AI** is a WordPress plugin that provides AI-powered semantic search.
 Uses vector embeddings and AI reranking for intelligent content discovery.
 
-- **Version**: 1.5.1
+- **Version**: 1.5.2
 - **License**: GPL-2.0+
 - **PHP**: >= 7.4
 - **Repository**: https://github.com/firstelementjp/fe-search-ai
@@ -132,6 +132,8 @@ try {
 - Implement progress tracking
 - Support resume capability
 - Log sync errors for debugging
+
+**Chunk summaries are cached persistently** in `wp_fe_search_ai_summary_cache`, keyed by `md5( lang + chunk_text )` (filterable via `fe_search_ai_summary_cache_key`). The cache is separate from the vectors table because rebuilds truncate it, and it is the main reason repeat rebuilds are fast. When changing the summary prompt, generation logic, or default models, consider whether cached entries should be invalidated (the cache key salt is the supported mechanism). The cache is bypassed automatically when the `fe_search_ai_chunk_summary` or `fe_search_ai_summary_chat_result` override filters are registered, and can be disabled via `fe_search_ai_summary_cache_enabled`.
 
 ### Encryption
 

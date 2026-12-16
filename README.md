@@ -2,7 +2,7 @@
 
 ![FE Search AI Banner](docs/assets/images/img-sns-banner-100.jpg)
 
-[![Version](https://img.shields.io/badge/version-1.5.1-green.svg)](https://github.com/firstelementjp/fe-search-ai/releases)
+[![Version](https://img.shields.io/badge/version-1.5.2-green.svg)](https://github.com/firstelementjp/fe-search-ai/releases)
 [![License](https://img.shields.io/badge/License-GPLv2%2B-blue.svg)](https://www.gnu.org/licenses/gpl-2.0.html)
 [![WordPress](https://img.shields.io/badge/WordPress-6.6%2B-blue.svg)](https://wordpress.org/)
 [![PHP](https://img.shields.io/badge/PHP-7.4%2B-blue.svg)](https://www.php.net/)
@@ -12,7 +12,8 @@ AI-powered, conversational search for WordPress. This repository contains the pl
 
 ## ✨ Recent Highlights
 
-- Qdrant Cloud security notice: targeted admin guidance for rotating Qdrant API keys following [Qdrant's December 2026 security incident](https://qdrant.tech/security/incidents/qdrant-cloud-december-2026/)
+- Answer grounding in original content: answer context is built from raw chunks instead of generated summaries, while summaries remain the embedding and reranking input
+- Fixed silent summary generation failures on OpenAI reasoning models, and real-time indexing now retries transient embedding failures instead of dropping posts
 - Context-aware retrieval: a decision gate routes each question to index search, a direct answer, or a clarifying prompt, and vague follow-ups are expanded with entities from the conversation history
 - Configurable automatic indexing: real-time indexing on post save can be toggled, and an opt-in hook indexes bulk imports from FE CSV Import & Export in the background
 - Custom rerank endpoints (Pro): rerank through any Cohere-compatible API such as Jina AI, with a built-in connection test
