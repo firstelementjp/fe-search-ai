@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.5.2 (2026-12-17)
+
+### Bug Fixes
+
+- Fixed chunk summaries silently failing to generate since 1.5.0 when OpenAI is the chat provider: summary requests unconditionally sent a `temperature` sampling parameter that reasoning models such as gpt-6-luna reject with a 400 error, so every summary generation failed and chunks were embedded from raw text with empty summaries. Sampling parameters are now omitted for models that reject them, matching the behavior already used by the chat pipeline. **Sites using OpenAI should rebuild the index after updating** so affected chunks are regenerated with summaries
+- Fixed real-time indexing permanently dropping posts when an embedding API call failed: the sync queue removed each post before processing it, so a single transient failure (rate limit, timeout) dropped the post from the index with no record. Failed posts are now re-queued with an attempt cap (default 3, adjustable via the `fe_search_ai_sync_queue_max_attempts` filter) and retries are deferred to a later WP-Cron run (`fe_search_ai_sync_queue_retry_delay`, default 120 seconds) so transient errors have time to recover
+- Upstream API error details (HTTP status and provider message) are now attached to summary generation errors in the system log instead of being discarded
+
+### Performance
+
+- Added a persistent summary cache keyed by chunk content hash: unchanged chunks no longer require summary API calls when the index is rebuilt, greatly reducing rebuild time and AI API cost. The cache lives in a dedicated table (the vectors table is truncated by rebuilds), is bypassed automatically on sites that override summary generation through filters, and can be disabled entirely via the new `fe_search_ai_summary_cache_enabled` filter. Sites customizing summary prompts should salt the key via `fe_search_ai_summary_cache_key`
+- Added the `fe_search_ai_summary_model` filter to override the model used for chunk summaries on each provider, so a lighter model can be used for the extraction-style summary task
+- Tip: the existing `fe_search_ai_openai_reasoning_effort` filter accepts the `summary` purpose, so reasoning effort can be lowered or disabled for summary generation without affecting chat quality
+
+### Search and Retrieval
+
+- Answer context is now built from the original chunk text instead of generated summaries, so answers stay grounded in the source content with full detail; summaries continue to serve as embedding input and reranking material. This applies to both the MariaDB and Qdrant stores. Sites that prefer the previous summary-based context can opt back in via the new `fe_search_ai_context_prefer_summary` filter
+- The Qdrant payload now stores the raw chunk text in `content_snippet` and keeps the summary in its own field instead of collapsing both into the same value, and retrieval returns the same chunk shape as the MariaDB store. As a side effect, hybrid search deduplication now works correctly because both pipelines carry the same text. **Qdrant users should rebuild the index after updating** so existing points are refreshed; old-format points continue to work in the meantime
+- Indexing errors observed during synchronization (summary generation failures per post, real-time indexing failures and retries) are now recorded in the system log when debug mode is enabled
+
+### Admin UI
+
+- Added banner and icons to the plugin details modal in the admin plugin list, and center-aligned the plugin header title
+
 ## 1.5.1 (2026-12-15)
 
 ### Security

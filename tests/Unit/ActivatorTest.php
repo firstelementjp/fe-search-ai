@@ -76,6 +76,7 @@ class ActivatorTest extends TestCase {
 			$wpdb->prefix . 'fe_search_ai_retrieval_traces',
 			$wpdb->prefix . 'fe_search_ai_retrieval_trace_items',
 			$wpdb->prefix . 'fe_search_ai_system_logs',
+			$wpdb->prefix . 'fe_search_ai_summary_cache',
 		];
 
 		foreach ( $tables as $table ) {

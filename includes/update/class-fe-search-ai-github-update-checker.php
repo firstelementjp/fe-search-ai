@@ -137,9 +137,17 @@ class FE_Search_AI_GitHub_Update_Checker {
 		$information->tested        = $release['tested'] ?? '';
 		$information->requires_php  = $release['requires_php'] ?? '7.4';
 		$information->download_link = $this->package_url( $release );
+		$information->banners       = [
+			'low'  => $this->asset_url( 'banner-772x250.jpg' ),
+			'high' => $this->asset_url( 'banner-1544x500.jpg' ),
+		];
+		$information->icons         = [
+			'1x' => $this->asset_url( 'icon-128x128.png' ),
+			'2x' => $this->asset_url( 'icon-256x256.png' ),
+		];
 		$information->sections      = [
 			'description' => __( 'AI-powered search for WordPress.', 'fe-search-ai' ),
-			'changelog'   => wp_kses_post( nl2br( $body ) ),
+			'changelog'   => wp_kses_post( $this->markdown_to_html( $body ) ),
 		];
 
 		return $information;
@@ -203,8 +211,14 @@ class FE_Search_AI_GitHub_Update_Checker {
 		$update->new_version   = $this->normalize_version( $release['tag_name'] ?? '' );
 		$update->url           = isset( $release['html_url'] ) ? (string) $release['html_url'] : 'https://github.com/' . $this->repository_owner . '/' . $this->repository_name;
 		$update->package       = $this->package_url( $release );
-		$update->icons         = [];
-		$update->banners       = [];
+		$update->icons         = [
+			'1x' => $this->asset_url( 'icon-128x128.png' ),
+			'2x' => $this->asset_url( 'icon-256x256.png' ),
+		];
+		$update->banners       = [
+			'low'  => $this->asset_url( 'banner-772x250.jpg' ),
+			'high' => $this->asset_url( 'banner-1544x500.jpg' ),
+		];
 		$update->banners_rtl   = [];
 		$update->tested        = $release['tested'] ?? '';
 		$update->requires_php  = $release['requires_php'] ?? '7.4';
@@ -235,6 +249,99 @@ class FE_Search_AI_GitHub_Update_Checker {
 		}
 
 		return isset( $release['zipball_url'] ) ? (string) $release['zipball_url'] : '';
+	}
+
+	/**
+	 * Returns the raw GitHub URL for a committed image asset.
+	 *
+	 * The plugin details modal fetches banner and icon images over HTTP, so
+	 * they are served from the repository on GitHub rather than the plugin ZIP.
+	 *
+	 * @since 1.5.1
+	 * @param string $filename Image filename under docs/assets/images/.
+	 * @return string Raw GitHub URL.
+	 */
+	private function asset_url( string $filename ): string {
+		return sprintf(
+			'https://raw.githubusercontent.com/%s/%s/main/docs/assets/images/%s',
+			rawurlencode( $this->repository_owner ),
+			rawurlencode( $this->repository_name ),
+			rawurlencode( $filename )
+		);
+	}
+
+	/**
+	 * Converts the GitHub release body (Markdown) into HTML for the modal.
+	 *
+	 * Handles the subset used in release notes: headings, unordered lists,
+	 * bold, inline code, and links. Output is escaped and safe to wrap in
+	 * wp_kses_post().
+	 *
+	 * @since 1.5.1
+	 * @param string $markdown Release body in Markdown.
+	 * @return string HTML fragment.
+	 */
+	private function markdown_to_html( string $markdown ): string {
+		$html    = '';
+		$in_list = false;
+
+		foreach ( preg_split( '/\r\n|\r|\n/', $markdown ) as $raw_line ) {
+			$line = trim( $raw_line );
+
+			if ( '' === $line ) {
+				if ( $in_list ) {
+					$html   .= "</ul>\n";
+					$in_list = false;
+				}
+				continue;
+			}
+
+			if ( preg_match( '/^(#{1,6})\s+(.+)$/', $line, $m ) ) {
+				if ( $in_list ) {
+					$html   .= "</ul>\n";
+					$in_list = false;
+				}
+				$level = min( 6, strlen( $m[1] ) + 2 );
+				$html .= "<h{$level}>" . $this->render_inline( $m[2] ) . "</h{$level}>\n";
+				continue;
+			}
+
+			if ( preg_match( '/^[-*]\s+(.+)$/', $line, $m ) ) {
+				if ( ! $in_list ) {
+					$html   .= "<ul>\n";
+					$in_list = true;
+				}
+				$html .= '<li>' . $this->render_inline( $m[1] ) . "</li>\n";
+				continue;
+			}
+
+			if ( $in_list ) {
+				$html   .= "</ul>\n";
+				$in_list = false;
+			}
+			$html .= '<p>' . $this->render_inline( $line ) . "</p>\n";
+		}
+
+		if ( $in_list ) {
+			$html .= "</ul>\n";
+		}
+
+		return $html;
+	}
+
+	/**
+	 * Escapes a text fragment and applies inline Markdown formatting.
+	 *
+	 * @since 1.5.1
+	 * @param string $text Text fragment.
+	 * @return string HTML-safe fragment with inline markup.
+	 */
+	private function render_inline( string $text ): string {
+		$text = esc_html( $text );
+		$text = (string) preg_replace( '/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/', '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>', $text );
+		$text = (string) preg_replace( '/\*\*([^*]+)\*\*/', '<strong>$1</strong>', $text );
+		$text = (string) preg_replace( '/`([^`]+)`/', '<code>$1</code>', $text );
+		return $text;
 	}
 
 	/**

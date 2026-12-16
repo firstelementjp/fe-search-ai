@@ -106,6 +106,12 @@ class FE_Search_AI_Sync_Handler {
 		$summaries       = [];
 		$summary_hashes  = [];
 
+		$failure_count      = 0;
+		$first_error_code   = '';
+		$first_error_detail = '';
+
+		$summary_cache = $use_summary ? $this->load_summary_cache( $chunks_with_meta, $post, $lang_code ) : [];
+
 		foreach ( $chunks_with_meta as $index => $chunk_item ) {
 			$chunk_text = isset( $chunk_item['content_chunk'] ) ? (string) $chunk_item['content_chunk'] : '';
 			if ( '' === trim( $chunk_text ) ) {
@@ -123,8 +129,30 @@ class FE_Search_AI_Sync_Handler {
 			}
 
 			$summary_hash = md5( $chunk_text );
-			$summary      = $this->generate_summary_for_chunk( $chunk_item, $post, $lang_code );
-			$summary      = is_string( $summary ) ? trim( $summary ) : '';
+			$cache_key    = $this->get_summary_cache_key( $chunk_item, $post, $lang_code );
+			if ( null !== $summary_cache && '' !== $cache_key && isset( $summary_cache[ $cache_key ] ) ) {
+				$summary = $summary_cache[ $cache_key ];
+			} else {
+				$summary = $this->generate_summary_for_chunk( $chunk_item, $post, $lang_code );
+				if ( ! is_wp_error( $summary ) && '' !== trim( (string) $summary ) && null !== $summary_cache && '' !== $cache_key ) {
+					$this->store_summary_cache( $cache_key, (string) $summary );
+				}
+			}
+
+			if ( is_wp_error( $summary ) ) {
+				++$failure_count;
+				if ( '' === $first_error_code ) {
+					$first_error_code   = (string) $summary->get_error_code();
+					$first_error_detail = (string) $summary->get_error_message();
+					$error_data         = $summary->get_error_data();
+					if ( is_array( $error_data ) && ! empty( $error_data['upstream_message'] ) ) {
+						$first_error_detail .= ' (' . (string) $error_data['upstream_message'] . ')';
+					}
+				}
+				$summary = '';
+			} else {
+				$summary = is_string( $summary ) ? trim( $summary ) : '';
+			}
 
 			if ( '' === $summary ) {
 				// Fail safe: fall back to the original chunk for embedding.
@@ -137,6 +165,20 @@ class FE_Search_AI_Sync_Handler {
 			$embedding_texts[ $index ] = $summary;
 			$summaries[ $index ]       = $summary;
 			$summary_hashes[ $index ]  = $summary_hash;
+		}
+
+		if ( $failure_count > 0 ) {
+			\FESearchAI\Core\FE_Search_AI_Logger::log(
+				'ERROR',
+				'Summary generation failed; falling back to raw chunk text for embedding.',
+				[
+					'post_id'        => $post->ID,
+					'failed_chunks'  => $failure_count,
+					'error_code'     => $first_error_code,
+					'error_detail'   => $first_error_detail,
+					'embedding_note' => 'Affected chunks were embedded without summaries.',
+				]
+			);
 		}
 
 		return [
@@ -783,12 +825,11 @@ class FE_Search_AI_Sync_Handler {
 				$snippet_length = 1000;
 			}
 
-			$content_for_snippet = '';
-			if ( '' !== $summary_text ) {
-				$content_for_snippet = $summary_text;
-			} elseif ( isset( $chunk['content_chunk'] ) ) {
-				$content_for_snippet = (string) $chunk['content_chunk'];
-			}
+			// The snippet always carries the raw chunk text so retrieval can
+			// ground answers in the original content; the summary is stored in
+			// its own payload field and only ever serves as embedding input or
+			// reranking material.
+			$content_for_snippet = isset( $chunk['content_chunk'] ) ? (string) $chunk['content_chunk'] : '';
 
 			$points[] = [
 				'id'      => (int) ( $post->ID * 10000 + $index ),
@@ -1092,6 +1133,115 @@ class FE_Search_AI_Sync_Handler {
 	}
 
 	/**
+	 * Builds the cache key for a chunk summary.
+	 *
+	 * The key covers the language and the raw chunk text, which are the inputs
+	 * of the default summary prompt. Sites customizing the prompt through
+	 * filters should salt the key or disable the cache.
+	 *
+	 * @since 1.5.2
+	 * @param array    $chunk_item Chunk item.
+	 * @param \WP_Post $post      The post.
+	 * @param string   $lang_code  Language code.
+	 * @return string Cache key, or an empty string when caching is unavailable.
+	 */
+	private function get_summary_cache_key( $chunk_item, $post, $lang_code ) {
+		$chunk_text = isset( $chunk_item['content_chunk'] ) ? (string) $chunk_item['content_chunk'] : '';
+		if ( '' === trim( $chunk_text ) ) {
+			return '';
+		}
+		$key = md5( $lang_code . ':' . $chunk_text );
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+		// Hook name is properly prefixed with fe_search_ai_.
+		$key = apply_filters( 'fe_search_ai_summary_cache_key', $key, $chunk_item, $post, $lang_code );
+		return is_string( $key ) ? substr( $key, 0, 32 ) : '';
+	}
+
+	/**
+	 * Loads cached summaries for the given chunks in a single query.
+	 *
+	 * Returns null when the cache is disabled or bypassed, in which case
+	 * neither reads nor writes should happen. Sites overriding summary
+	 * generation through the fe_search_ai_chunk_summary or
+	 * fe_search_ai_summary_chat_result filters are bypassed automatically
+	 * because their output may not be a pure function of the chunk text.
+	 *
+	 * @since 1.5.2
+	 * @param array    $chunks_with_meta Chunk items.
+	 * @param \WP_Post $post            The post.
+	 * @param string   $lang_code        Language code.
+	 * @return array<string,string>|null Map of cache key to summary, or null when disabled.
+	 */
+	private function load_summary_cache( $chunks_with_meta, $post, $lang_code ) {
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+		// Hook name is properly prefixed with fe_search_ai_.
+		$enabled = apply_filters( 'fe_search_ai_summary_cache_enabled', true );
+		if ( ! $enabled ) {
+			return null;
+		}
+		if ( has_filter( 'fe_search_ai_chunk_summary' ) || has_filter( 'fe_search_ai_summary_chat_result' ) ) {
+			return null;
+		}
+
+		$keys = [];
+		foreach ( $chunks_with_meta as $chunk_item ) {
+			$key = $this->get_summary_cache_key( $chunk_item, $post, $lang_code );
+			if ( '' !== $key ) {
+				$keys[] = $key;
+			}
+		}
+		$keys = array_values( array_unique( $keys ) );
+		if ( empty( $keys ) ) {
+			return [];
+		}
+
+		global $wpdb;
+		$cache_table  = $wpdb->prefix . 'fe_search_ai_summary_cache';
+		$placeholders = implode( ',', array_fill( 0, count( $keys ), '%s' ) );
+		// Table name is interpolated but controlled internally; the IN-clause placeholders are generated dynamically and prepared.
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT cache_key, summary_text FROM `{$cache_table}` WHERE cache_key IN ( {$placeholders} )",
+				$keys
+			),
+			ARRAY_A
+		);
+		// phpcs:enable
+
+		$map = [];
+		foreach ( (array) $rows as $row ) {
+			if ( isset( $row['cache_key'], $row['summary_text'] ) && '' !== (string) $row['summary_text'] ) {
+				$map[ (string) $row['cache_key'] ] = (string) $row['summary_text'];
+			}
+		}
+		return $map;
+	}
+
+	/**
+	 * Stores a generated summary in the persistent cache.
+	 *
+	 * @since 1.5.2
+	 * @param string $cache_key Cache key.
+	 * @param string $summary   Generated summary.
+	 * @return void
+	 */
+	private function store_summary_cache( $cache_key, $summary ) {
+		global $wpdb;
+		$cache_table = $wpdb->prefix . 'fe_search_ai_summary_cache';
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+		// Direct write required for custom table. Table name is controlled internally.
+		$wpdb->replace(
+			$cache_table,
+			[
+				'cache_key'    => $cache_key,
+				'summary_text' => $summary,
+				'created_at'   => current_time( 'mysql' ),
+			]
+		);
+	}
+
+	/**
 	 * Generates a normalized summary for a single chunk.
 	 *
 	 * @since 1.1.0
@@ -1256,18 +1406,26 @@ class FE_Search_AI_Sync_Handler {
 			return new WP_Error( 'api_key_missing', __( 'The OpenAI API key is not configured.', 'fe-search-ai' ) );
 		}
 		$model = 'gpt-6-luna';
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+		// Hook name is properly prefixed with fe_search_ai_.
+		$model = (string) apply_filters( 'fe_search_ai_summary_model', $model, 'openai' );
 		$body  = [
-			'model'       => $model,
-			'messages'    => [
+			'model'    => $model,
+			'messages' => [
 				[ 'role' => 'system', 'content' => 'You are a helpful assistant.' ],
 				[ 'role' => 'user', 'content' => $prompt ],
 			],
-			'temperature' => 0.1,
 		];
 
 		$reasoning_effort = \FESearchAI\Ajax\FE_Search_AI_Chat_Handler::resolve_openai_reasoning_effort( $model, 'summary', 'openai' );
 		if ( '' !== $reasoning_effort ) {
 			$body['reasoning_effort'] = $reasoning_effort;
+		}
+
+		// Reasoning models reject sampling parameters unless reasoning_effort
+		// is "none", so only send temperature when the model supports it.
+		if ( \FESearchAI\Ajax\FE_Search_AI_Chat_Handler::openai_supports_sampling_params( $model ) || 'none' === $reasoning_effort ) {
+			$body['temperature'] = 0.1;
 		}
 
 		$response = wp_remote_post(
@@ -1287,7 +1445,15 @@ class FE_Search_AI_Sync_Handler {
 		$code = (int) wp_remote_retrieve_response_code( $response );
 		$data = json_decode( wp_remote_retrieve_body( $response ), true );
 		if ( 200 !== $code || ! is_array( $data ) ) {
-			return new WP_Error( 'api_error', __( 'API Error', 'fe-search-ai' ) );
+			$upstream_message = is_array( $data ) && isset( $data['error']['message'] ) ? (string) $data['error']['message'] : '';
+			return new WP_Error(
+				'api_error',
+				__( 'API Error', 'fe-search-ai' ),
+				[
+					'http_status'      => $code,
+					'upstream_message' => $upstream_message,
+				]
+			);
 		}
 		$text = $data['choices'][0]['message']['content'] ?? '';
 		return is_string( $text ) ? $text : '';
@@ -1307,6 +1473,9 @@ class FE_Search_AI_Sync_Handler {
 			return new WP_Error( 'api_key_missing', __( 'The Google Cloud API key is not configured.', 'fe-search-ai' ) );
 		}
 		$model = 'gemini-3.5-flash-lite';
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+		// Hook name is properly prefixed with fe_search_ai_.
+		$model = (string) apply_filters( 'fe_search_ai_summary_model', $model, 'google' );
 		$url   = sprintf(
 			'https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s',
 			rawurlencode( $model ),
@@ -1330,7 +1499,15 @@ class FE_Search_AI_Sync_Handler {
 		$code = (int) wp_remote_retrieve_response_code( $response );
 		$data = json_decode( wp_remote_retrieve_body( $response ), true );
 		if ( 200 !== $code || ! is_array( $data ) ) {
-			return new WP_Error( 'api_error', __( 'API Error', 'fe-search-ai' ) );
+			$upstream_message = is_array( $data ) && isset( $data['error']['message'] ) ? (string) $data['error']['message'] : '';
+			return new WP_Error(
+				'api_error',
+				__( 'API Error', 'fe-search-ai' ),
+				[
+					'http_status'      => $code,
+					'upstream_message' => $upstream_message,
+				]
+			);
 		}
 		$text = $data['candidates'][0]['content']['parts'][0]['text'] ?? '';
 		return is_string( $text ) ? $text : '';
@@ -1350,6 +1527,9 @@ class FE_Search_AI_Sync_Handler {
 			return new WP_Error( 'api_key_missing', __( 'The Anthropic API key is not configured.', 'fe-search-ai' ) );
 		}
 		$model = 'claude-haiku-5-5';
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+		// Hook name is properly prefixed with fe_search_ai_.
+		$model = (string) apply_filters( 'fe_search_ai_summary_model', $model, 'anthropic' );
 		$body  = [
 			'model'      => $model,
 			'max_tokens' => 1024,
@@ -1376,7 +1556,15 @@ class FE_Search_AI_Sync_Handler {
 		$code = (int) wp_remote_retrieve_response_code( $response );
 		$data = json_decode( wp_remote_retrieve_body( $response ), true );
 		if ( 200 !== $code || ! is_array( $data ) ) {
-			return new WP_Error( 'api_error', __( 'API Error', 'fe-search-ai' ) );
+			$upstream_message = is_array( $data ) && isset( $data['error']['message'] ) ? (string) $data['error']['message'] : '';
+			return new WP_Error(
+				'api_error',
+				__( 'API Error', 'fe-search-ai' ),
+				[
+					'http_status'      => $code,
+					'upstream_message' => $upstream_message,
+				]
+			);
 		}
 		$blocks = $data['content'] ?? [];
 		if ( is_array( $blocks ) && ! empty( $blocks[0]['text'] ) ) {
@@ -1558,6 +1746,7 @@ class FE_Search_AI_Sync_Handler {
 			$qdrant_score = isset( $point['score'] ) ? (float) $point['score'] : 0.0;
 			$results[]    = [
 				'content_chunk' => $content_snippet,
+				'summary_text'  => isset( $payload['summary'] ) ? (string) $payload['summary'] : '',
 				'permalink'     => $permalink,
 				'post_id'       => $post_id,
 				'title'         => $title ? $title : 'Untitled',

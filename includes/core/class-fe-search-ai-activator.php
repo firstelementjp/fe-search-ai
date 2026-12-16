@@ -44,7 +44,7 @@ class FE_Search_AI_Activator {
 	 *
 	 * @since 0.9.0
 	 */
-	const DB_VERSION = '1.5';
+	const DB_VERSION = '1.6';
 
 	/**
 	 * Fired when the plugin is activated.
@@ -208,6 +208,18 @@ class FE_Search_AI_Activator {
 			KEY `sequence` (`sequence_id`, `sequence_order`)
 		) $charset_collate;";
 		dbDelta( $sql );
+
+		// Summary Cache Table. Stores generated chunk summaries keyed by content
+		// hash so rebuilds can reuse them without calling the AI provider again.
+		// Kept separate from the vectors table because rebuilds truncate it.
+		$table_name_summary_cache = $wpdb->prefix . 'fe_search_ai_summary_cache';
+		$sql_summary_cache        = "CREATE TABLE `{$table_name_summary_cache}` (
+			`cache_key` char(32) NOT NULL,
+			`summary_text` mediumtext NOT NULL,
+			`created_at` datetime NOT NULL,
+			PRIMARY KEY (`cache_key`)
+		) {$charset_collate};";
+		dbDelta( $sql_summary_cache );
 	}
 
 	/**
