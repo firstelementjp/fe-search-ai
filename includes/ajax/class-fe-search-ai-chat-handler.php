@@ -345,9 +345,23 @@ class FE_Search_AI_Chat_Handler {
 				$sequence_id
 			);
 
+			// Search mode is set by the AI search form integration: the visitor's
+			// intent is always retrieval, so the decision gate's small-talk and
+			// clarify shortcuts do not apply.
+			$search_mode = ! empty( $request->get_param( 'search_mode' ) );
+
 			// Resolve intent behavior (retrieve? turn instruction?) so future
 			// agentic intents can plug in via the behavior filter.
 			$intent_behavior = \FESearchAI\Core\FE_Search_AI_Contextual_Retrieval::resolve_intent_behavior( $retrieval_decision, $question, $history, is_array( $this->options ) ? $this->options : [] );
+			if ( $search_mode ) {
+				$intent_behavior['retrieve']    = true;
+				$intent_behavior['instruction'] = '';
+
+				// Search box input is keyword-like rather than conversational, so
+				// instruct the model to treat it as a search query and summarize
+				// what the retrieved content says about the topic.
+				$this->turn_instruction = "\nThe user's input comes from a search box and is a search query, not a conversational message. Treat it as a topic lookup: briefly summarize what the retrieved content says about the query topic. If nothing in the context relates to the query, say that no relevant information was found.";
+			}
 			if ( '' !== $intent_behavior['instruction'] ) {
 				$this->turn_instruction = $intent_behavior['instruction'];
 			}
@@ -510,6 +524,15 @@ class FE_Search_AI_Chat_Handler {
 				}
 			}
 
+			// In search mode, send the deduplicated post list as soon as retrieval
+			// (including reranking via the fe_search_ai_retrieved_chunks filter) is
+			// complete, so the frontend can render results while the answer streams.
+			if ( $search_mode ) {
+				$search_results = $this->build_search_results_payload( is_array( $similar_chunks ) ? $similar_chunks : [] );
+				echo 'data: ' . wp_json_encode( [ 'results' => $search_results ], JSON_UNESCAPED_UNICODE ) . "\n\n";
+				flush();
+			}
+
 			$context_found = ! empty( $similar_chunks );
 			$advanced      = isset( $this->options['advanced'] ) && is_array( $this->options['advanced'] ) ? $this->options['advanced'] : [];
 			$debug_mode    = ! empty( $advanced['debug_mode'] );
@@ -591,6 +614,73 @@ class FE_Search_AI_Chat_Handler {
 		} finally {
 			exit;
 		}
+	}
+
+	/**
+	 * Builds the deduplicated search result payload for search mode.
+	 *
+	 * Chunks arrive in retrieval order (RRF fusion, then optional reranking).
+	 * The first chunk seen for each post therefore represents the post's best
+	 * rank, so iterating in order and deduplicating by post ID yields the final
+	 * result ordering without any additional scoring work.
+	 *
+	 * @since 1.6.0
+	 * @param array $chunks Retrieved chunk items.
+	 * @return array<int, array{post_id: int, title: string, permalink: string, excerpt: string}> Deduplicated result list.
+	 */
+	private function build_search_results_payload( array $chunks ) {
+		/**
+		 * Filters the maximum number of posts returned in search mode results.
+		 *
+		 * @since 1.6.0
+		 * @param int $max_results Maximum number of results. Default 10.
+		 */
+		$max_results = max( 1, (int) apply_filters( 'fe_search_ai_search_mode_result_count', 10 ) );
+		$results     = [];
+		$seen        = [];
+		foreach ( $chunks as $chunk ) {
+			if ( ! is_array( $chunk ) ) {
+				continue;
+			}
+			$post_id = isset( $chunk['post_id'] ) ? (int) $chunk['post_id'] : 0;
+			if ( $post_id <= 0 || isset( $seen[ $post_id ] ) ) {
+				continue;
+			}
+			$seen[ $post_id ] = true;
+
+			// Prefer the actual post content for the excerpt: chunks carry a
+			// structured metadata header (ID:/Title:/URL:) and summaries use a
+			// "Main topic:/Key facts:" layout, neither of which reads naturally
+			// as a search result snippet.
+			$excerpt_source = '';
+			$result_post    = get_post( $post_id );
+			if ( $result_post instanceof \WP_Post ) {
+				$excerpt_source = '' !== $result_post->post_excerpt ? $result_post->post_excerpt : $result_post->post_content;
+			}
+			if ( '' === $excerpt_source ) {
+				$excerpt_source = (string) ( $chunk['content_chunk'] ?? ( $chunk['summary_text'] ?? '' ) );
+			}
+			$title = (string) ( $chunk['title'] ?? '' );
+			if ( '' === $title ) {
+				$title = (string) get_the_title( $post_id );
+			}
+			$permalink = (string) ( $chunk['permalink'] ?? '' );
+			if ( '' === $permalink ) {
+				$permalink = (string) get_permalink( $post_id );
+			}
+
+			$results[] = [
+				'post_id'   => $post_id,
+				'title'     => $title,
+				'permalink' => $permalink,
+				'excerpt'   => wp_trim_words( wp_strip_all_tags( $excerpt_source ), 55, '…' ),
+			];
+
+			if ( count( $results ) >= $max_results ) {
+				break;
+			}
+		}
+		return $results;
 	}
 
 	/**

@@ -530,6 +530,7 @@ class FE_Search_AI_Settings {
 		add_settings_section( 'fe_search_ai_search_section', __( 'Search Behavior', 'fe-search-ai' ), null, $page_slug );
 		add_settings_field( 'fe_search_ai_hybrid_search', __( 'Hybrid Search', 'fe-search-ai' ), [ $this, 'hybrid_search_field_html' ], $page_slug, 'fe_search_ai_search_section' );
 		add_settings_field( 'fe_search_ai_contextual_query', __( 'Contextual Query Expansion', 'fe-search-ai' ), [ $this, 'contextual_query_field_html' ], $page_slug, 'fe_search_ai_search_section' );
+		add_settings_field( 'fe_search_ai_search_form', __( 'AI Search Mode', 'fe-search-ai' ), [ $this, 'search_form_field_html' ], $page_slug, 'fe_search_ai_search_section' );
 
 		// Reranker Tuning Section
 		add_settings_section( 'fe_search_ai_rerank_section', __( 'Reranker Tuning', 'fe-search-ai' ), null, $page_slug );
@@ -770,6 +771,89 @@ class FE_Search_AI_Settings {
 			</p>
 		</div>
 		<?php
+	}
+
+	/**
+	 * Renders the HTML for the AI search mode settings.
+	 *
+	 * @since 1.6.0
+	 * @return void
+	 */
+	public function search_form_field_html() {
+		$search_form = $this->options['display']['search_form'] ?? [];
+		if ( ! is_array( $search_form ) ) {
+			$search_form = [];
+		}
+		$enable          = ! empty( $search_form['enable'] );
+		$inject_standard = ! empty( $search_form['inject_standard'] );
+		$default_on      = ! empty( $search_form['default_on'] );
+		?>
+		<div class="fe-search-ai-boxed-option">
+			<p>
+				<input type="hidden" name="fe_search_ai_settings[display][search_form][enable]" value="0">
+				<label>
+					<input
+						type="checkbox"
+						id="fe_search_ai_search_form_enable"
+						name="fe_search_ai_settings[display][search_form][enable]"
+						value="1"
+						<?php checked( $enable ); ?>
+					>
+					<?php esc_html_e( 'Enable AI search mode', 'fe-search-ai' ); ?>
+				</label>
+			</p>
+			<p class="description">
+				<?php esc_html_e( 'Adds an "AI Mode" toggle to search forms. When on, searches run through the hybrid AI pipeline without a page reload: ranked results appear first, followed by the streamed AI answer. Use the [fe-search-ai-search] shortcode to place a dedicated search form anywhere.', 'fe-search-ai' ); ?>
+			</p>
+			<p>
+				<input type="hidden" name="fe_search_ai_settings[display][search_form][inject_standard]" value="0">
+				<label>
+					<input
+						type="checkbox"
+						id="fe_search_ai_search_form_inject_standard"
+						name="fe_search_ai_settings[display][search_form][inject_standard]"
+						value="1"
+						<?php checked( $inject_standard ); ?>
+					>
+					<?php esc_html_e( 'Automatically enhance standard WordPress search forms', 'fe-search-ai' ); ?>
+				</label>
+			</p>
+			<p class="description">
+				<?php esc_html_e( 'Targets forms output via get_search_form() and forms containing a search field named "s". Themes with fully custom search markup may require the shortcode instead.', 'fe-search-ai' ); ?>
+			</p>
+			<p>
+				<input type="hidden" name="fe_search_ai_settings[display][search_form][default_on]" value="0">
+				<label>
+					<input
+						type="checkbox"
+						id="fe_search_ai_search_form_default_on"
+						name="fe_search_ai_settings[display][search_form][default_on]"
+						value="1"
+						<?php checked( $default_on ); ?>
+					>
+					<?php esc_html_e( 'Turn AI mode on by default', 'fe-search-ai' ); ?>
+				</label>
+			</p>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Sanitizes the AI search mode display settings.
+	 *
+	 * @since 1.6.0
+	 * @param array $input The raw search form settings input.
+	 * @return array The sanitized settings.
+	 */
+	private function sanitize_display_search_form( $input ) {
+		if ( ! is_array( $input ) ) {
+			$input = [];
+		}
+		return [
+			'enable'          => ! empty( $input['enable'] ),
+			'inject_standard' => ! empty( $input['inject_standard'] ),
+			'default_on'      => ! empty( $input['default_on'] ),
+		];
 	}
 
 	/**
@@ -3037,10 +3121,11 @@ class FE_Search_AI_Settings {
 		}
 
 		// Display Tab
-		$new_input['display']['ui']       = $this->sanitize_display_ui( $input['display']['ui'] ?? [] );
-		$new_input['display']['text']     = $this->sanitize_display_text( $input['display']['text'] ?? [] );
-		$new_input['display']['links']    = $this->sanitize_display_links( $input['display']['links'] ?? [] );
-		$new_input['display']['floating'] = $this->sanitize_display_floating( $input['display']['floating'] ?? [] );
+		$new_input['display']['ui']          = $this->sanitize_display_ui( $input['display']['ui'] ?? [] );
+		$new_input['display']['text']        = $this->sanitize_display_text( $input['display']['text'] ?? [] );
+		$new_input['display']['links']       = $this->sanitize_display_links( $input['display']['links'] ?? [] );
+		$new_input['display']['floating']    = $this->sanitize_display_floating( $input['display']['floating'] ?? [] );
+		$new_input['display']['search_form'] = $this->sanitize_display_search_form( $input['display']['search_form'] ?? [] );
 
 		// Tokenizer (Japanese)
 		$tokenizer_input = $input['tokenizer']['ja'] ?? [];

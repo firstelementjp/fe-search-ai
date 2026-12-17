@@ -97,6 +97,7 @@ add_action(
 			\FESearchAI\Admin\FE_Search_AI_Privacy_Policy::register();
 		}
 		new FESearchAI\Frontend\FE_Search_AI_Chat_UI( $assets_handler );
+		new FESearchAI\Frontend\FE_Search_AI_Search_Form();
 		new FESearchAI\Ajax\FE_Search_AI_Chat_Handler( $sync_handler );
 
 		// To integrate real-time synchronization with batch synchronization

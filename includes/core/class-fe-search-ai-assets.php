@@ -297,6 +297,57 @@ class FE_Search_AI_Assets {
 				'analytics_status_message' => __( 'Conversation content from this browser is currently being recorded for conversation analytics (personal information is masked).', 'fe-search-ai' ),
 			]
 		);
+
+		$this->enqueue_search_mode_assets();
+	}
+
+	/**
+	 * Loads the AI search mode script when the feature is enabled.
+	 *
+	 * The script enhances standard WordPress search forms with an AI mode
+	 * toggle and renders hybrid search results plus the streamed answer
+	 * without a page reload.
+	 *
+	 * @since 1.6.0
+	 * @return void
+	 */
+	private function enqueue_search_mode_assets() {
+		$search_form_options = $this->options['display']['search_form'] ?? [];
+		if ( ! is_array( $search_form_options ) || empty( $search_form_options['enable'] ) ) {
+			return;
+		}
+
+		$use_unminified = defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG && ! defined( 'FE_SEARCH_AI_FORCE_MINIFY' );
+		$search_js      = $use_unminified ? 'assets/js/frontend-search.js' : 'assets/js/frontend-search.min.js';
+
+		wp_enqueue_script(
+			'fe-search-ai-frontend-search',
+			plugin_dir_url( FE_SEARCH_AI_PLUGIN_FILE ) . $search_js,
+			[ 'wp-i18n', 'fe-search-ai-marked', 'fe-search-ai-dompurify' ],
+			FE_SEARCH_AI_VERSION,
+			true
+		);
+
+		wp_localize_script(
+			'fe-search-ai-frontend-search',
+			'fe_search_ai_search_obj',
+			[
+				'rest_url'    => rest_url( 'fe-search-ai/v1/stream' ),
+				'rest_lang'   => FE_Search_AI_Multilingual::get_current_language_slug(),
+				'rest_nonce'  => wp_create_nonce( 'wp_rest' ),
+				'auto_detect' => ! empty( $search_form_options['inject_standard'] ),
+				'default_on'  => ! empty( $search_form_options['default_on'] ),
+				'labels'      => [
+					'ai_mode'      => __( 'AI Mode', 'fe-search-ai' ),
+					'searching'    => __( 'Searching…', 'fe-search-ai' ),
+					'answer'       => __( 'AI Answer', 'fe-search-ai' ),
+					'generating'   => __( 'Generating answer…', 'fe-search-ai' ),
+					'no_results'   => __( 'No results found.', 'fe-search-ai' ),
+					'error'        => __( 'An error occurred. Please try again later.', 'fe-search-ai' ),
+					'result_label' => __( 'Search Results', 'fe-search-ai' ),
+				],
+			]
+		);
 	}
 
 	/**
