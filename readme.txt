@@ -3,7 +3,7 @@ Contributors: firstelementjp
 Tags: ai, search, chat, semantic, vector
 Requires at least: 6.6
 Tested up to: 7.1
-Stable tag: 1.5.0
+Stable tag: 1.5.2
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -148,6 +148,18 @@ Yes, the plugin includes numerous customization options and filter hooks for dev
 
 == Changelog ==
 
+= 1.5.2 =
+* Fixed chunk summaries silently failing to generate since 1.5.0 when OpenAI is the chat provider: summary requests sent a sampling parameter that reasoning models reject, so chunks were embedded from raw text with empty summaries; sites using OpenAI should rebuild the index after updating
+* Answer context is now built from the original chunk text instead of generated summaries, so answers stay grounded in the source content (summaries remain the embedding and reranking input); the fe_search_ai_context_prefer_summary filter restores the previous behavior, and Qdrant users should rebuild the index to refresh payloads
+* Fixed real-time indexing permanently dropping posts when an embedding API call failed; failed posts are now retried in the background with an attempt cap instead of disappearing from the index
+* Summary generation and real-time indexing failures are now recorded in the system log when debug mode is enabled
+* Added a persistent summary cache keyed by chunk content: unchanged chunks no longer require summary API calls when the index is rebuilt, greatly reducing rebuild time and API cost (the fe_search_ai_summary_cache_enabled filter disables it)
+* Added the fe_search_ai_summary_model filter to override the model used for chunk summaries on each provider
+* Added banner and icons to the plugin details modal in the admin plugin list
+
+= 1.5.1 =
+* Added a targeted admin security notice for sites configured with Qdrant Cloud, guiding administrators through Qdrant's recommended database and management API key rotation after the [December 2026 Qdrant Cloud incident](https://qdrant.tech/security/incidents/qdrant-cloud-december-2026/)
+
 = 1.5.0 =
 * Added context-aware retrieval: a decision gate routes each question to index search, a direct answer, or a clarifying prompt, and vague follow-up questions are expanded with entities from the conversation history
 * Added Automatic Indexing settings: real-time indexing on post save can be disabled (on by default), and bulk imports from FE CSV Import & Export can be queued for background indexing (opt-in)
@@ -251,6 +263,9 @@ Yes, the plugin includes numerous customization options and filter hooks for dev
 * Developer hooks and filters
 
 == Upgrade Notice ==
+
+= 1.5.1 =
+Security notice release. Adds an admin notice for sites configured with Qdrant Cloud so administrators rotate Qdrant database API keys and update the plugin setting. This release does not fix a vulnerability in the plugin itself; review [Qdrant's advisory](https://qdrant.tech/security/incidents/qdrant-cloud-december-2026/) for the current incident status.
 
 = 1.5.0 =
 Feature release. Adds context-aware retrieval (questions are routed to search, direct answers, or clarifying prompts, and vague follow-ups are expanded from conversation context), configurable automatic indexing including an opt-in bulk-import hook, and Pro support for custom Cohere-compatible rerank endpoints. Review the new settings after updating.

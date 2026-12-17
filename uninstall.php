@@ -28,6 +28,7 @@ if ( $fe_search_ai_delete ) {
 	$table_names = [
 		$wpdb->prefix . 'fe_search_ai_vectors',
 		$wpdb->prefix . 'fe_search_ai_keyword_index',
+		$wpdb->prefix . 'fe_search_ai_summary_cache',
 		$wpdb->prefix . 'fe_search_ai_system_logs',
 		$wpdb->prefix . 'fe_search_ai_logs',
 		$wpdb->prefix . 'fe_search_ai_retrieval_traces',
@@ -62,6 +63,7 @@ if ( $fe_search_ai_delete ) {
 		'fe_search_ai_delete_on_uninstall',
 		'fe_search_ai_sync_queue',
 		'fe_search_ai_sync_queue_lock',
+		'fe_search_ai_qdrant_cloud_dec2026_notice_dismissed',
 	];
 
 	foreach ( $option_names as $option_name ) {

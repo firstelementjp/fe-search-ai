@@ -816,4 +816,32 @@ class ChatHandlerTest extends TestCase {
 			remove_filter( 'fe_search_ai_gemini_supports_sampling_params', $force );
 		}
 	}
+
+	/**
+	 * Test OpenAI sampling parameter support detection and filter.
+	 *
+	 * @since 1.5.2
+	 * @return void
+	 */
+	public function test_openai_supports_sampling_params() {
+		$this->assertTrue( \FESearchAI\Ajax\FE_Search_AI_Chat_Handler::openai_supports_sampling_params( 'gpt-4o' ) );
+		$this->assertTrue( \FESearchAI\Ajax\FE_Search_AI_Chat_Handler::openai_supports_sampling_params( 'gpt-5.4-mini' ) );
+		$this->assertTrue( \FESearchAI\Ajax\FE_Search_AI_Chat_Handler::openai_supports_sampling_params( 'unrecognized-id' ) );
+
+		$this->assertFalse( \FESearchAI\Ajax\FE_Search_AI_Chat_Handler::openai_supports_sampling_params( 'gpt-6-luna' ) );
+		$this->assertFalse( \FESearchAI\Ajax\FE_Search_AI_Chat_Handler::openai_supports_sampling_params( 'gpt-6' ) );
+		$this->assertFalse( \FESearchAI\Ajax\FE_Search_AI_Chat_Handler::openai_supports_sampling_params( 'gpt-5' ) );
+		$this->assertFalse( \FESearchAI\Ajax\FE_Search_AI_Chat_Handler::openai_supports_sampling_params( 'o3' ) );
+		$this->assertFalse( \FESearchAI\Ajax\FE_Search_AI_Chat_Handler::openai_supports_sampling_params( 'o4-mini' ) );
+
+		$force = function () {
+			return true;
+		};
+		add_filter( 'fe_search_ai_model_supports_sampling_params', $force );
+		try {
+			$this->assertTrue( \FESearchAI\Ajax\FE_Search_AI_Chat_Handler::openai_supports_sampling_params( 'gpt-6-luna' ) );
+		} finally {
+			remove_filter( 'fe_search_ai_model_supports_sampling_params', $force );
+		}
+	}
 }

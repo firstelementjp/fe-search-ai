@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: FE Search AI 1.5.0\n"
+"Project-Id-Version: FE Search AI 1.5.2\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/fe-search-ai\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-13T14:40:25+00:00\n"
+"POT-Creation-Date: 2026-12-17T00:42:00+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: fe-search-ai\n"
@@ -41,92 +41,92 @@ msgstr ""
 msgid "https://www.firstelement.co.jp/"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-admin.php:87
+#: includes/admin/class-fe-search-ai-admin.php:88
 msgid "Go to the developer's website"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-admin.php:97
+#: includes/admin/class-fe-search-ai-admin.php:98
 msgid "Go to the instruction manual"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-admin.php:98
+#: includes/admin/class-fe-search-ai-admin.php:99
 msgid "Documentation"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-admin.php:102
+#: includes/admin/class-fe-search-ai-admin.php:103
 msgid "Go to the DeepWiki"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-admin.php:103
+#: includes/admin/class-fe-search-ai-admin.php:104
 msgid "DeepWiki"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-admin.php:107
+#: includes/admin/class-fe-search-ai-admin.php:108
 msgid "Go to GitHub repository"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-admin.php:124
+#: includes/admin/class-fe-search-ai-admin.php:125
 msgid "Go to X"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-admin.php:140
+#: includes/admin/class-fe-search-ai-admin.php:141
 msgid "Go to Facebook page"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-admin.php:145
+#: includes/admin/class-fe-search-ai-admin.php:146
 msgid "Go to contact form"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-admin.php:236
+#: includes/admin/class-fe-search-ai-admin.php:237
 msgid "Processing posts…"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-admin.php:237
+#: includes/admin/class-fe-search-ai-admin.php:238
 msgid "Preparing for synchronization…"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-admin.php:238
+#: includes/admin/class-fe-search-ai-admin.php:239
 msgid "There are no posts to sync."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-admin.php:239
+#: includes/admin/class-fe-search-ai-admin.php:240
 msgid "Error:"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-admin.php:240
+#: includes/admin/class-fe-search-ai-admin.php:241
 msgid "Synchronization complete!"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-admin.php:241
+#: includes/admin/class-fe-search-ai-admin.php:242
 msgid "items"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-admin.php:242
+#: includes/admin/class-fe-search-ai-admin.php:243
 msgid "Error: A problem occurred while processing batch"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-admin.php:243
+#: includes/admin/class-fe-search-ai-admin.php:244
 msgid "This will rebuild the index from scratch and may take some time. Do you want to continue?"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-admin.php:244
+#: includes/admin/class-fe-search-ai-admin.php:245
 msgid "Synchronization cancelled."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-admin.php:245
+#: includes/admin/class-fe-search-ai-admin.php:246
 msgid "This will sync only new/updated/deleted content. Do you want to continue?"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-admin.php:246
+#: includes/admin/class-fe-search-ai-admin.php:247
 msgid "Are you sure you want to delete all synced data? This action cannot be undone."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-admin.php:247
+#: includes/admin/class-fe-search-ai-admin.php:248
 msgid "To enable user consent (opt-in), please select both the Terms of Service Page and Privacy Policy Page under Privacy > Legal Documents."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-admin.php:269
 #: includes/admin/class-fe-search-ai-admin.php:270
+#: includes/admin/class-fe-search-ai-admin.php:271
 #: includes/frontend/class-fe-search-ai-chat-ui.php:453
 #: includes/frontend/class-fe-search-ai-chat-ui.php:460
 msgid "Settings"
@@ -396,6 +396,42 @@ msgstr ""
 
 #: includes/admin/class-fe-search-ai-privacy-policy.php:92
 msgid "Review each service provider's privacy policy and data retention terms. Retention on the providers' side is governed by your contract with them (for example, zero-data-retention arrangements)."
+msgstr ""
+
+#: includes/admin/class-fe-search-ai-security-notices.php:146
+msgid "FE Search AI security notice:"
+msgstr ""
+
+#: includes/admin/class-fe-search-ai-security-notices.php:147
+msgid "Qdrant has reported unauthorized access to parts of the Qdrant Cloud infrastructure and recommends rotating API keys as a precaution. This is not a vulnerability in FE Search AI itself."
+msgstr ""
+
+#: includes/admin/class-fe-search-ai-security-notices.php:149
+msgid "This site appears to be configured to use Qdrant Cloud. Rotate the database API key in this order:"
+msgstr ""
+
+#: includes/admin/class-fe-search-ai-security-notices.php:151
+msgid "Create a new database API key in Qdrant Cloud."
+msgstr ""
+
+#: includes/admin/class-fe-search-ai-security-notices.php:152
+msgid "Update the Qdrant API Key setting in FE Search AI and verify search and synchronization."
+msgstr ""
+
+#: includes/admin/class-fe-search-ai-security-notices.php:153
+msgid "Revoke the old database API key in Qdrant Cloud."
+msgstr ""
+
+#: includes/admin/class-fe-search-ai-security-notices.php:155
+msgid "Also rotate Qdrant Cloud management API keys and review the other actions recommended by Qdrant."
+msgstr ""
+
+#: includes/admin/class-fe-search-ai-security-notices.php:157
+msgid "Open FE Search AI settings"
+msgstr ""
+
+#: includes/admin/class-fe-search-ai-security-notices.php:158
+msgid "Read the Qdrant advisory"
 msgstr ""
 
 #: includes/admin/class-fe-search-ai-settings.php:116
@@ -1625,133 +1661,133 @@ msgstr ""
 msgid "Privacy consent is required before using this chat."
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-chat-handler.php:1065
+#: includes/ajax/class-fe-search-ai-chat-handler.php:1081
 msgid "Error: OpenAI API key not set."
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-chat-handler.php:1210
+#: includes/ajax/class-fe-search-ai-chat-handler.php:1226
 msgid "Error: Connection failed."
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-chat-handler.php:1227
+#: includes/ajax/class-fe-search-ai-chat-handler.php:1243
 msgid "Error: API request failed."
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-chat-handler.php:1406
+#: includes/ajax/class-fe-search-ai-chat-handler.php:1422
 msgid "Error: Failed to receive a response from the AI provider."
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-chat-handler.php:1842
+#: includes/ajax/class-fe-search-ai-chat-handler.php:1858
 msgid "Error: Google API key is not set."
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-chat-handler.php:2165
+#: includes/ajax/class-fe-search-ai-chat-handler.php:2181
 msgid "Error: Anthropic API key not set."
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-chat-handler.php:3151
+#: includes/ajax/class-fe-search-ai-chat-handler.php:3188
 msgid "Session ID is required."
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-chat-handler.php:3206
+#: includes/ajax/class-fe-search-ai-chat-handler.php:3243
 msgid "Log ID is required."
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-chat-handler.php:3211
+#: includes/ajax/class-fe-search-ai-chat-handler.php:3248
 msgid "Invalid rating."
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-chat-handler.php:3218
+#: includes/ajax/class-fe-search-ai-chat-handler.php:3255
 msgid "Conversation log table is not available."
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-chat-handler.php:3224
+#: includes/ajax/class-fe-search-ai-chat-handler.php:3261
 msgid "This conversation log is not available."
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-chat-handler.php:3242
+#: includes/ajax/class-fe-search-ai-chat-handler.php:3279
 msgid "Failed to save rating."
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-chat-handler.php:3276
+#: includes/ajax/class-fe-search-ai-chat-handler.php:3313
 msgid "Provider missing."
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-chat-handler.php:3306
-#: includes/ajax/class-fe-search-ai-chat-handler.php:3352
-#: includes/ajax/class-fe-search-ai-chat-handler.php:3395
-#: includes/ajax/class-fe-search-ai-chat-handler.php:3457
+#: includes/ajax/class-fe-search-ai-chat-handler.php:3343
+#: includes/ajax/class-fe-search-ai-chat-handler.php:3389
+#: includes/ajax/class-fe-search-ai-chat-handler.php:3432
+#: includes/ajax/class-fe-search-ai-chat-handler.php:3494
 msgid "API key is missing."
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-chat-handler.php:3318
-#: includes/ajax/class-fe-search-ai-chat-handler.php:3361
-#: includes/ajax/class-fe-search-ai-chat-handler.php:3420
-#: includes/ajax/class-fe-search-ai-chat-handler.php:3469
+#: includes/ajax/class-fe-search-ai-chat-handler.php:3355
+#: includes/ajax/class-fe-search-ai-chat-handler.php:3398
+#: includes/ajax/class-fe-search-ai-chat-handler.php:3457
+#: includes/ajax/class-fe-search-ai-chat-handler.php:3506
 msgid "Authentication failed."
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-chat-handler.php:3474
+#: includes/ajax/class-fe-search-ai-chat-handler.php:3511
 msgid "Unknown provider."
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-chat-handler.php:3486
+#: includes/ajax/class-fe-search-ai-chat-handler.php:3523
 msgid "Connection successful"
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-chat-handler.php:3493
+#: includes/ajax/class-fe-search-ai-chat-handler.php:3530
 msgid "Connection failed"
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-chat-handler.php:3534
-#: includes/ajax/class-fe-search-ai-chat-handler.php:3587
+#: includes/ajax/class-fe-search-ai-chat-handler.php:3571
+#: includes/ajax/class-fe-search-ai-chat-handler.php:3624
 msgid "[REDACTED]"
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-sync-handler.php:358
+#: includes/ajax/class-fe-search-ai-sync-handler.php:400
 msgid "Sync settings have changed. Please use \"Rebuild All\" to apply the new settings."
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-sync-handler.php:402
+#: includes/ajax/class-fe-search-ai-sync-handler.php:444
 msgid "No previous sync baseline found. Please run \"Rebuild Index\" once before using \"Sync Changes\"."
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-sync-handler.php:733
+#: includes/ajax/class-fe-search-ai-sync-handler.php:775
 msgid "All sync data has been deleted."
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-sync-handler.php:1248
-#: includes/ajax/class-fe-search-ai-sync-handler.php:2426
+#: includes/ajax/class-fe-search-ai-sync-handler.php:1398
+#: includes/ajax/class-fe-search-ai-sync-handler.php:2615
 msgid "The OpenAI API key is not configured."
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-sync-handler.php:1282
-#: includes/ajax/class-fe-search-ai-sync-handler.php:1325
-#: includes/ajax/class-fe-search-ai-sync-handler.php:1371
-#: includes/ajax/class-fe-search-ai-sync-handler.php:2493
-#: includes/ajax/class-fe-search-ai-sync-handler.php:2607
+#: includes/ajax/class-fe-search-ai-sync-handler.php:1443
+#: includes/ajax/class-fe-search-ai-sync-handler.php:1497
+#: includes/ajax/class-fe-search-ai-sync-handler.php:1554
+#: includes/ajax/class-fe-search-ai-sync-handler.php:2682
+#: includes/ajax/class-fe-search-ai-sync-handler.php:2796
 msgid "API Error"
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-sync-handler.php:1299
-#: includes/ajax/class-fe-search-ai-sync-handler.php:2543
+#: includes/ajax/class-fe-search-ai-sync-handler.php:1465
+#: includes/ajax/class-fe-search-ai-sync-handler.php:2732
 msgid "The Google Cloud API key is not configured."
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-sync-handler.php:1342
+#: includes/ajax/class-fe-search-ai-sync-handler.php:1519
 msgid "The Anthropic API key is not configured."
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-sync-handler.php:2480
-#: includes/ajax/class-fe-search-ai-sync-handler.php:2594
+#: includes/ajax/class-fe-search-ai-sync-handler.php:2669
+#: includes/ajax/class-fe-search-ai-sync-handler.php:2783
 msgid "Unknown API Error"
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-sync-handler.php:2816
+#: includes/ajax/class-fe-search-ai-sync-handler.php:3005
 msgid "Your site language is not fully optimized for keyword search. We welcome contributions for new languages!"
 msgstr ""
 
-#: includes/ajax/class-fe-search-ai-sync-handler.php:2817
+#: includes/ajax/class-fe-search-ai-sync-handler.php:3006
 msgid "Contribute on GitHub"
 msgstr ""
 

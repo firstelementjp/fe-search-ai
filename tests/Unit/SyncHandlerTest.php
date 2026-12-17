@@ -555,4 +555,255 @@ class SyncHandlerTest extends TestCase {
 			update_option( 'fe_search_ai_settings', $previous_options );
 		}
 	}
+	/**
+	 * Test that summary requests omit temperature for reasoning models.
+	 *
+	 * Reasoning models such as gpt-6-luna reject non-default temperature
+	 * values with a 400 error, which previously caused every OpenAI summary
+	 * generation to fail silently.
+	 *
+	 * @since 1.5.2
+	 * @return void
+	 */
+	public function test_summary_request_omits_temperature_for_reasoning_model() {
+		$previous_options = get_option( 'fe_search_ai_settings', [] );
+		update_option(
+			'fe_search_ai_settings',
+			[
+				'provider' => [
+					'chat'       => 'openai',
+					'openai_key' => \FESearchAI\Core\FE_Search_AI_Encryption_Helper::encrypt( 'sk-test-key' ),
+				],
+			]
+		);
+
+		$captured_body = null;
+		$http_filter   = function ( $preempt, $args, $url ) use ( &$captured_body ) {
+			if ( false !== strpos( (string) $url, 'api.openai.com/v1/chat/completions' ) ) {
+				$captured_body = json_decode( (string) $args['body'], true );
+				return [
+					'headers'  => [],
+					'body'     => wp_json_encode( [ 'choices' => [ [ 'message' => [ 'content' => 'Summary: test' ] ] ] ] ),
+					'response' => [ 'code' => 200, 'message' => 'OK' ],
+					'cookies'  => [],
+					'filename' => null,
+				];
+			}
+			return $preempt;
+		};
+		add_filter( 'pre_http_request', $http_filter, 10, 3 );
+
+		try {
+			$handler = new \FESearchAI\Ajax\FE_Search_AI_Sync_Handler();
+			$method  = new \ReflectionMethod( $handler, 'request_summary_via_openai' );
+			$method->setAccessible( true );
+			$result = $method->invoke( $handler, 'test prompt' );
+
+			$this->assertSame( 'Summary: test', $result );
+			$this->assertIsArray( $captured_body, 'The OpenAI request should have been captured' );
+			$this->assertArrayNotHasKey( 'temperature', $captured_body, 'Reasoning models must not receive a temperature parameter' );
+		} finally {
+			remove_filter( 'pre_http_request', $http_filter, 10 );
+			update_option( 'fe_search_ai_settings', $previous_options );
+		}
+	}
+
+	/**
+	 * Test that upstream API error details are attached to summary WP_Errors.
+	 *
+	 * @since 1.5.2
+	 * @return void
+	 */
+	public function test_summary_request_surfaces_upstream_error_details() {
+		$previous_options = get_option( 'fe_search_ai_settings', [] );
+		update_option(
+			'fe_search_ai_settings',
+			[
+				'provider' => [
+					'chat'       => 'openai',
+					'openai_key' => \FESearchAI\Core\FE_Search_AI_Encryption_Helper::encrypt( 'sk-test-key' ),
+				],
+			]
+		);
+
+		$http_filter = function ( $preempt, $args, $url ) {
+			if ( false !== strpos( (string) $url, 'api.openai.com/v1/chat/completions' ) ) {
+				return [
+					'headers'  => [],
+					'body'     => wp_json_encode( [ 'error' => [ 'message' => 'Unsupported value: temperature', 'type' => 'invalid_request_error' ] ] ),
+					'response' => [ 'code' => 400, 'message' => 'Bad Request' ],
+					'cookies'  => [],
+					'filename' => null,
+				];
+			}
+			return $preempt;
+		};
+		add_filter( 'pre_http_request', $http_filter, 10, 3 );
+
+		try {
+			$handler = new \FESearchAI\Ajax\FE_Search_AI_Sync_Handler();
+			$method  = new \ReflectionMethod( $handler, 'request_summary_via_openai' );
+			$method->setAccessible( true );
+			$result = $method->invoke( $handler, 'test prompt' );
+
+			$this->assertInstanceOf( 'WP_Error', $result );
+			$error_data = $result->get_error_data();
+			$this->assertIsArray( $error_data );
+			$this->assertSame( 400, $error_data['http_status'] );
+			$this->assertStringContainsString( 'Unsupported value', (string) $error_data['upstream_message'] );
+		} finally {
+			remove_filter( 'pre_http_request', $http_filter, 10 );
+			update_option( 'fe_search_ai_settings', $previous_options );
+		}
+	}
+
+	/**
+	 * Test that generated summaries are cached and reused across calls.
+	 *
+	 * Rebuilds truncate the vectors table, so summaries are cached in a
+	 * dedicated table keyed by content hash; unchanged chunks must not
+	 * trigger another summary API call on the next indexing run.
+	 *
+	 * @since 1.5.2
+	 * @return void
+	 */
+	public function test_summary_cache_reuses_summaries_across_calls() {
+		global $wpdb;
+		\FESearchAI\Core\FE_Search_AI_Activator::create_tables();
+
+		$previous_options = get_option( 'fe_search_ai_settings', [] );
+		update_option(
+			'fe_search_ai_settings',
+			[
+				'provider' => [
+					'chat'       => 'openai',
+					'openai_key' => \FESearchAI\Core\FE_Search_AI_Encryption_Helper::encrypt( 'sk-test-key' ),
+				],
+				'sync'     => [
+					'use_summary_for_embedding' => true,
+				],
+			]
+		);
+
+		$api_calls   = 0;
+		$http_filter = function ( $preempt, $args, $url ) use ( &$api_calls ) {
+			if ( false !== strpos( (string) $url, 'api.openai.com/v1/chat/completions' ) ) {
+				++$api_calls;
+				return [
+					'headers'  => [],
+					'body'     => wp_json_encode( [ 'choices' => [ [ 'message' => [ 'content' => 'Summary: cached' ] ] ] ] ),
+					'response' => [ 'code' => 200, 'message' => 'OK' ],
+					'cookies'  => [],
+					'filename' => null,
+				];
+			}
+			return $preempt;
+		};
+		add_filter( 'pre_http_request', $http_filter, 10, 3 );
+
+		$post_id = wp_insert_post(
+			[
+				'post_title'   => 'Cache test post',
+				'post_content' => 'content',
+				'post_status'  => 'publish',
+			]
+		);
+
+		try {
+			$handler = new \FESearchAI\Ajax\FE_Search_AI_Sync_Handler();
+			$post    = get_post( $post_id );
+			$chunks  = [
+				[
+					'content_chunk' => 'Title: Cache test post\nContent:\nunique chunk text for cache test',
+					'post_id'       => $post_id,
+					'title'         => 'Cache test post',
+				],
+			];
+
+			$first = $handler->prepare_embedding_texts_from_chunks( $post, 'en', $chunks );
+			$this->assertSame( 1, $api_calls, 'First call should hit the summary API once' );
+			$this->assertSame( 'Summary: cached', $first['summaries'][0] ?? '' );
+
+			$second = $handler->prepare_embedding_texts_from_chunks( $post, 'en', $chunks );
+			$this->assertSame( 1, $api_calls, 'Second call must reuse the cached summary without another API call' );
+			$this->assertSame( 'Summary: cached', $second['summaries'][0] ?? '' );
+
+			$cache_table = $wpdb->prefix . 'fe_search_ai_summary_cache';
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$cached_count = (int) $wpdb->get_var( "SELECT COUNT(*) FROM `{$cache_table}`" );
+			$this->assertSame( 1, $cached_count, 'The summary cache table should hold exactly one row' );
+		} finally {
+			remove_filter( 'pre_http_request', $http_filter, 10 );
+			update_option( 'fe_search_ai_settings', $previous_options );
+			wp_delete_post( $post_id, true );
+			$cache_table = $wpdb->prefix . 'fe_search_ai_summary_cache';
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$wpdb->query( "TRUNCATE TABLE `{$cache_table}`" );
+		}
+	}
+
+	/**
+	 * Test that the summary cache is bypassed when a summary override filter is registered.
+	 *
+	 * Sites overriding summary generation may produce output that is not a pure
+	 * function of the chunk text, so neither reads nor writes should happen.
+	 *
+	 * @since 1.5.2
+	 * @return void
+	 */
+	public function test_summary_cache_bypassed_when_override_filter_present() {
+		global $wpdb;
+		\FESearchAI\Core\FE_Search_AI_Activator::create_tables();
+
+		$previous_options = get_option( 'fe_search_ai_settings', [] );
+		update_option(
+			'fe_search_ai_settings',
+			[
+				'provider' => [
+					'chat'       => 'openai',
+					'openai_key' => \FESearchAI\Core\FE_Search_AI_Encryption_Helper::encrypt( 'sk-test-key' ),
+				],
+				'sync'     => [
+					'use_summary_for_embedding' => true,
+				],
+			]
+		);
+
+		$override = function ( $result ) {
+			return 'Override summary';
+		};
+		add_filter( 'fe_search_ai_chunk_summary', $override, 10, 1 );
+
+		$post_id = wp_insert_post(
+			[
+				'post_title'   => 'Cache bypass test post',
+				'post_content' => 'content',
+				'post_status'  => 'publish',
+			]
+		);
+
+		try {
+			$handler = new \FESearchAI\Ajax\FE_Search_AI_Sync_Handler();
+			$post    = get_post( $post_id );
+			$chunks  = [
+				[
+					'content_chunk' => 'Title: Cache bypass test post\nContent:\nunique chunk text for bypass test',
+					'post_id'       => $post_id,
+					'title'         => 'Cache bypass test post',
+				],
+			];
+
+			$result = $handler->prepare_embedding_texts_from_chunks( $post, 'en', $chunks );
+			$this->assertSame( 'Override summary', $result['summaries'][0] ?? '' );
+
+			$cache_table = $wpdb->prefix . 'fe_search_ai_summary_cache';
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$cached_count = (int) $wpdb->get_var( "SELECT COUNT(*) FROM `{$cache_table}`" );
+			$this->assertSame( 0, $cached_count, 'Override summaries must not be written to the cache' );
+		} finally {
+			remove_filter( 'fe_search_ai_chunk_summary', $override, 10 );
+			update_option( 'fe_search_ai_settings', $previous_options );
+			wp_delete_post( $post_id, true );
+		}
+	}
 }

@@ -23,7 +23,7 @@ FE Search AI is designed for WordPress sites where visitors need quick, accurate
 
 ## Current release
 
-Version 1.5.0 adds context-aware retrieval: a decision gate routes each question to index search, a direct answer, or a clarifying prompt, and vague follow-up questions are expanded with entities from the conversation history. Automatic indexing is now configurable (real-time on save plus an opt-in bulk-import hook for FE CSV Import & Export), and Pro can rerank through custom Cohere-compatible endpoints such as Jina AI.
+Version 1.5.2 fixes chunk summaries silently failing to generate since 1.5.0 when OpenAI is the chat provider, and builds answer context from original content instead of generated summaries so answers stay grounded in the source. It also makes real-time indexing retry transient embedding failures instead of dropping posts from the index. Sites using OpenAI or Qdrant should rebuild the index after updating.
 
 ## Recommended reading
 

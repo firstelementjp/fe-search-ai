@@ -860,6 +860,22 @@ class FE_Search_AI_Chat_Handler {
 	 * @return bool True when sampling parameters may be sent to the model.
 	 */
 	private function model_supports_sampling_params( $model ) {
+		return self::openai_supports_sampling_params( $model );
+	}
+
+	/**
+	 * Determines whether an OpenAI model accepts sampling parameters.
+	 *
+	 * Static variant of the detection logic so that non-chat components
+	 * (e.g. summary generation during sync) can apply the same rule without
+	 * instantiating the chat handler.
+	 *
+	 * @since 1.5.2
+	 *
+	 * @param string $model The model identifier.
+	 * @return bool True when sampling parameters may be sent to the model.
+	 */
+	public static function openai_supports_sampling_params( $model ) {
 		$supports = ! (bool) preg_match( '/^(o\d|gpt-5(?!\.)|gpt-6)/i', (string) $model );
 
 		/**
@@ -2533,11 +2549,32 @@ class FE_Search_AI_Chat_Handler {
 					$context_str .= 'Metadata: ' . implode( '', $metadata ) . "\n";
 				}
 
-				// Extract only the content part, removing metadata that's already included above
+				// Extract only the content part, removing metadata that's already included above.
+				// The original chunk text is the default basis for answers so they stay
+				// grounded in the source; summaries serve as embedding and reranking input.
 				$summary_text = isset( $chunk['summary_text'] ) ? (string) $chunk['summary_text'] : '';
-				$content_only = '' !== trim( $summary_text )
-					? $summary_text
-					: ( isset( $chunk['content_chunk'] ) ? (string) $chunk['content_chunk'] : '' );
+				$raw_content  = isset( $chunk['content_chunk'] ) ? (string) $chunk['content_chunk'] : '';
+
+				/**
+				 * Filters whether answer context prefers generated summaries over the original chunk text.
+				 *
+				 * Return true to restore the legacy behavior of preferring summaries
+				 * as the answer context.
+				 *
+				 * @since 1.5.2
+				 *
+				 * @param bool $prefer_summary Whether to prefer summaries. Default false.
+				 */
+				// Hook name is properly prefixed with fe_search_ai_.
+				$prefer_summary = (bool) apply_filters( 'fe_search_ai_context_prefer_summary', false );
+
+				if ( $prefer_summary && '' !== trim( $summary_text ) ) {
+					$content_only = $summary_text;
+				} elseif ( '' !== trim( $raw_content ) ) {
+					$content_only = $raw_content;
+				} else {
+					$content_only = $summary_text;
+				}
 
 				$clean_content = [];
 				if ( false !== strpos( $content_only, "\nContent:\n" ) || 0 === strpos( $content_only, 'Content:' ) ) {

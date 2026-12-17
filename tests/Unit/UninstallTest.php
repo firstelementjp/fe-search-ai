@@ -27,6 +27,7 @@ class UninstallTest extends TestCase {
 		'fe_search_ai_logs',
 		'fe_search_ai_retrieval_traces',
 		'fe_search_ai_retrieval_trace_items',
+		'fe_search_ai_summary_cache',
 	];
 
 	/**
@@ -42,6 +43,7 @@ class UninstallTest extends TestCase {
 		'fe_search_ai_sync_state',
 		'fe_search_ai_license',
 		'fe_search_ai_delete_on_uninstall',
+		'fe_search_ai_qdrant_cloud_dec2026_notice_dismissed',
 	];
 
 	/**
@@ -128,6 +130,7 @@ class UninstallTest extends TestCase {
 		update_option( 'fe_search_ai_site_info', [ 'site_name' => 'test' ] );
 		update_option( 'fe_search_ai_sync_state', [ 'last_sync' => 123 ] );
 		update_option( 'fe_search_ai_license', [ 'key' => 'test' ] );
+		update_option( 'fe_search_ai_qdrant_cloud_dec2026_notice_dismissed', time() );
 
 		set_transient( 'fe_search_ai_license_error', 'error', 60 );
 		set_transient( 'fe_search_ai_rl_notify_sent', true, 60 );

@@ -7,7 +7,7 @@
 **FE Search AI** is a WordPress plugin that provides AI-powered semantic search.
 Uses vector embeddings and AI reranking for intelligent content discovery.
 
-- **Version**: 1.5.0
+- **Version**: 1.5.2
 - **License**: GPL-2.0+
 - **PHP**: >= 7.4
 - **Repository**: https://github.com/firstelementjp/fe-search-ai
@@ -22,6 +22,7 @@ includes/
     class-fe-search-ai-settings.php                 # Plugin settings UI
     class-fe-search-ai-license-settings.php         # License management UI
     class-fe-search-ai-privacy-policy.php           # WordPress Privacy Policy guide content
+    class-fe-search-ai-security-notices.php         # Targeted security admin notices
   ajax/
     class-fe-search-ai-chat-handler.php             # Chat AJAX request handling
     class-fe-search-ai-sync-handler.php             # Sync AJAX request handling
@@ -132,6 +133,8 @@ try {
 - Implement progress tracking
 - Support resume capability
 - Log sync errors for debugging
+
+**Chunk summaries are cached persistently** in `wp_fe_search_ai_summary_cache`, keyed by `md5( lang + chunk_text )` (filterable via `fe_search_ai_summary_cache_key`). The cache is separate from the vectors table because rebuilds truncate it, and it is the main reason repeat rebuilds are fast. When changing the summary prompt, generation logic, or default models, consider whether cached entries should be invalidated (the cache key salt is the supported mechanism). The cache is bypassed automatically when the `fe_search_ai_chunk_summary` or `fe_search_ai_summary_chat_result` override filters are registered, and can be disabled via `fe_search_ai_summary_cache_enabled`.
 
 ### Encryption
 
@@ -296,3 +299,19 @@ Planned for a release after the next one. Goal: give site owners (and ourselves)
 
 - Keep ZDR invariants: traces keep hash-only query representation; conversation text stays consent-gated; drill-downs render server-side only (no new outbound data).
 - The drill-down must respect existing retention periods — joined data may already be partially rotated.
+
+## Roadmap: Qdrant as a Pure Vector Store (Docstore Separation)
+
+Longer-term architectural direction. Since v1.5.2 the Qdrant payload stores the raw chunk in `content_snippet` and the generated summary in `summary`, so retrieval returns the same shape as the MariaDB store and answers are grounded in the original content. The payload still duplicates every text field that MariaDB already holds, and the MariaDB tables can never be dropped anyway because BM25 keyword search depends on them.
+
+The cleaner target design is the docstore (multi-vector) pattern:
+
+- Qdrant points carry only the vector plus `post_id`/`chunk_index` keys; no text payload at all.
+- Retrieval hydrates the raw chunk and summary from `wp_fe_search_ai_vectors` by ID after the vector search, the same way keyword-search results are already hydrated.
+
+Considerations when picking this up:
+
+- Hydration must handle orphaned points (Qdrant rows whose MariaDB rows were already deleted) and reindexing windows where the two stores are temporarily out of sync.
+- The extra MariaDB query is negligible compared to the Qdrant Cloud round trip, and smaller payloads reduce both transfer time and metered Qdrant Cloud storage.
+- Chunk texts can NOT be re-derived from `wp_posts` at retrieval time: chunking depends on sync settings that may have changed, and posts may have been edited since indexing. The index tables are the only reliable docstore.
+- Until this lands, payload text remains the self-contained fallback for deployments that ever want to skip local vector storage.
