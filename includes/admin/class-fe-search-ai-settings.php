@@ -959,6 +959,9 @@ class FE_Search_AI_Settings {
 		$providers = apply_filters( 'fe_search_ai_chat_providers', $providers );
 
 		?>
+		<p class="description">
+			<?php esc_html_e( 'Select the AI that generates answers for the user.', 'fe-search-ai' ); ?>
+		</p>
 		<select name="fe_search_ai_settings[provider][chat]">
 			<?php foreach ( $providers as $key => $name ) : ?>
 				<option value="<?php echo esc_attr( $key ); ?>" <?php selected( $provider, $key ); ?>>
@@ -966,9 +969,6 @@ class FE_Search_AI_Settings {
 				</option>
 			<?php endforeach; ?>
 		</select>
-		<p class="description">
-			<?php esc_html_e( 'Select the AI that generates answers for the user.', 'fe-search-ai' ); ?>
-		</p>
 		<?php
 	}
 
@@ -1125,6 +1125,15 @@ class FE_Search_AI_Settings {
 		$providers = apply_filters( 'fe_search_ai_embedding_providers', $providers );
 
 		?>
+		<p class="description">
+			<?php esc_html_e( 'Select the embedding AI model used for content search.', 'fe-search-ai' ); ?>
+			<?php
+			self::render_help_icon(
+				__( 'The embedding model generates vector data from content and user questions, which is used to determine the relevance between user questions and content. Changing the model requires a full index rebuild.', 'fe-search-ai' ),
+				'https://firstelementjp.github.io/fe-search-ai/#/'
+			);
+			?>
+		</p>
 		<select name="fe_search_ai_settings[provider][embedding]">
 			<?php foreach ( $providers as $key => $name ) : ?>
 				<option
@@ -1138,15 +1147,6 @@ class FE_Search_AI_Settings {
 				</option>
 			<?php endforeach; ?>
 		</select>
-		<p class="description">
-			<?php esc_html_e( 'Select the embedding AI model used for content search.', 'fe-search-ai' ); ?>
-			<?php
-			self::render_help_icon(
-				__( 'The embedding model generates vector data from content and user questions, which is used to determine the relevance between user questions and content. Changing the model requires a full index rebuild.', 'fe-search-ai' ),
-				'https://firstelementjp.github.io/fe-search-ai/#/'
-			);
-			?>
-		</p>
 		<?php
 	}
 
