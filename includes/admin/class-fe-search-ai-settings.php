@@ -212,28 +212,34 @@ class FE_Search_AI_Settings {
 						do_action( 'fe_search_ai_after_api_settings_fields' );
 						?>
 
-						<h2><?php esc_html_e( 'External Services', 'fe-search-ai' ); ?></h2>
-						<p class="description"><?php esc_html_e( 'Configure connections to external services such as vector databases and tokenizers.', 'fe-search-ai' ); ?></p>
-						<div class="fe-search-ai-provider-list">
-							<?php $settings_instance = self::get_instance(); ?>
-							<?php $settings_instance->japanese_tokenizer_field_html(); ?>
-							<?php $settings_instance->qdrant_settings_field_html(); ?>
-							<?php
-							/**
-							 * Fires inside the external services provider list.
-							 *
-							 * Allows add-ons to append expandable rows for additional
-							 * external services such as other vector databases.
-							 *
-							 * @since 1.6.0
-							 *
-							 * @param object $settings Settings page instance.
-							 */
-							// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
-							// Hook name is properly prefixed with fe_search_ai_.
-							do_action( 'fe_search_ai_external_service_rows', $settings_instance );
-							?>
-						</div>
+						<table class="form-table">
+							<tr>
+								<th scope="row"><?php esc_html_e( 'External Services', 'fe-search-ai' ); ?></th>
+								<td>
+									<p class="description"><?php esc_html_e( 'Configure connections to external services such as vector databases and tokenizers.', 'fe-search-ai' ); ?></p>
+									<div class="fe-search-ai-provider-list">
+										<?php $settings_instance = self::get_instance(); ?>
+										<?php $settings_instance->japanese_tokenizer_field_html(); ?>
+										<?php $settings_instance->qdrant_settings_field_html(); ?>
+										<?php
+										/**
+										 * Fires inside the external services provider list.
+										 *
+										 * Allows add-ons to append expandable rows for additional
+										 * external services such as other vector databases.
+										 *
+										 * @since 1.6.0
+										 *
+										 * @param object $settings Settings page instance.
+										 */
+										// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+										// Hook name is properly prefixed with fe_search_ai_.
+										do_action( 'fe_search_ai_external_service_rows', $settings_instance );
+										?>
+									</div>
+								</td>
+							</tr>
+						</table>
 					</div>
 
 					<div id="tab_sync" class="tab-content">
