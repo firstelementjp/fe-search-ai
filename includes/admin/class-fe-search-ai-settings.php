@@ -864,7 +864,7 @@ class FE_Search_AI_Settings {
 				'name'   => 'Qdrant',
 				'model'  => '' !== trim( (string) $collection ) ? $collection : '',
 				'badges' => $badges,
-				'open'   => $qdrant_on || $configured,
+				'open'   => false,
 			]
 		);
 		?>
@@ -1421,7 +1421,7 @@ class FE_Search_AI_Settings {
 						'name'   => $provider_data['name'],
 						'model'  => $model_to_display,
 						'badges' => $badges,
-						'open'   => ! empty( $roles ) || $has_key,
+						'open'   => false,
 					]
 				);
 				?>
@@ -2329,7 +2329,7 @@ class FE_Search_AI_Settings {
 				'name'   => __( 'Japanese Tokenizer', 'fe-search-ai' ),
 				'model'  => $engines[ $engine ] ?? $engine,
 				'badges' => $badges,
-				'open'   => $uses_external,
+				'open'   => false,
 			]
 		);
 		?>
