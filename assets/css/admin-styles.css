@@ -1050,3 +1050,244 @@ details summary {
 .fe-search-ai-system-logs-table .column-rating {
 	width: 5%;
 }
+
+/* ==========================================================================
+   Expandable provider rows (Providers tab)
+   ========================================================================== */
+
+.fe-search-ai-provider-list {
+	max-width: 860px;
+	margin-top: 8px;
+}
+
+.fe-search-ai-provider-row {
+	border: 1px solid #dcdcde;
+	border-radius: 4px;
+	margin-bottom: 6px;
+	background: #fff;
+}
+
+.fe-search-ai-provider-row[open] {
+	border-color: #8c8f94;
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.fe-search-ai-provider-row > summary {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	flex-wrap: wrap;
+	padding: 8px 12px;
+	cursor: pointer;
+	list-style: none;
+	user-select: none;
+}
+
+.fe-search-ai-provider-row > summary::-webkit-details-marker {
+	display: none;
+}
+
+.fe-search-ai-provider-row > summary::before {
+	content: "▸";
+	color: #787c82;
+	font-size: 12px;
+	width: 12px;
+	flex: none;
+}
+
+.fe-search-ai-provider-row[open] > summary::before {
+	content: "▾";
+}
+
+.fe-search-ai-provider-row > summary:hover {
+	background: #f6f7f7;
+}
+
+.fe-search-ai-pr-name {
+	font-weight: 600;
+	flex: none;
+	min-width: 190px;
+}
+
+.fe-search-ai-pr-model {
+	color: #646970;
+	font-size: 12px;
+	font-family: monospace;
+}
+
+.fe-search-ai-pr-body {
+	border-top: 1px solid #f0f0f1;
+	padding: 12px 16px 14px 34px;
+}
+
+.fe-search-ai-field-row {
+	margin-bottom: 12px;
+}
+
+.fe-search-ai-field-row:last-child {
+	margin-bottom: 0;
+}
+
+.fe-search-ai-field-row > label {
+	display: block;
+	font-weight: 600;
+	font-size: 13px;
+	margin-bottom: 4px;
+}
+
+.fe-search-ai-key-row {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	flex-wrap: wrap;
+}
+
+.fe-search-ai-key-row input[type='password'],
+.fe-search-ai-key-row input[type='text'] {
+	width: 320px;
+	max-width: 100%;
+}
+
+.fe-search-ai-key-link {
+	font-size: 12px;
+	white-space: nowrap;
+}
+
+.fe-search-ai-provider-row .spinner {
+	float: none;
+	margin: 0;
+}
+
+.fe-search-ai-api-status.is-success {
+	color: #005c12;
+}
+
+.fe-search-ai-api-status.is-error {
+	color: #d63638;
+}
+
+/* Status badges */
+.fe-search-ai-badge {
+	display: inline-block;
+	padding: 1px 8px;
+	border-radius: 10px;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 1.7;
+	white-space: nowrap;
+}
+
+.fe-search-ai-badge-inuse {
+	background: #e5f5e9;
+	color: #005c12;
+	border: 1px solid #68cc7c;
+}
+
+.fe-search-ai-badge-set {
+	background: #f0f6fb;
+	color: #0a4b78;
+	border: 1px solid #72aee6;
+}
+
+.fe-search-ai-badge-unset {
+	background: #f6f7f7;
+	color: #646970;
+	border: 1px solid #dcdcde;
+}
+
+.fe-search-ai-badge-role {
+	background: transparent;
+	color: #50575e;
+	border: 1px solid #c3c4c7;
+	font-weight: 400;
+}
+
+/* Section sub-labels inside the provider list */
+.fe-search-ai-provider-group-label {
+	font-size: 12px;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	color: #787c82;
+	margin: 18px 0 8px;
+}
+
+/* ==========================================================================
+   Help icon tooltip
+   ========================================================================== */
+
+.fe-search-ai-help {
+	position: relative;
+	display: inline-block;
+	vertical-align: middle;
+	margin-left: 4px;
+}
+
+.fe-search-ai-help-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 16px;
+	height: 16px;
+	border-radius: 50%;
+	background: #dcdcde;
+	color: #50575e;
+	font-size: 11px;
+	font-weight: 700;
+	cursor: help;
+}
+
+.fe-search-ai-help:hover .fe-search-ai-help-icon,
+.fe-search-ai-help:focus .fe-search-ai-help-icon,
+.fe-search-ai-help:focus-within .fe-search-ai-help-icon {
+	background: #2271b1;
+	color: #fff;
+}
+
+.fe-search-ai-help-bubble {
+	display: none;
+	position: absolute;
+	z-index: 100;
+	bottom: calc(100% + 8px);
+	left: -8px;
+	width: 320px;
+	padding: 10px 12px;
+	background: #1d2327;
+	color: #f0f0f1;
+	font-size: 12px;
+	line-height: 1.6;
+	border-radius: 4px;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.fe-search-ai-help-bubble::after {
+	content: "";
+	position: absolute;
+	top: 100%;
+	left: 12px;
+	border: 6px solid transparent;
+	border-top-color: #1d2327;
+}
+
+.fe-search-ai-help-bubble a {
+	color: #72aee6;
+}
+
+.fe-search-ai-help:hover .fe-search-ai-help-bubble,
+.fe-search-ai-help:focus .fe-search-ai-help-bubble,
+.fe-search-ai-help:focus-within .fe-search-ai-help-bubble {
+	display: block;
+}
+
+/* Nested provider rows (e.g. decision providers inside a group row) */
+.fe-search-ai-provider-row-nested {
+	background: #f9f9f9;
+}
+
+.fe-search-ai-provider-row-nested > summary {
+	padding: 6px 10px;
+}
+
+.fe-search-ai-provider-row-nested .fe-search-ai-pr-body {
+	padding: 10px 14px 12px 30px;
+}
