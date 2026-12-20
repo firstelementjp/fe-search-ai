@@ -1024,6 +1024,15 @@ class FE_Search_AI_Settings {
 		$providers = apply_filters( 'fe_search_ai_rerank_providers', $providers );
 
 		?>
+		<p class="description">
+			<?php esc_html_e( 'Select the AI that reranks search results for improved relevance.', 'fe-search-ai' ); ?>
+			<?php
+			self::render_help_icon(
+				__( 'Reranking sends the query and retrieved content to the selected API and incurs usage-based API costs. The reranker re-scores the initial candidates and only the most relevant chunks are passed to the chat AI, which improves answer quality but adds latency and API usage per search.', 'fe-search-ai' ),
+				'https://firstelementjp.github.io/fe-search-ai/#/'
+			);
+			?>
+		</p>
 		<input type="hidden" name="fe_search_ai_settings[rerank][enabled]" value="0">
 		<p>
 			<label>
@@ -1038,15 +1047,6 @@ class FE_Search_AI_Settings {
 				</option>
 			<?php endforeach; ?>
 		</select>
-		<p class="description">
-			<?php esc_html_e( 'Select the AI that reranks search results for improved relevance.', 'fe-search-ai' ); ?>
-			<?php
-			self::render_help_icon(
-				__( 'Reranking sends the query and retrieved content to the selected API and incurs usage-based API costs. The reranker re-scores the initial candidates and only the most relevant chunks are passed to the chat AI, which improves answer quality but adds latency and API usage per search.', 'fe-search-ai' ),
-				'https://firstelementjp.github.io/fe-search-ai/#/'
-			);
-			?>
-		</p>
 		<div id="fe_search_ai_cohere_rerank_note" <?php echo 'cohere' === $provider ? '' : 'hidden'; ?>>
 			<p class="description">
 				<?php
