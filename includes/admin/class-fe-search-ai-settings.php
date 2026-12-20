@@ -170,11 +170,6 @@ class FE_Search_AI_Settings {
 					?>
 
 					<div id="tab_provider" class="tab-content">
-						<?php do_settings_sections( 'fe_search_ai_api_section' ); ?>
-						<table class="form-table">
-							<?php do_settings_fields( 'fe-search-ai', 'fe_search_ai_api_section' ); ?>
-						</table>
-
 						<?php do_settings_sections( 'fe_search_ai_chat_provider_section' ); ?>
 						<table class="form-table">
 							<?php do_settings_fields( 'fe-search-ai', 'fe_search_ai_chat_provider_section' ); ?>
@@ -204,6 +199,11 @@ class FE_Search_AI_Settings {
 						<?php do_settings_sections( 'fe_search_ai_rerank_provider_section' ); ?>
 						<table class="form-table">
 							<?php do_settings_fields( 'fe-search-ai', 'fe_search_ai_rerank_provider_section' ); ?>
+						</table>
+
+						<?php do_settings_sections( 'fe_search_ai_api_section' ); ?>
+						<table class="form-table">
+							<?php do_settings_fields( 'fe-search-ai', 'fe_search_ai_api_section' ); ?>
 						</table>
 
 						<?php
