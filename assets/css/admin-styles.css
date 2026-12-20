@@ -1126,11 +1126,21 @@ details summary {
 	border: none;
 	border-radius: 0 0 3px 3px;
 	margin-top: 0;
-	padding: 12px 16px 14px 34px;
+	padding: 16px 20px 18px 34px;
+}
+
+/* Restore paragraph spacing inside accordion bodies; the generic
+   #tab_provider details p rule strips margins and cramps the layout. */
+#tab_provider .fe-search-ai-pr-body p {
+	margin: 0 0 10px;
+}
+
+#tab_provider .fe-search-ai-pr-body p:last-child {
+	margin-bottom: 0;
 }
 
 .fe-search-ai-field-row {
-	margin-bottom: 12px;
+	margin-bottom: 16px;
 }
 
 .fe-search-ai-field-row:last-child {
@@ -1141,7 +1151,7 @@ details summary {
 	display: block;
 	font-weight: 600;
 	font-size: 13px;
-	margin-bottom: 4px;
+	margin-bottom: 6px;
 }
 
 .fe-search-ai-key-row {
@@ -1155,6 +1165,19 @@ details summary {
 .fe-search-ai-key-row input[type='text'] {
 	width: 320px;
 	max-width: 100%;
+	height: 32px;
+	margin: 0;
+	line-height: 1.4;
+	box-sizing: border-box;
+}
+
+.fe-search-ai-key-row .button {
+	min-height: 32px;
+	height: 32px;
+	line-height: 30px;
+	margin: 0;
+	padding: 0 14px;
+	box-sizing: border-box;
 }
 
 .fe-search-ai-key-link {
