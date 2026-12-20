@@ -1088,7 +1088,7 @@ details summary {
 }
 
 .fe-search-ai-provider-row > summary::before {
-	content: "▸";
+	content: '▸';
 	color: #787c82;
 	font-size: 12px;
 	width: 12px;
@@ -1096,7 +1096,7 @@ details summary {
 }
 
 .fe-search-ai-provider-row[open] > summary::before {
-	content: "▾";
+	content: '▾';
 }
 
 .fe-search-ai-provider-row > summary:hover {
@@ -1173,8 +1173,8 @@ details summary {
 
 .fe-search-ai-key-row .button {
 	min-height: 32px;
-	height: 32px;
-	line-height: 30px;
+	height: auto;
+	/* line-height: 30px; */
 	margin: 0;
 	padding: 0 14px;
 	box-sizing: border-box;
@@ -1225,6 +1225,12 @@ details summary {
 	background: #f6f7f7;
 	color: #646970;
 	border: 1px solid #dcdcde;
+}
+
+.fe-search-ai-badge-missing {
+	background: #fcf0f1;
+	color: #b32d2e;
+	border: 1px solid #f0a4a4;
 }
 
 .fe-search-ai-badge-role {
@@ -1293,7 +1299,7 @@ details summary {
 }
 
 .fe-search-ai-help-bubble::after {
-	content: "";
+	content: '';
 	position: absolute;
 	top: 100%;
 	left: 12px;

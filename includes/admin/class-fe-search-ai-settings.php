@@ -1311,7 +1311,8 @@ class FE_Search_AI_Settings {
 	 */
 	public static function build_provider_badges( $roles, $has_key, $key_relevant = true ) {
 		$badges = [];
-		if ( ! empty( $roles ) ) {
+		$in_use = ! empty( $roles );
+		if ( $in_use ) {
 			$badges[] = [
 				'type'  => 'inuse',
 				/* translators: %s: slash-separated list of roles such as "Chat / Rerank". */
@@ -1319,15 +1320,24 @@ class FE_Search_AI_Settings {
 			];
 		}
 		if ( $key_relevant ) {
-			$badges[] = $has_key
-				? [
+			if ( $has_key ) {
+				$badges[] = [
 					'type'  => 'set',
 					'label' => __( 'Key configured', 'fe-search-ai' ),
-				]
-				: [
+				];
+			} elseif ( $in_use ) {
+				// A provider selected for a role but missing its API key is
+				// a misconfiguration, so warn in red instead of neutral gray.
+				$badges[] = [
+					'type'  => 'missing',
+					'label' => __( 'Key missing', 'fe-search-ai' ),
+				];
+			} else {
+				$badges[] = [
 					'type'  => 'unset',
 					'label' => __( 'Not configured', 'fe-search-ai' ),
 				];
+			}
 		}
 		return $badges;
 	}
