@@ -1025,7 +1025,7 @@ class FE_Search_AI_Settings {
 
 		?>
 		<p class="description">
-			<?php esc_html_e( 'Select the AI that reranks search results for improved relevance.', 'fe-search-ai' ); ?>
+			<?php esc_html_e( 'Select the AI model that reorders search results by relevance to the question intent.', 'fe-search-ai' ); ?>
 			<?php
 			self::render_help_icon(
 				__( 'Reranking sends the query and retrieved content to the selected API and incurs usage-based API costs. The reranker re-scores the initial candidates and only the most relevant chunks are passed to the chat AI, which improves answer quality but adds latency and API usage per search.', 'fe-search-ai' ),

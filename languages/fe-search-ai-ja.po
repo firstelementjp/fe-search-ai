@@ -56,11 +56,11 @@ msgstr "エンドポイントURL"
 msgid "The base URL of your Qdrant HTTP API, including the port."
 msgstr "Qdrant HTTP API のベース URL（ポートを含む）を入力してください。"
 
-#: includes/admin/class-fe-search-ai-settings.php:1142
+#: includes/admin/class-fe-search-ai-settings.php:1129
 msgid "Select the embedding AI model used for content search."
 msgstr "コンテンツ検索に使用する埋め込みAIモデルを選択します。"
 
-#: includes/admin/class-fe-search-ai-settings.php:1145
+#: includes/admin/class-fe-search-ai-settings.php:1132
 msgid "The embedding model generates vector data from content and user questions, which is used to determine the relevance between user questions and content. Changing the model requires a full index rebuild."
 msgstr "埋め込みモデルは、コンテンツとユーザーの質問からベクトルデータを生成し、ユーザーの質問とコンテンツの関連性を判断するために使用されます。モデルを変更した場合はインデックスの完全な再構築が必要です。"
 
@@ -884,11 +884,11 @@ msgstr "Anthropic (Claude)"
 msgid "Google (Gemini)"
 msgstr "Google (Gemini)"
 
-#: includes/admin/class-fe-search-ai-settings.php:970
+#: includes/admin/class-fe-search-ai-settings.php:963
 msgid "Select the AI that generates answers for the user."
 msgstr "ユーザーへの回答を生成する AI を選択します。"
 
-#: includes/admin/class-fe-search-ai-settings.php:1031
+#: includes/admin/class-fe-search-ai-settings.php:1040
 msgid "Enable reranker (recommended)"
 msgstr "リランカーを有効化（推奨）"
 
@@ -2052,11 +2052,7 @@ msgstr "Qdrant Cloudで古いデータベースAPIキーを失効してくださ
 msgid "Also rotate Qdrant Cloud management API keys and review the other actions recommended by Qdrant."
 msgstr "あわせてQdrant Cloudの管理APIキーをローテーションし、Qdrantが推奨するその他の対応も確認してください。"
 
-#: includes/admin/class-fe-search-ai-settings.php:1042
-msgid "Select the AI that reranks search results for improved relevance."
-msgstr "検索結果を再ランク付けして関連性を高めるAIを選択してください。"
-
-#: includes/admin/class-fe-search-ai-settings.php:1045
+#: includes/admin/class-fe-search-ai-settings.php:1031
 msgid "Reranking sends the query and retrieved content to the selected API and incurs usage-based API costs. The reranker re-scores the initial candidates and only the most relevant chunks are passed to the chat AI, which improves answer quality but adds latency and API usage per search."
 msgstr "リランクではクエリと取得されたコンテンツが選択されたAPIに送信され、使用量に応じたAPIコストが発生します。リランカーは初期候補を再スコアリングし、最も関連性の高いチャンクだけがチャットAIに渡されます。これにより回答品質は向上しますが、検索ごとに遅延とAPI使用量が増加します。"
 
@@ -2074,3 +2070,7 @@ msgstr "APIキーはWordPressのAUTH_KEYで暗号化されてデータベース�
 #, php-format
 msgid "Define the %s constant in wp-config.php to take priority and stay unaffected by salt rotation."
 msgstr "wp-config.phpで%s定数を定義すると優先的に使用され、ソルトのローテーションの影響を受けなくなります。"
+
+#: includes/admin/class-fe-search-ai-settings.php:1028
+msgid "Select the AI model that reorders search results by relevance to the question intent."
+msgstr "検索結果を質問意図に近い順に並べ替える AI モデルを選択します。"

@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-20T12:09:20+00:00\n"
+"POT-Creation-Date: 2026-12-20T13:40:38+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: fe-search-ai\n"
@@ -845,20 +845,20 @@ msgstr ""
 msgid "Google (Gemini)"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:970
+#: includes/admin/class-fe-search-ai-settings.php:963
 msgid "Select the AI that generates answers for the user."
 msgstr ""
 
+#: includes/admin/class-fe-search-ai-settings.php:1028
+msgid "Select the AI model that reorders search results by relevance to the question intent."
+msgstr ""
+
 #: includes/admin/class-fe-search-ai-settings.php:1031
-msgid "Enable reranker (recommended)"
-msgstr ""
-
-#: includes/admin/class-fe-search-ai-settings.php:1042
-msgid "Select the AI that reranks search results for improved relevance."
-msgstr ""
-
-#: includes/admin/class-fe-search-ai-settings.php:1045
 msgid "Reranking sends the query and retrieved content to the selected API and incurs usage-based API costs. The reranker re-scores the initial candidates and only the most relevant chunks are passed to the chat AI, which improves answer quality but adds latency and API usage per search."
+msgstr ""
+
+#: includes/admin/class-fe-search-ai-settings.php:1040
+msgid "Enable reranker (recommended)"
 msgstr ""
 
 #. translators: %s: Cohere Rerank API keys URL
@@ -879,11 +879,11 @@ msgstr ""
 msgid "Please configure the API key for the selected rerank provider in the %1$sAPI Keys section%2$s."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1142
+#: includes/admin/class-fe-search-ai-settings.php:1129
 msgid "Select the embedding AI model used for content search."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:1145
+#: includes/admin/class-fe-search-ai-settings.php:1132
 msgid "The embedding model generates vector data from content and user questions, which is used to determine the relevance between user questions and content. Changing the model requires a full index rebuild."
 msgstr ""
 
