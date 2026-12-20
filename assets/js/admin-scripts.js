@@ -119,6 +119,22 @@ document.addEventListener('DOMContentLoaded', () => {
 	syncRerankProviderState();
 	rerankEnabledCheckbox?.addEventListener('change', syncRerankProviderState);
 
+	/**
+	 * Shows the Cohere-specific rerank note only when Cohere is selected.
+	 *
+	 * @return {void}
+	 */
+	function syncCohereRerankNote() {
+		const cohereNote = document.querySelector('#fe_search_ai_cohere_rerank_note');
+		if (!cohereNote || !rerankProviderSelect) {
+			return;
+		}
+		cohereNote.hidden = 'cohere' !== rerankProviderSelect.value;
+	}
+
+	syncCohereRerankNote();
+	rerankProviderSelect?.addEventListener('change', syncCohereRerankNote);
+
 	// Color Picker (Pickr) Initialization
 	if (typeof Pickr !== 'undefined') {
 		const colorPickers = document.querySelectorAll('.fe-search-ai-color-picker');

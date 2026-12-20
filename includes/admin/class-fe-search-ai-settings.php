@@ -1039,9 +1039,15 @@ class FE_Search_AI_Settings {
 			<?php endforeach; ?>
 		</select>
 		<p class="description">
-			<?php esc_html_e( 'Select the AI that reranks search results for improved relevance. Reranking sends the query and retrieved content to the selected API and incurs usage-based API costs.', 'fe-search-ai' ); ?>
+			<?php esc_html_e( 'Select the AI that reranks search results for improved relevance.', 'fe-search-ai' ); ?>
+			<?php
+			self::render_help_icon(
+				__( 'Reranking sends the query and retrieved content to the selected API and incurs usage-based API costs. The reranker re-scores the initial candidates and only the most relevant chunks are passed to the chat AI, which improves answer quality but adds latency and API usage per search.', 'fe-search-ai' ),
+				'https://firstelementjp.github.io/fe-search-ai/#/'
+			);
+			?>
 		</p>
-		<?php if ( 'cohere' === $provider ) : ?>
+		<div id="fe_search_ai_cohere_rerank_note" <?php echo 'cohere' === $provider ? '' : 'hidden'; ?>>
 			<p class="description">
 				<?php
 					echo wp_kses(
@@ -1060,7 +1066,7 @@ class FE_Search_AI_Settings {
 					);
 				?>
 			</p>
-		<?php endif; ?>
+		</div>
 		<?php if ( $enabled && ! $has_api_key ) : ?>
 			<p class="fe-search-ai-warning" style="color: #d63638; margin-top: 5px;">
 				<?php
@@ -1394,6 +1400,52 @@ class FE_Search_AI_Settings {
 				</p>
 			</div>
 		</details>
+
+		<?php
+		$encryption_key_source = '';
+		if ( defined( 'FE_SEARCH_AI_ENCRYPTION_KEY' ) && ! empty( FE_SEARCH_AI_ENCRYPTION_KEY ) ) {
+			$encryption_key_source = 'FE_SEARCH_AI_ENCRYPTION_KEY';
+		} elseif ( defined( 'FE_AI_SEARCH_ENCRYPTION_KEY' ) && ! empty( FE_AI_SEARCH_ENCRYPTION_KEY ) ) {
+			$encryption_key_source = 'FE_AI_SEARCH_ENCRYPTION_KEY';
+		}
+		?>
+		<details id="fe_search_ai_api_key_encryption">
+			<summary>
+				<?php esc_html_e( 'API key encryption and rotation', 'fe-search-ai' ); ?>
+			</summary>
+			<div>
+				<?php if ( '' !== $encryption_key_source ) : ?>
+					<p>
+						<?php
+						printf(
+							/* translators: %s: The wp-config.php constant name wrapped in code tags. */
+							wp_kses_post( __( 'API keys are encrypted using the %s constant and stored in the database.', 'fe-search-ai' ) ),
+							'<code>' . esc_html( $encryption_key_source ) . '</code>'
+						);
+						?>
+					</p>
+				<?php else : ?>
+					<p>
+						<?php
+						printf(
+							/* translators: %s: The wp-config.php constant name wrapped in code tags. */
+							wp_kses_post( __( 'API keys are encrypted using WordPress\'s AUTH_KEY and stored in the database. Please re-save your API keys if WordPress salts are rotated.', 'fe-search-ai' ) ),
+							'<code>AUTH_KEY</code>'
+						);
+						?>
+					</p>
+					<p>
+						<?php
+						printf(
+							/* translators: %s: The wp-config.php constant name wrapped in code tags. */
+							wp_kses_post( __( 'Define the %s constant in wp-config.php to take priority and stay unaffected by salt rotation.', 'fe-search-ai' ) ),
+							'<code>FE_SEARCH_AI_ENCRYPTION_KEY</code>'
+						);
+						?>
+					</p>
+				<?php endif; ?>
+			</div>
+		</details>
 		
 		<div class="fe-search-ai-provider-list">
 			<?php
@@ -1504,36 +1556,6 @@ class FE_Search_AI_Settings {
 		// Hook name is properly prefixed with fe_search_ai_.
 		// Allow Pro version to add additional provider rows
 		do_action( 'fe_search_ai_after_api_key_fields', $this );
-		?>
-
-		<?php
-		$encryption_key_source = '';
-		if ( defined( 'FE_SEARCH_AI_ENCRYPTION_KEY' ) && ! empty( FE_SEARCH_AI_ENCRYPTION_KEY ) ) {
-			$encryption_key_source = 'FE_SEARCH_AI_ENCRYPTION_KEY';
-		} elseif ( defined( 'FE_AI_SEARCH_ENCRYPTION_KEY' ) && ! empty( FE_AI_SEARCH_ENCRYPTION_KEY ) ) {
-			$encryption_key_source = 'FE_AI_SEARCH_ENCRYPTION_KEY';
-		}
-		?>
-		<p class="description">
-			<?php if ( '' !== $encryption_key_source ) : ?>
-				<?php
-				printf(
-					/* translators: %s: The wp-config.php constant name wrapped in code tags. */
-					wp_kses_post( __( 'API keys are encrypted using the %s constant and stored in the database.', 'fe-search-ai' ) ),
-					'<code>' . esc_html( $encryption_key_source ) . '</code>'
-				);
-				?>
-			<?php else : ?>
-				<?php
-				printf(
-					/* translators: %s: The wp-config.php constant name wrapped in code tags. */
-					wp_kses_post( __( 'API keys are encrypted using WordPress\'s AUTH_KEY and stored in the database. Please re-save your API keys if WordPress salts are rotated. Define the %s constant in wp-config.php to take priority and stay unaffected by salt rotation.', 'fe-search-ai' ) ),
-					'<code>FE_SEARCH_AI_ENCRYPTION_KEY</code>'
-				);
-				?>
-			<?php endif; ?>
-		</p>
-		<?php
 	}
 
 	/**
