@@ -991,7 +991,7 @@ msgstr "API キーは定数 %s を使って暗号化され、データベース�
 
 #: includes/admin/class-fe-search-ai-settings.php:1626
 msgid "Post Data"
-msgstr "記事データ"
+msgstr "投稿データ"
 
 #: includes/admin/class-fe-search-ai-settings.php:1627
 msgid "Include in Chunk Data"
@@ -1057,7 +1057,7 @@ msgstr "最終リアルタイム同期"
 
 #: includes/admin/class-fe-search-ai-settings.php:1836
 msgid "Indexed Posts"
-msgstr "同期済みの記事"
+msgstr "同期済みの投稿"
 
 #: includes/admin/class-fe-search-ai-settings.php:1838
 #: includes/admin/class-fe-search-ai-settings.php:2829
@@ -2077,4 +2077,4 @@ msgstr "キー未設定"
 
 #: includes/admin/class-fe-search-ai-settings.php:1590
 msgid "Select the post types to target for AI search and the related data to include in the post fragments (chunk data) passed to AI. If no items are checked under \"include in Chunk Data\" for a post type, that post type will be skipped during synchronization."
-msgstr "AI 検索の対象となる投稿タイプと、AI に渡す記事の断片（チャンクデータ）に含める関連データを選択します。投稿タイプに対して「チャンクデータに含める」にチェックが入っていない場合、その投稿タイプは同期時にスキップされます。"
+msgstr "AI 検索の対象となる投稿タイプと、AI に渡す投稿の断片（チャンクデータ）に含める関連データを選択します。投稿タイプに対して「チャンクデータに含める」にチェックが入っていない場合、その投稿タイプは同期時にスキップされます。"
