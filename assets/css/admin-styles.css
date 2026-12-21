@@ -1261,7 +1261,7 @@ details summary {
 	justify-content: center;
 	height: 1em;
 	line-height: 1;
-	vertical-align: baseline;
+	vertical-align: 0.05em;
 	margin-left: 4px;
 }
 
