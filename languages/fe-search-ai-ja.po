@@ -527,18 +527,6 @@ msgstr "プライバシー"
 msgid "Save Settings"
 msgstr "設定を保存"
 
-#: includes/admin/class-fe-search-ai-settings.php:448
-msgid "Index posts in the background when they are created or updated"
-msgstr "投稿の作成・更新時にバックグラウンドでインデックス化する"
-
-#: includes/admin/class-fe-search-ai-settings.php:451
-msgid "When enabled, saving a post queues it for background indexing via WP-Cron. Deleting or unpublishing a post always removes it from the index regardless of this setting. When disabled, use the Sync Controls above to update the index manually."
-msgstr "有効にすると、投稿の保存時に WP-Cron 経由のバックグラウンドインデックス化キューに追加されます。この設定に関わらず、投稿の削除や非公開化は常にインデックスから除外します。無効の場合は、上の同期コントロールから手動でインデックスを更新してください。"
-
-#: includes/admin/class-fe-search-ai-settings.php:456
-msgid "Index posts in the background after a bulk CSV import"
-msgstr "一括 CSV インポート後にバックグラウンドでインデックス化する"
-
 #: includes/admin/class-fe-search-ai-settings.php:459
 msgid "When enabled, posts created or updated by FE CSV Import & Export are queued for background indexing. Large imports can generate many embedding API requests and may incur significant API costs."
 msgstr "有効にすると、FE CSV Import & Export で作成・更新された投稿がバックグラウンドインデックス化のキューに追加されます。大規模なインポートでは大量の埋め込み API リクエストが発生し、大きな API コストがかかる場合があります。"
@@ -588,10 +576,6 @@ msgstr "同期"
 #: includes/admin/class-fe-search-ai-settings.php:535
 msgid "Automatic Sync"
 msgstr "自動同期"
-
-#: includes/admin/class-fe-search-ai-settings.php:536
-msgid "Automatic Indexing"
-msgstr "自動インデックス化"
 
 #: includes/admin/class-fe-search-ai-settings.php:539
 msgid "Content to Sync"
@@ -2082,3 +2066,19 @@ msgstr "保存済みの投稿"
 #: includes/admin/class-fe-search-ai-settings.php:1848
 msgid "Vector Data Count"
 msgstr "ベクトルデータ数"
+
+#: includes/admin/class-fe-search-ai-settings.php:448
+msgid "Register search data in the background when posts are created or updated"
+msgstr "投稿の作成・更新時にバックグラウンドで検索データを登録する"
+
+#: includes/admin/class-fe-search-ai-settings.php:451
+msgid "When enabled, saving a post queues it for background indexing via WP-Cron. Deleting or unpublishing a post always removes it from the index regardless of this setting. When disabled, use the Search Data Management controls above to update the index manually."
+msgstr "有効にすると、投稿の保存時に WP-Cron 経由のバックグラウンドインデックス化キューに追加されます。この設定に関わらず、投稿の削除や非公開化は常にインデックスから除外します。無効の場合は、上の「検索データの管理」から手動で更新してください。"
+
+#: includes/admin/class-fe-search-ai-settings.php:456
+msgid "Register search data in the background after a bulk CSV import"
+msgstr "一括 CSV インポート後にバックグラウンドで検索データを登録する"
+
+#: includes/admin/class-fe-search-ai-settings.php:536
+msgid "Automatic Search Data Registration"
+msgstr "自動検索データ登録"

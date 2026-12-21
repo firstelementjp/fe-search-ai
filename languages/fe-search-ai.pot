@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-21T14:33:45+00:00\n"
+"POT-Creation-Date: 2026-12-21T15:05:35+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: fe-search-ai\n"
@@ -467,15 +467,15 @@ msgid "Summary generation uses the chat AI API once per chunk during synchroniza
 msgstr ""
 
 #: includes/admin/class-fe-search-ai-settings.php:448
-msgid "Index posts in the background when they are created or updated"
+msgid "Register search data in the background when posts are created or updated"
 msgstr ""
 
 #: includes/admin/class-fe-search-ai-settings.php:451
-msgid "When enabled, saving a post queues it for background indexing via WP-Cron. Deleting or unpublishing a post always removes it from the index regardless of this setting. When disabled, use the Sync Controls above to update the index manually."
+msgid "When enabled, saving a post queues it for background indexing via WP-Cron. Deleting or unpublishing a post always removes it from the index regardless of this setting. When disabled, use the Search Data Management controls above to update the index manually."
 msgstr ""
 
 #: includes/admin/class-fe-search-ai-settings.php:456
-msgid "Index posts in the background after a bulk CSV import"
+msgid "Register search data in the background after a bulk CSV import"
 msgstr ""
 
 #: includes/admin/class-fe-search-ai-settings.php:459
@@ -533,7 +533,7 @@ msgid "Automatic Sync"
 msgstr ""
 
 #: includes/admin/class-fe-search-ai-settings.php:536
-msgid "Automatic Indexing"
+msgid "Automatic Search Data Registration"
 msgstr ""
 
 #: includes/admin/class-fe-search-ai-settings.php:539

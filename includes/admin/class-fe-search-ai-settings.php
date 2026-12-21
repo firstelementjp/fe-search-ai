@@ -445,15 +445,15 @@ class FE_Search_AI_Settings {
 		<input type="hidden" name="fe_search_ai_settings[sync][realtime_sync]" value="0">
 		<label>
 			<input type="checkbox" name="fe_search_ai_settings[sync][realtime_sync]" value="1" <?php checked( $realtime_sync ); ?>>
-			<?php esc_html_e( 'Index posts in the background when they are created or updated', 'fe-search-ai' ); ?>
+			<?php esc_html_e( 'Register search data in the background when posts are created or updated', 'fe-search-ai' ); ?>
 		</label>
 		<p class="description">
-			<?php esc_html_e( 'When enabled, saving a post queues it for background indexing via WP-Cron. Deleting or unpublishing a post always removes it from the index regardless of this setting. When disabled, use the Sync Controls above to update the index manually.', 'fe-search-ai' ); ?>
+			<?php esc_html_e( 'When enabled, saving a post queues it for background indexing via WP-Cron. Deleting or unpublishing a post always removes it from the index regardless of this setting. When disabled, use the Search Data Management controls above to update the index manually.', 'fe-search-ai' ); ?>
 		</p>
 		<input type="hidden" name="fe_search_ai_settings[sync][import_sync]" value="0">
 		<label>
 			<input type="checkbox" name="fe_search_ai_settings[sync][import_sync]" value="1" <?php checked( $import_sync ); ?>>
-			<?php esc_html_e( 'Index posts in the background after a bulk CSV import', 'fe-search-ai' ); ?>
+			<?php esc_html_e( 'Register search data in the background after a bulk CSV import', 'fe-search-ai' ); ?>
 		</label>
 		<p class="description">
 			<?php esc_html_e( 'When enabled, posts created or updated by FE CSV Import & Export are queued for background indexing. Large imports can generate many embedding API requests and may incur significant API costs.', 'fe-search-ai' ); ?>
@@ -533,7 +533,7 @@ class FE_Search_AI_Settings {
 
 		// Automatic Sync Section
 		add_settings_section( 'fe_search_ai_auto_sync_section', __( 'Automatic Sync', 'fe-search-ai' ), null, $page_slug );
-		add_settings_field( 'fe_search_ai_auto_sync', __( 'Automatic Indexing', 'fe-search-ai' ), [ $this, 'auto_sync_field_html' ], $page_slug, 'fe_search_ai_auto_sync_section' );
+		add_settings_field( 'fe_search_ai_auto_sync', __( 'Automatic Search Data Registration', 'fe-search-ai' ), [ $this, 'auto_sync_field_html' ], $page_slug, 'fe_search_ai_auto_sync_section' );
 
 		// Sync Targets Section
 		add_settings_section( 'fe_search_ai_sync_options_section', __( 'Content to Sync', 'fe-search-ai' ), null, $page_slug );
