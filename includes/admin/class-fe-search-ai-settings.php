@@ -1587,7 +1587,7 @@ class FE_Search_AI_Settings {
 		$post_types          = get_post_types( [ 'public' => true ], 'objects' );
 		$excluded_post_types = [ 'attachment' ];
 
-		$string = __( 'Select the post types to target for AI search and the related data to include in chunk data passed to AI. If no items are checked under "include in Chunk Data" for a post type, that post type will be skipped during synchronization.', 'fe-search-ai' );
+		$string = __( 'Select the post types to target for AI search and the related data to include in the post fragments (chunk data) passed to AI. If no items are checked under "include in Chunk Data" for a post type, that post type will be skipped during synchronization.', 'fe-search-ai' );
 		echo '<p class="description">' . wp_kses_post( $string ) . '</p>';
 		echo '<div id="fe_search_ai_sync_options_accordion" class="fe-search-ai-accordion-wrapper">';
 
