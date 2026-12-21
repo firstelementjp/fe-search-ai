@@ -448,7 +448,8 @@ class FE_Search_AI_Settings {
 			<?php esc_html_e( 'Register search data in the background when posts are created or updated', 'fe-search-ai' ); ?>
 		</label>
 		<p class="description">
-			<?php esc_html_e( 'When enabled, saving a post queues it for background indexing via WP-Cron. Deleting or unpublishing a post always removes it from the index regardless of this setting. When disabled, use the Search Data Management controls above to update the index manually.', 'fe-search-ai' ); ?>
+			<?php esc_html_e( 'Deleting or unpublishing a post always removes it from the index regardless of this setting. When disabled, use the Search Data Management controls above to update the index manually.', 'fe-search-ai' ); ?>
+			<?php self::render_help_icon( __( 'When enabled, saving a post queues it for background indexing via WP-Cron.', 'fe-search-ai' ) ); ?>
 		</p>
 		<input type="hidden" name="fe_search_ai_settings[sync][import_sync]" value="0">
 		<label>
@@ -456,7 +457,20 @@ class FE_Search_AI_Settings {
 			<?php esc_html_e( 'Register search data in the background after a bulk CSV import', 'fe-search-ai' ); ?>
 		</label>
 		<p class="description">
-			<?php esc_html_e( 'When enabled, posts created or updated by FE CSV Import & Export are queued for background indexing. Large imports can generate many embedding API requests and may incur significant API costs.', 'fe-search-ai' ); ?>
+			<?php
+			$fe_csv_locale = get_locale();
+			$fe_csv_url    = ( 'ja' === $fe_csv_locale || 'ja_JP' === $fe_csv_locale )
+				? 'https://www.firstelement.co.jp/products/fe-csv-import-export-plugin/'
+				: 'https://www.firstelement.co.jp/en/products/fe-csv-import-export-plugin/';
+			echo wp_kses(
+				sprintf(
+					/* translators: %s: Link to the FE CSV Import & Export plugin product page. */
+					__( 'When enabled, posts created or updated by %s are queued for background indexing. Large imports can generate many embedding API requests and may incur significant API costs.', 'fe-search-ai' ),
+					'<a href="' . esc_url( $fe_csv_url ) . '" target="_blank" rel="noopener noreferrer">FE CSV Import &amp; Export</a>'
+				),
+				[ 'a' => [ 'href' => true, 'target' => true, 'rel' => true ] ]
+			);
+			?>
 		</p>
 		<?php
 	}
