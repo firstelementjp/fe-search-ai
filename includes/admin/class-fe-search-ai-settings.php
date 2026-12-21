@@ -1915,10 +1915,10 @@ class FE_Search_AI_Settings {
 				?>
 
 				<div class="fe-search-ai-wrapper">
-					<button type="button" id="fe_search_ai_smart_sync" class="button button-primary">
+					<button type="button" id="fe_search_ai_smart_sync" class="button button-secondary">
 						<?php esc_html_e( 'Apply Changes (Recommended)', 'fe-search-ai' ); ?>
 					</button>
-					<button type="button" id="fe_search_ai_start_sync" class="button button-secondary">
+					<button type="button" id="fe_search_ai_start_sync" class="button button-primary">
 						<?php esc_html_e( 'Rebuild Search Data', 'fe-search-ai' ); ?>
 					</button>
 					<button type="button" id="fe_search_ai_cancel_sync" class="button" style="display:none;">
