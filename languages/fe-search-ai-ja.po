@@ -1017,27 +1017,11 @@ msgstr "例："
 msgid "Comma-separated term IDs. Leave empty to include all terms."
 msgstr "カンマ区切りのターム ID。すべてのタームを対象にするには空のままにします。"
 
-#: includes/admin/class-fe-search-ai-settings.php:1829
-msgid "Last Bulk Sync"
-msgstr "最終一括同期"
-
-#: includes/admin/class-fe-search-ai-settings.php:1836
-msgid "Last Realtime Sync"
-msgstr "最終リアルタイム同期"
-
-#: includes/admin/class-fe-search-ai-settings.php:1842
-msgid "Indexed Posts"
-msgstr "同期済みの投稿"
-
 #: includes/admin/class-fe-search-ai-settings.php:1844
 #: includes/admin/class-fe-search-ai-settings.php:2835
 #: includes/admin/class-fe-search-ai-settings.php:3098
 msgid "posts"
 msgstr "件"
-
-#: includes/admin/class-fe-search-ai-settings.php:1848
-msgid "Vectors"
-msgstr "ベクトル数"
 
 #: includes/admin/class-fe-search-ai-settings.php:1853
 msgid "Keyword Token Count Missing"
@@ -2082,3 +2066,19 @@ msgstr "「変更を反映」は新規、更新、または削除された投稿
 #: includes/ajax/class-fe-search-ai-sync-handler.php:444
 msgid "No previous sync baseline found. Please run \"Rebuild Search Data\" once before using \"Apply Changes\"."
 msgstr "以前の同期ベースラインが見つかりません。「変更を反映」を使用する前に、一度「検索データを再構築」を実行してください。"
+
+#: includes/admin/class-fe-search-ai-settings.php:1829
+msgid "Last Rebuilt"
+msgstr "最後に再構築した日時"
+
+#: includes/admin/class-fe-search-ai-settings.php:1836
+msgid "Last Realtime Update"
+msgstr "最終リアルタイム更新"
+
+#: includes/admin/class-fe-search-ai-settings.php:1842
+msgid "Stored Posts"
+msgstr "保存済みの投稿"
+
+#: includes/admin/class-fe-search-ai-settings.php:1848
+msgid "Vector Data Count"
+msgstr "ベクトルデータ数"

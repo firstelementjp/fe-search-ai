@@ -1826,26 +1826,26 @@ class FE_Search_AI_Settings {
 				if ( $last_sync ) {
 					printf(
 						'<strong>%s:</strong> %s<br>',
-						esc_html__( 'Last Bulk Sync', 'fe-search-ai' ),
+						esc_html__( 'Last Rebuilt', 'fe-search-ai' ),
 						esc_html( wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $last_sync ) )
 					);
 				}
 				if ( $last_realtime_sync ) {
 					printf(
 						'<strong>%s:</strong> %s<br>',
-						esc_html__( 'Last Realtime Sync', 'fe-search-ai' ),
+						esc_html__( 'Last Realtime Update', 'fe-search-ai' ),
 						esc_html( wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $last_realtime_sync ) )
 					);
 				}
 				printf(
 					'<strong>%s:</strong> %s %s<br>',
-					esc_html__( 'Indexed Posts', 'fe-search-ai' ),
+					esc_html__( 'Stored Posts', 'fe-search-ai' ),
 					esc_html( $indexed_post_count ),
 					esc_html__( 'posts', 'fe-search-ai' )
 				);
 				printf(
 					'<strong>%s:</strong> %s<br>',
-					esc_html__( 'Vectors', 'fe-search-ai' ),
+					esc_html__( 'Vector Data Count', 'fe-search-ai' ),
 					esc_html( $total_vectors )
 				);
 				printf(

@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-21T11:55:20+00:00\n"
+"POT-Creation-Date: 2026-12-21T14:33:45+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: fe-search-ai\n"
@@ -1086,15 +1086,15 @@ msgid "Comma-separated term IDs. Leave empty to include all terms."
 msgstr ""
 
 #: includes/admin/class-fe-search-ai-settings.php:1829
-msgid "Last Bulk Sync"
+msgid "Last Rebuilt"
 msgstr ""
 
 #: includes/admin/class-fe-search-ai-settings.php:1836
-msgid "Last Realtime Sync"
+msgid "Last Realtime Update"
 msgstr ""
 
 #: includes/admin/class-fe-search-ai-settings.php:1842
-msgid "Indexed Posts"
+msgid "Stored Posts"
 msgstr ""
 
 #: includes/admin/class-fe-search-ai-settings.php:1844
@@ -1104,7 +1104,7 @@ msgid "posts"
 msgstr ""
 
 #: includes/admin/class-fe-search-ai-settings.php:1848
-msgid "Vectors"
+msgid "Vector Data Count"
 msgstr ""
 
 #: includes/admin/class-fe-search-ai-settings.php:1853
