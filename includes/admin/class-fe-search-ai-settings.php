@@ -531,7 +531,7 @@ class FE_Search_AI_Settings {
 
 		// Sync Targets Section
 		add_settings_section( 'fe_search_ai_sync_options_section', __( 'Content to Sync', 'fe-search-ai' ), null, $page_slug );
-		add_settings_field( 'fe_search_ai_sync_options', __( 'Sync Targets', 'fe-search-ai' ), [ $this, 'sync_options_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
+		add_settings_field( 'fe_search_ai_sync_options', __( 'Search Targets', 'fe-search-ai' ), [ $this, 'sync_options_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
 		add_settings_field( 'fe_search_ai_post_id_filter', __( 'Specific Post IDs', 'fe-search-ai' ), [ $this, 'post_id_filter_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
 		add_settings_field( 'fe_search_ai_vector_store', __( 'Data Storage', 'fe-search-ai' ), [ $this, 'vector_store_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
 		add_settings_field( 'fe_search_ai_use_summary_for_embedding', __( 'Embeddings from Summaries', 'fe-search-ai' ), [ $this, 'use_summary_for_embedding_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
@@ -2800,7 +2800,7 @@ class FE_Search_AI_Settings {
 			>
 			<p class="description">
 				<?php esc_html_e( 'Comma-separated post IDs. Leave empty to disable this filter.', 'fe-search-ai' ); ?>
-				<?php esc_html_e( 'When including posts, only those posts are synchronized; the per-post-type Sync Targets settings still control which metadata is included.', 'fe-search-ai' ); ?>
+				<?php esc_html_e( 'When including posts, only those posts are synchronized; the per-post-type Search Targets settings still control which metadata is included.', 'fe-search-ai' ); ?>
 			</p>
 		</fieldset>
 		<?php

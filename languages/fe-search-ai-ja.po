@@ -609,10 +609,6 @@ msgstr "自動インデックス化"
 msgid "Content to Sync"
 msgstr "同期させるコンテンツ"
 
-#: includes/admin/class-fe-search-ai-settings.php:534
-msgid "Sync Targets"
-msgstr "同期ターゲット"
-
 #: includes/admin/class-fe-search-ai-settings.php:535
 msgid "Specific Post IDs"
 msgstr "特定の投稿 ID"
@@ -1365,19 +1361,15 @@ msgstr "チャット UI の HTML を完全に置き換え、API 通信を独自�
 
 #: includes/admin/class-fe-search-ai-settings.php:2787
 msgid "Include only specified post IDs"
-msgstr "指定した投稿 ID のみを同期する"
+msgstr "指定した投稿 ID のみを検索する"
 
 #: includes/admin/class-fe-search-ai-settings.php:2791
 msgid "Exclude specified post IDs"
-msgstr "指定した投稿 ID を同期から除外する"
+msgstr "指定した投稿 ID を検索から除外する"
 
 #: includes/admin/class-fe-search-ai-settings.php:2802
 msgid "Comma-separated post IDs. Leave empty to disable this filter."
 msgstr "カンマ区切りの投稿 ID。このフィルターを無効にするには空のままにします。"
-
-#: includes/admin/class-fe-search-ai-settings.php:2803
-msgid "When including posts, only those posts are synchronized; the per-post-type Sync Targets settings still control which metadata is included."
-msgstr "指定した投稿のみを同期対象にします。投稿タイプごとの同期ターゲット設定は、チャンクに含めるメタデータの制御に引き続き使用されます。"
 
 #: includes/admin/class-fe-search-ai-settings.php:2832
 msgid "Limits the number of posts to be synchronized to the specified number, starting from the most recent."
@@ -2078,3 +2070,11 @@ msgstr "キー未設定"
 #: includes/admin/class-fe-search-ai-settings.php:1590
 msgid "Select the post types to target for AI search and the related data to include in the post fragments (chunk data) passed to AI. If no items are checked under \"include in Chunk Data\" for a post type, that post type will be skipped during synchronization."
 msgstr "AI 検索の対象となる投稿タイプと、AI に渡す投稿の断片（チャンクデータ）に含める関連データを選択します。投稿タイプに対して「チャンクデータに含める」にチェックが入っていない場合、その投稿タイプは同期時にスキップされます。"
+
+#: includes/admin/class-fe-search-ai-settings.php:534
+msgid "Search Targets"
+msgstr "検索対象"
+
+#: includes/admin/class-fe-search-ai-settings.php:2803
+msgid "When including posts, only those posts are synchronized; the per-post-type Search Targets settings still control which metadata is included."
+msgstr "指定した投稿のみを同期対象にします。投稿タイプごとの検索対象設定は、チャンクに含めるメタデータの制御に引き続き使用されます。"
