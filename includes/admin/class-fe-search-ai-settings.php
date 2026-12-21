@@ -529,7 +529,7 @@ class FE_Search_AI_Settings {
 		// ------------------
 		// Sync Controls Section
 		add_settings_section( 'fe_search_ai_sync_ui_section', __( 'Synchronization', 'fe-search-ai' ), null, $page_slug );
-		add_settings_field( 'fe_search_ai_sync_ui', __( 'Sync Controls', 'fe-search-ai' ), [ $this, 'sync_ui_field_html' ], $page_slug, 'fe_search_ai_sync_ui_section' );
+		add_settings_field( 'fe_search_ai_sync_ui', __( 'Search Data Management', 'fe-search-ai' ), [ $this, 'sync_ui_field_html' ], $page_slug, 'fe_search_ai_sync_ui_section' );
 
 		// Automatic Sync Section
 		add_settings_section( 'fe_search_ai_auto_sync_section', __( 'Automatic Sync', 'fe-search-ai' ), null, $page_slug );
@@ -1902,10 +1902,10 @@ class FE_Search_AI_Settings {
 
 				<div class="fe-search-ai-wrapper">
 					<button type="button" id="fe_search_ai_smart_sync" class="button button-primary">
-						<?php esc_html_e( 'Sync Changes (Recommended)', 'fe-search-ai' ); ?>
+						<?php esc_html_e( 'Apply Changes (Recommended)', 'fe-search-ai' ); ?>
 					</button>
 					<button type="button" id="fe_search_ai_start_sync" class="button button-secondary">
-						<?php esc_html_e( 'Rebuild Index', 'fe-search-ai' ); ?>
+						<?php esc_html_e( 'Rebuild Search Data', 'fe-search-ai' ); ?>
 					</button>
 					<button type="button" id="fe_search_ai_cancel_sync" class="button" style="display:none;">
 						<?php esc_html_e( 'Cancel Sync', 'fe-search-ai' ); ?>
@@ -1927,7 +1927,7 @@ class FE_Search_AI_Settings {
 			</div>
 
 			<p class="description">
-				<?php esc_html_e( '"Sync Changes" processes only new, updated, or deleted content. "Rebuild Index" syncs everything from scratch.', 'fe-search-ai' ); ?>
+				<?php esc_html_e( '"Apply Changes" processes only new, updated, or deleted posts. "Rebuild Search Data" rebuilds everything from scratch.', 'fe-search-ai' ); ?>
 			</p>
 		</div>
 		<?php

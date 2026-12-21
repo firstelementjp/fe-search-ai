@@ -441,7 +441,7 @@ class FE_Search_AI_Sync_Handler {
 					'total_pages' => 0,
 					'total_posts' => 0,
 					'post_ids'    => [],
-					'message'     => __( 'No previous sync baseline found. Please run "Rebuild Index" once before using "Sync Changes".', 'fe-search-ai' ),
+					'message'     => __( 'No previous sync baseline found. Please run "Rebuild Search Data" once before using "Apply Changes".', 'fe-search-ai' ),
 				]
 			);
 		}

@@ -585,10 +585,6 @@ msgstr "リランク AI"
 msgid "Synchronization"
 msgstr "同期"
 
-#: includes/admin/class-fe-search-ai-settings.php:532
-msgid "Sync Controls"
-msgstr "同期コントロール"
-
 #: includes/admin/class-fe-search-ai-settings.php:535
 msgid "Automatic Sync"
 msgstr "自動同期"
@@ -1055,14 +1051,6 @@ msgstr "平均キーワードトークン数"
 msgid "Keyword Index Rows"
 msgstr "キーワードインデックス行数"
 
-#: includes/admin/class-fe-search-ai-settings.php:1905
-msgid "Sync Changes (Recommended)"
-msgstr "変更を同期（推奨）"
-
-#: includes/admin/class-fe-search-ai-settings.php:1908
-msgid "Rebuild Index"
-msgstr "インデックスを再構築"
-
 #: includes/admin/class-fe-search-ai-settings.php:1911
 msgid "Cancel Sync"
 msgstr "同期をキャンセル"
@@ -1070,10 +1058,6 @@ msgstr "同期をキャンセル"
 #: includes/admin/class-fe-search-ai-settings.php:1914
 msgid "Settings have unsaved changes. Save before syncing."
 msgstr "設定に未保存の変更があります。同期する前に保存してください。"
-
-#: includes/admin/class-fe-search-ai-settings.php:1930
-msgid "\"Sync Changes\" processes only new, updated, or deleted content. \"Rebuild Index\" syncs everything from scratch."
-msgstr "「変更を同期」は新規、更新、または削除されたコンテンツのみを処理します。「インデックスを再構築」はすべてを最初から同期します。"
 
 #: includes/admin/class-fe-search-ai-settings.php:1948
 msgid "This will delete all synced vector data and keyword indexes. AI search will no longer work until you sync again."
@@ -1705,10 +1689,6 @@ msgstr "[マスク済み]"
 msgid "Sync settings have changed. Please use \"Rebuild All\" to apply the new settings."
 msgstr "同期設定が変更されました。新しい設定を適用するには「インデックスを再構築」を使用してください。"
 
-#: includes/ajax/class-fe-search-ai-sync-handler.php:444
-msgid "No previous sync baseline found. Please run \"Rebuild Index\" once before using \"Sync Changes\"."
-msgstr "以前の同期ベースラインが見つかりません。「変更分のみ同期」を使用する前に、一度「インデックスを再構築」を実行してください。"
-
 #: includes/ajax/class-fe-search-ai-sync-handler.php:775
 msgid "All sync data has been deleted."
 msgstr "すべての同期データが削除されました。"
@@ -2082,3 +2062,23 @@ msgstr "検索データに入れる投稿数を、最新のものから指定さ
 #: includes/admin/class-fe-search-ai-settings.php:2839
 msgid "Set this when testing generation or to reduce API costs.<br><strong>-1</strong> will include all eligible posts."
 msgstr "試験的に生成しようとしている場合、または API コストを削減したい場合はこれを設定します。<br><strong>-1</strong> は、対象となるすべての投稿を検索データに入れます。"
+
+#: includes/admin/class-fe-search-ai-settings.php:532
+msgid "Search Data Management"
+msgstr "検索データの管理"
+
+#: includes/admin/class-fe-search-ai-settings.php:1905
+msgid "Apply Changes (Recommended)"
+msgstr "変更を反映（推奨）"
+
+#: includes/admin/class-fe-search-ai-settings.php:1908
+msgid "Rebuild Search Data"
+msgstr "検索データを再構築"
+
+#: includes/admin/class-fe-search-ai-settings.php:1930
+msgid "\"Apply Changes\" processes only new, updated, or deleted posts. \"Rebuild Search Data\" rebuilds everything from scratch."
+msgstr "「変更を反映」は新規、更新、または削除された投稿のみを処理します。「検索データを再構築」はすべてを最初から再構築します。"
+
+#: includes/ajax/class-fe-search-ai-sync-handler.php:444
+msgid "No previous sync baseline found. Please run \"Rebuild Search Data\" once before using \"Apply Changes\"."
+msgstr "以前の同期ベースラインが見つかりません。「変更を反映」を使用する前に、一度「検索データを再構築」を実行してください。"
