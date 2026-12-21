@@ -417,6 +417,12 @@ class FE_Search_AI_Settings {
 		</label>
 		<p class="description">
 			<?php esc_html_e( 'When enabled, the plugin generates structured summaries from each chunk by extracting topics, facts, entities, and keywords, and uses those summaries as input for embedding vectors. This usually improves matching for broad user queries.', 'fe-search-ai' ); ?>
+			<?php
+			self::render_help_icon(
+				__( 'Summary generation uses the chat AI API once per chunk during synchronization, incurring usage-based API costs proportional to the number of chunks. Generated summaries are cached, so later rebuilds only process changed content. If generation fails for a chunk, the original chunk text is embedded instead as a fallback.', 'fe-search-ai' ),
+				'https://firstelementjp.github.io/fe-search-ai/#/'
+			);
+			?>
 		</p>
 		<?php
 	}
@@ -534,7 +540,7 @@ class FE_Search_AI_Settings {
 		add_settings_field( 'fe_search_ai_sync_options', __( 'Search Targets', 'fe-search-ai' ), [ $this, 'sync_options_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
 		add_settings_field( 'fe_search_ai_post_id_filter', __( 'Specific Post IDs', 'fe-search-ai' ), [ $this, 'post_id_filter_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
 		add_settings_field( 'fe_search_ai_vector_store', __( 'Data Storage', 'fe-search-ai' ), [ $this, 'vector_store_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
-		add_settings_field( 'fe_search_ai_use_summary_for_embedding', __( 'Embeddings from Summaries', 'fe-search-ai' ), [ $this, 'use_summary_for_embedding_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
+		add_settings_field( 'fe_search_ai_use_summary_for_embedding', __( 'Improved Question Matching', 'fe-search-ai' ), [ $this, 'use_summary_for_embedding_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
 		add_settings_field( 'fe_search_ai_sync_limit', __( 'Sync Limit', 'fe-search-ai' ), [ $this, 'sync_limit_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
 		add_settings_field( 'fe_search_ai_batch_size', __( 'Batch Size', 'fe-search-ai' ), [ $this, 'batch_size_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
 
