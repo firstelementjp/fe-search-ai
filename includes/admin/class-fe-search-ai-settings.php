@@ -413,7 +413,7 @@ class FE_Search_AI_Settings {
 		<input type="hidden" name="fe_search_ai_settings[sync][use_summary_for_embedding]" value="0">
 		<label>
 			<input type="checkbox" name="fe_search_ai_settings[sync][use_summary_for_embedding]" value="1" <?php checked( $is_enabled ); ?>>
-			<?php esc_html_e( 'Generate vector data from key-point summaries extracted from chunks (recommended)', 'fe-search-ai' ); ?>
+			<?php esc_html_e( 'Use AI to extract key points from chunks and generate vector data (recommended)', 'fe-search-ai' ); ?>
 		</label>
 		<p class="description">
 			<?php esc_html_e( 'Improves search result matching for broad questions.', 'fe-search-ai' ); ?>
