@@ -751,7 +751,7 @@ class FE_Search_AI_Settings {
 				<?php
 				printf(
 					/* translators: 1: opening link tag, 2: closing link tag */
-					esc_html__( 'Hybrid Search is enabled in the %1$sSearch tab%2$s, so both storage backends are required.', 'fe-search-ai' ),
+					esc_html__( 'Hybrid Search is enabled in the %1$sSearch tab%2$s, so both databases are required.', 'fe-search-ai' ),
 					'<a href="#tab_search" class="fe-search-ai-tab-link">',
 					'</a>'
 				);

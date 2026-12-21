@@ -829,12 +829,6 @@ msgid "Qdrant (external vector database)"
 msgstr "Qdrant (外部ベクトルデータベース)"
 
 #. translators: 1: opening link tag, 2: closing link tag
-#: includes/admin/class-fe-search-ai-settings.php:754
-#, php-format
-msgid "Hybrid Search is enabled in the %1$sSearch tab%2$s, so both storage backends are required."
-msgstr "%1$s検索タブ%2$sでハイブリッド検索が有効になっているため、両方のストレージバックエンドが必要です。"
-
-#. translators: 1: opening link tag, 2: closing link tag
 #: includes/admin/class-fe-search-ai-settings.php:765
 #, php-format
 msgid "Please configure the Qdrant endpoint, API key, and collection in the %1$sProviders tab%2$s."
@@ -2078,3 +2072,9 @@ msgstr "検索対象"
 #: includes/admin/class-fe-search-ai-settings.php:2803
 msgid "When including posts, only those posts are synchronized; the per-post-type Search Targets settings still control which metadata is included."
 msgstr "指定した投稿のみを検索対象にします。投稿タイプごとの検索対象設定は、チャンクに含めるメタデータの制御に引き続き使用されます。"
+
+#. translators: 1: opening link tag, 2: closing link tag
+#: includes/admin/class-fe-search-ai-settings.php:754
+#, php-format
+msgid "Hybrid Search is enabled in the %1$sSearch tab%2$s, so both databases are required."
+msgstr "%1$s検索タブ%2$sでハイブリッド検索が有効になっているため、両方のデータベースが必要です。"
