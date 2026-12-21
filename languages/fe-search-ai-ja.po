@@ -2077,4 +2077,4 @@ msgstr "検索対象"
 
 #: includes/admin/class-fe-search-ai-settings.php:2803
 msgid "When including posts, only those posts are synchronized; the per-post-type Search Targets settings still control which metadata is included."
-msgstr "指定した投稿のみを同期対象にします。投稿タイプごとの検索対象設定は、チャンクに含めるメタデータの制御に引き続き使用されます。"
+msgstr "指定した投稿のみを検索対象にします。投稿タイプごとの検索対象設定は、チャンクに含めるメタデータの制御に引き続き使用されます。"
