@@ -644,10 +644,10 @@ class FE_Search_AI_Settings {
 		?>
 		<div class="fe-search-ai-boxed-option">
 			<p class="description">
-				<?php esc_html_e( 'Reranking improves answer quality and reduces the amount of context sent to the LLM by selecting the most relevant chunks.', 'fe-search-ai' ); ?>
+				<?php esc_html_e( 'Reranking improves AI answer quality by reordering search results (chunks) in order of relevance to the question.', 'fe-search-ai' ); ?>
 			</p>
 			<p class="description">
-				<?php esc_html_e( 'Adjust how retrieval candidates are sent to the selected rerank provider. Enable the reranker and select its provider in the Providers tab.', 'fe-search-ai' ); ?>
+				<?php esc_html_e( 'Adjust what is sent to the selected rerank provider. Enable the reranker and select its provider in the Providers tab.', 'fe-search-ai' ); ?>
 			</p>
 			<table class="form-table">
 				<tr>

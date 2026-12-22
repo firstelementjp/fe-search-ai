@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-22T06:05:52+00:00\n"
+"POT-Creation-Date: 2026-12-22T07:13:06+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: fe-search-ai\n"
@@ -702,11 +702,11 @@ msgid "Delete Data on Uninstall"
 msgstr ""
 
 #: includes/admin/class-fe-search-ai-settings.php:647
-msgid "Reranking improves answer quality and reduces the amount of context sent to the LLM by selecting the most relevant chunks."
+msgid "Reranking improves AI answer quality by reordering search results (chunks) in order of relevance to the question."
 msgstr ""
 
 #: includes/admin/class-fe-search-ai-settings.php:650
-msgid "Adjust how retrieval candidates are sent to the selected rerank provider. Enable the reranker and select its provider in the Providers tab."
+msgid "Adjust what is sent to the selected rerank provider. Enable the reranker and select its provider in the Providers tab."
 msgstr ""
 
 #: includes/admin/class-fe-search-ai-settings.php:654

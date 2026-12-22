@@ -716,14 +716,6 @@ msgstr "検索トレースの削除"
 msgid "Delete Data on Uninstall"
 msgstr "アンインストール時にデータを削除"
 
-#: includes/admin/class-fe-search-ai-settings.php:647
-msgid "Reranking improves answer quality and reduces the amount of context sent to the LLM by selecting the most relevant chunks."
-msgstr "リランキングは、最も関連性の高いチャンクを選択することで、回答品質を向上させ、LLMに送信されるコンテキスト量を削減します。"
-
-#: includes/admin/class-fe-search-ai-settings.php:650
-msgid "Adjust how retrieval candidates are sent to the selected rerank provider. Enable the reranker and select its provider in the Providers tab."
-msgstr "選択したリランクプロバイダーへの検索候補の送信方法を調整します。リランカーの有効化とプロバイダーの選択はプロバイダータブで行います。"
-
 #: includes/admin/class-fe-search-ai-settings.php:654
 msgid "Top N chunks for LLM"
 msgstr "LLMに送るチャンク数（上位N個）"
@@ -2096,3 +2088,11 @@ msgstr "「もっと安いプランはないの？」のように主語を省略
 #: includes/admin/class-fe-search-ai-settings.php:2329
 msgid "The expanded search terms are used only for retrieval; the AI still receives the original question. When \"AI Query Correction\" (Pro) is enabled, this setting serves as the fallback."
 msgstr "検索用語の拡張は検索にのみ使用され、AIには元の質問が送られます。「AI による質問補正」（Pro）が有効な場合、この設定はフォールバックとして機能します。"
+
+#: includes/admin/class-fe-search-ai-settings.php:647
+msgid "Reranking improves AI answer quality by reordering search results (chunks) in order of relevance to the question."
+msgstr "リランキングは、検索結果（チャンク）を質問と最も関連性の高い順に並べ替えることで、AIの回答品質を向上させます。"
+
+#: includes/admin/class-fe-search-ai-settings.php:650
+msgid "Adjust what is sent to the selected rerank provider. Enable the reranker and select its provider in the Providers tab."
+msgstr "選択したリランクプロバイダーへ送信する内容を調整します。リランカーの有効化とプロバイダーの選択はプロバイダータブで行います。"
