@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.6.0 (2026-12-22)
+
+### Features
+
+- Added OpenAI Decisions (GPT-6 Luna) as a rerank provider option for higher-accuracy result ordering
+- Reranker activation and provider selection moved to the Providers tab, with a shared candidate limit setting for reranking
+
+### Settings UI
+
+- Reorganized settings navigation: a new Search tab consolidates retrieval settings (reranker tuning, search term expansion), the Sync tab is now the Data tab, and tab order follows the configuration flow
+- Redesigned the Providers tab with expandable provider rows: API keys start collapsed, model selection moved above the keys, providers in use without an API key are flagged with a red badge, and external services (Japanese tokenizer, Qdrant) share the same layout
+- Overhauled settings wording throughout: sync and indexing terminology replaced with plainer "search data" language, long explanations condensed into help tooltips, and API cost notes added to cost-incurring options
+- Unified accordion styling across the Data and Display tabs, moved Japanese tokenizer settings to the Data tab, and consolidated specific post ID filtering
+- No reindexing is required after updating
+
 ## 1.5.2 (2026-12-17)
 
 ### Bug Fixes
