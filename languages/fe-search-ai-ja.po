@@ -304,7 +304,7 @@ msgid "Add and select embedding models as well"
 msgstr "埋め込み（Embedding）モデルも追加・選択可能"
 
 #: includes/admin/class-fe-search-ai-license-settings.php:151
-#: includes/admin/class-fe-search-ai-settings.php:141
+#: includes/admin/class-fe-search-ai-settings.php:142
 msgid "Data"
 msgstr "データ"
 
@@ -515,7 +515,7 @@ msgstr "不正利用を防止するため、IPアドレスのキー付きハッ�
 msgid "Review each service provider's privacy policy and data retention terms. Retention on the providers' side is governed by your contract with them (for example, zero-data-retention arrangements)."
 msgstr "各サービスプロバイダーのプライバシーポリシーとデータ保持条件を確認してください。プロバイダー側での保持は、各プロバイダーとの契約（例：ゼロデータ保持（Zero Data Retention, ZDR）の取り決め）に従います。"
 
-#: includes/admin/class-fe-search-ai-settings.php:142
+#: includes/admin/class-fe-search-ai-settings.php:141
 msgid "Search"
 msgstr "検索"
 
@@ -1433,124 +1433,120 @@ msgstr "チャットウィンドウ下部の設定アイコンの横に表示さ
 msgid "Use the current page as chat context"
 msgstr "閲覧中のページをチャットのコンテキストとして使用"
 
-#: includes/admin/class-fe-search-ai-settings.php:3777
-msgid "When enabled, a \"viewing\" chip appears in the chat window on single posts and pages. The page content is prioritized as context so questions like \"how much is this?\" are answered for the page being viewed. Visitors can remove the chip to exclude the page from context."
-msgstr "有効にすると、投稿や固定ページでチャットウィンドウに「参照中」チップが表示されます。そのページの内容がコンテキストとして優先されるため、「これはいくら？」のような質問にも閲覧中のページについて回答されます。訪問者はチップを削除して、そのページをコンテキストから除外できます。"
-
-#: includes/admin/class-fe-search-ai-settings.php:3795
+#: includes/admin/class-fe-search-ai-settings.php:3796
 msgid "Chat input and recent conversation history are sent to the configured AI services to generate responses. Conversation history is also stored temporarily in the visitor’s browser session."
 msgstr "チャットの入力と直近の会話履歴は、応答を生成するために設定された AI サービスに送信されます。会話履歴は、訪問者のブラウザセッションに一時的に保存されます。"
 
-#: includes/admin/class-fe-search-ai-settings.php:3803
+#: includes/admin/class-fe-search-ai-settings.php:3804
 msgid "receives visitor input"
 msgstr "訪問者の入力を受信"
 
-#: includes/admin/class-fe-search-ai-settings.php:3822
+#: includes/admin/class-fe-search-ai-settings.php:3823
 msgid "Server-side retention"
 msgstr "サーバー側の保持期間"
 
-#: includes/admin/class-fe-search-ai-settings.php:3823
+#: includes/admin/class-fe-search-ai-settings.php:3824
 msgid "Period"
 msgstr "期間"
 
-#: includes/admin/class-fe-search-ai-settings.php:3828
+#: includes/admin/class-fe-search-ai-settings.php:3829
 msgid "System diagnostic logs"
 msgstr "システム診断ログ"
 
 #. translators: %d: number of days
-#: includes/admin/class-fe-search-ai-settings.php:3833
-#: includes/admin/class-fe-search-ai-settings.php:3846
-#: includes/admin/class-fe-search-ai-settings.php:3861
+#: includes/admin/class-fe-search-ai-settings.php:3834
+#: includes/admin/class-fe-search-ai-settings.php:3847
+#: includes/admin/class-fe-search-ai-settings.php:3862
 #, php-format
 msgid "%d days"
 msgstr "%d 日"
 
-#: includes/admin/class-fe-search-ai-settings.php:3835
-#: includes/admin/class-fe-search-ai-settings.php:3848
-#: includes/admin/class-fe-search-ai-settings.php:3863
-#: includes/admin/class-fe-search-ai-settings.php:3889
-#: includes/admin/class-fe-search-ai-settings.php:3893
+#: includes/admin/class-fe-search-ai-settings.php:3836
+#: includes/admin/class-fe-search-ai-settings.php:3849
+#: includes/admin/class-fe-search-ai-settings.php:3864
+#: includes/admin/class-fe-search-ai-settings.php:3890
 #: includes/admin/class-fe-search-ai-settings.php:3894
+#: includes/admin/class-fe-search-ai-settings.php:3895
 msgid "Disabled"
 msgstr "無効"
 
-#: includes/admin/class-fe-search-ai-settings.php:3841
+#: includes/admin/class-fe-search-ai-settings.php:3842
 msgid "Retrieval traces"
 msgstr "検索トレース"
 
-#: includes/admin/class-fe-search-ai-settings.php:3854
+#: includes/admin/class-fe-search-ai-settings.php:3855
 msgid "Conversation logs (Pro)"
 msgstr "会話ログ（Pro）"
 
-#: includes/admin/class-fe-search-ai-settings.php:3858
-#: includes/admin/class-fe-search-ai-settings.php:3873
+#: includes/admin/class-fe-search-ai-settings.php:3859
+#: includes/admin/class-fe-search-ai-settings.php:3874
 msgid "Not available (Pro)"
 msgstr "利用不可（Pro）"
 
-#: includes/admin/class-fe-search-ai-settings.php:3869
+#: includes/admin/class-fe-search-ai-settings.php:3870
 msgid "Consent records (Pro)"
 msgstr "同意記録（Pro）"
 
 #. translators: %d: number of days
-#: includes/admin/class-fe-search-ai-settings.php:3876
+#: includes/admin/class-fe-search-ai-settings.php:3877
 #, php-format
 msgid "%d days after revocation/obsolescence"
 msgstr "撤回・失効後 %d 日"
 
-#: includes/admin/class-fe-search-ai-settings.php:3882
+#: includes/admin/class-fe-search-ai-settings.php:3883
 msgid "Rate-limit counters"
 msgstr "レート制限カウンター"
 
-#: includes/admin/class-fe-search-ai-settings.php:3883
+#: includes/admin/class-fe-search-ai-settings.php:3884
 msgid "Keyed IP hash, 1 hour"
 msgstr "キー付きIPハッシュ、1時間"
 
-#: includes/admin/class-fe-search-ai-settings.php:3888
+#: includes/admin/class-fe-search-ai-settings.php:3889
 msgid "System diagnostic logging:"
 msgstr "システム診断ログ:"
 
-#: includes/admin/class-fe-search-ai-settings.php:3889
+#: includes/admin/class-fe-search-ai-settings.php:3890
 msgid "Enabled"
 msgstr "有効"
 
-#: includes/admin/class-fe-search-ai-settings.php:3893
+#: includes/admin/class-fe-search-ai-settings.php:3894
 msgid "Optional conversation analytics:"
 msgstr "オプションの会話分析:"
 
-#: includes/admin/class-fe-search-ai-settings.php:3893
+#: includes/admin/class-fe-search-ai-settings.php:3894
 msgid "Available by visitor opt-in"
 msgstr "訪問者のオプトインで利用可能"
 
-#: includes/admin/class-fe-search-ai-settings.php:3894
+#: includes/admin/class-fe-search-ai-settings.php:3895
 msgid "Diagnostic conversation summaries:"
 msgstr "診断用の会話サマリー:"
 
-#: includes/admin/class-fe-search-ai-settings.php:3894
+#: includes/admin/class-fe-search-ai-settings.php:3895
 msgid "Enabled when Debug Mode is active"
 msgstr "有効"
 
-#: includes/admin/class-fe-search-ai-settings.php:3896
+#: includes/admin/class-fe-search-ai-settings.php:3897
 msgid "Review each provider’s terms, privacy policy, retention, and international transfer practices before enabling it. This summary is informational and does not replace a site-specific legal review."
 msgstr "有効にする前に、各プロバイダーの利用規約、プライバシーポリシー、データ保持、および国際移転の慣行を確認してください。この概要は参考情報であり、サイト固有の法的レビューに代わるものではありません。"
 
-#: includes/admin/class-fe-search-ai-settings.php:3897
+#: includes/admin/class-fe-search-ai-settings.php:3898
 msgid "Open the Advanced settings tab to delete stored plugin data."
 msgstr "保存されたプラグインデータを削除するには、詳細設定タブを開いてください。"
 
-#: includes/admin/class-fe-search-ai-settings.php:3916
+#: includes/admin/class-fe-search-ai-settings.php:3917
 msgid "Terms of Service Page"
 msgstr "利用規約のページ"
 
-#: includes/admin/class-fe-search-ai-settings.php:3926
-#: includes/admin/class-fe-search-ai-settings.php:3944
+#: includes/admin/class-fe-search-ai-settings.php:3927
+#: includes/admin/class-fe-search-ai-settings.php:3945
 msgid "Not selected"
 msgstr "選択されていません"
 
-#: includes/admin/class-fe-search-ai-settings.php:3934
+#: includes/admin/class-fe-search-ai-settings.php:3935
 msgid "Privacy Policy Page"
 msgstr "プライバシーポリシーのページ"
 
-#: includes/admin/class-fe-search-ai-settings.php:3951
+#: includes/admin/class-fe-search-ai-settings.php:3952
 msgid "If not selected, the page set in WordPress's standard privacy settings will be used."
 msgstr "選択されていない場合、WordPress の標準プライバシー設定で指定されたページが使用されます。"
 
@@ -2088,3 +2084,11 @@ msgstr "有効にすると、投稿の保存時に WP-Cron 経由のバックグ
 #, php-format
 msgid "When enabled, posts created or updated by %s are queued for background indexing. Large imports can generate many embedding API requests and may incur significant API costs."
 msgstr "有効にすると、%s で作成・更新された投稿がバックグラウンドインデックス化のキューに追加されます。大規模なインポートでは大量の埋め込み API リクエストが発生し、大きな API コストがかかる場合があります。"
+
+#: includes/admin/class-fe-search-ai-settings.php:3777
+msgid "When enabled, a \"viewing\" chip appears in the chat window on single posts and pages. Visitors can remove the chip to exclude the page from context."
+msgstr "有効にすると、投稿や固定ページでチャットウィンドウに「参照中」チップが表示されます。訪問者はチップを削除して、そのページをコンテキストから除外できます。"
+
+#: includes/admin/class-fe-search-ai-settings.php:3778
+msgid "The page content is prioritized as context so questions like \"how much is this?\" are answered for the page being viewed."
+msgstr "そのページの内容がコンテキストとして優先されるため、「これはいくら？」のような質問にも閲覧中のページについて回答されます。"

@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-21T22:49:17+00:00\n"
+"POT-Creation-Date: 2026-12-22T05:37:51+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: fe-search-ai\n"
@@ -187,7 +187,7 @@ msgid "Add and select embedding models as well"
 msgstr ""
 
 #: includes/admin/class-fe-search-ai-license-settings.php:151
-#: includes/admin/class-fe-search-ai-settings.php:141
+#: includes/admin/class-fe-search-ai-settings.php:142
 msgid "Data"
 msgstr ""
 
@@ -434,7 +434,7 @@ msgstr ""
 msgid "Read the Qdrant advisory"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:142
+#: includes/admin/class-fe-search-ai-settings.php:141
 msgid "Search"
 msgstr ""
 
@@ -1596,123 +1596,127 @@ msgid "Use the current page as chat context"
 msgstr ""
 
 #: includes/admin/class-fe-search-ai-settings.php:3777
-msgid "When enabled, a \"viewing\" chip appears in the chat window on single posts and pages. The page content is prioritized as context so questions like \"how much is this?\" are answered for the page being viewed. Visitors can remove the chip to exclude the page from context."
+msgid "When enabled, a \"viewing\" chip appears in the chat window on single posts and pages. Visitors can remove the chip to exclude the page from context."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3795
+#: includes/admin/class-fe-search-ai-settings.php:3778
+msgid "The page content is prioritized as context so questions like \"how much is this?\" are answered for the page being viewed."
+msgstr ""
+
+#: includes/admin/class-fe-search-ai-settings.php:3796
 msgid "Chat input and recent conversation history are sent to the configured AI services to generate responses. Conversation history is also stored temporarily in the visitor’s browser session."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3803
+#: includes/admin/class-fe-search-ai-settings.php:3804
 msgid "receives visitor input"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3822
+#: includes/admin/class-fe-search-ai-settings.php:3823
 msgid "Server-side retention"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3823
+#: includes/admin/class-fe-search-ai-settings.php:3824
 msgid "Period"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3828
+#: includes/admin/class-fe-search-ai-settings.php:3829
 msgid "System diagnostic logs"
 msgstr ""
 
 #. translators: %d: number of days
-#: includes/admin/class-fe-search-ai-settings.php:3833
-#: includes/admin/class-fe-search-ai-settings.php:3846
-#: includes/admin/class-fe-search-ai-settings.php:3861
+#: includes/admin/class-fe-search-ai-settings.php:3834
+#: includes/admin/class-fe-search-ai-settings.php:3847
+#: includes/admin/class-fe-search-ai-settings.php:3862
 #, php-format
 msgid "%d days"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3835
-#: includes/admin/class-fe-search-ai-settings.php:3848
-#: includes/admin/class-fe-search-ai-settings.php:3863
-#: includes/admin/class-fe-search-ai-settings.php:3889
-#: includes/admin/class-fe-search-ai-settings.php:3893
+#: includes/admin/class-fe-search-ai-settings.php:3836
+#: includes/admin/class-fe-search-ai-settings.php:3849
+#: includes/admin/class-fe-search-ai-settings.php:3864
+#: includes/admin/class-fe-search-ai-settings.php:3890
 #: includes/admin/class-fe-search-ai-settings.php:3894
+#: includes/admin/class-fe-search-ai-settings.php:3895
 msgid "Disabled"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3841
+#: includes/admin/class-fe-search-ai-settings.php:3842
 msgid "Retrieval traces"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3854
+#: includes/admin/class-fe-search-ai-settings.php:3855
 msgid "Conversation logs (Pro)"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3858
-#: includes/admin/class-fe-search-ai-settings.php:3873
+#: includes/admin/class-fe-search-ai-settings.php:3859
+#: includes/admin/class-fe-search-ai-settings.php:3874
 msgid "Not available (Pro)"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3869
+#: includes/admin/class-fe-search-ai-settings.php:3870
 msgid "Consent records (Pro)"
 msgstr ""
 
 #. translators: %d: number of days
-#: includes/admin/class-fe-search-ai-settings.php:3876
+#: includes/admin/class-fe-search-ai-settings.php:3877
 #, php-format
 msgid "%d days after revocation/obsolescence"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3882
+#: includes/admin/class-fe-search-ai-settings.php:3883
 msgid "Rate-limit counters"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3883
+#: includes/admin/class-fe-search-ai-settings.php:3884
 msgid "Keyed IP hash, 1 hour"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3888
+#: includes/admin/class-fe-search-ai-settings.php:3889
 msgid "System diagnostic logging:"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3889
+#: includes/admin/class-fe-search-ai-settings.php:3890
 msgid "Enabled"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3893
+#: includes/admin/class-fe-search-ai-settings.php:3894
 msgid "Optional conversation analytics:"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3893
+#: includes/admin/class-fe-search-ai-settings.php:3894
 msgid "Available by visitor opt-in"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3894
+#: includes/admin/class-fe-search-ai-settings.php:3895
 msgid "Diagnostic conversation summaries:"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3894
+#: includes/admin/class-fe-search-ai-settings.php:3895
 msgid "Enabled when Debug Mode is active"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3896
+#: includes/admin/class-fe-search-ai-settings.php:3897
 msgid "Review each provider’s terms, privacy policy, retention, and international transfer practices before enabling it. This summary is informational and does not replace a site-specific legal review."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3897
+#: includes/admin/class-fe-search-ai-settings.php:3898
 msgid "Open the Advanced settings tab to delete stored plugin data."
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3916
+#: includes/admin/class-fe-search-ai-settings.php:3917
 msgid "Terms of Service Page"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3926
-#: includes/admin/class-fe-search-ai-settings.php:3944
+#: includes/admin/class-fe-search-ai-settings.php:3927
+#: includes/admin/class-fe-search-ai-settings.php:3945
 msgid "Not selected"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3934
+#: includes/admin/class-fe-search-ai-settings.php:3935
 msgid "Privacy Policy Page"
 msgstr ""
 
-#: includes/admin/class-fe-search-ai-settings.php:3951
+#: includes/admin/class-fe-search-ai-settings.php:3952
 msgid "If not selected, the page set in WordPress's standard privacy settings will be used."
 msgstr ""
 

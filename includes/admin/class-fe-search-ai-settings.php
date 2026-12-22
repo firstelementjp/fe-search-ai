@@ -3774,7 +3774,8 @@ class FE_Search_AI_Settings {
 				<?php esc_html_e( 'Use the current page as chat context', 'fe-search-ai' ); ?>
 			</label>
 			<p class="description">
-				<?php esc_html_e( 'When enabled, a "viewing" chip appears in the chat window on single posts and pages. The page content is prioritized as context so questions like "how much is this?" are answered for the page being viewed. Visitors can remove the chip to exclude the page from context.', 'fe-search-ai' ); ?>
+				<?php esc_html_e( 'When enabled, a "viewing" chip appears in the chat window on single posts and pages. Visitors can remove the chip to exclude the page from context.', 'fe-search-ai' ); ?>
+				<?php self::render_help_icon( __( 'The page content is prioritized as context so questions like "how much is this?" are answered for the page being viewed.', 'fe-search-ai' ) ); ?>
 			</p>
 		</fieldset>
 		<?php
