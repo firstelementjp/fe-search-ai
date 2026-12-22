@@ -1222,6 +1222,11 @@ details summary {
 	margin-bottom: 16px;
 }
 
+/* Custom model name input revealed under the Pro model dropdowns. */
+.fe-search-ai-model-custom-input {
+	margin-top: 8px;
+}
+
 .fe-search-ai-field-row:last-child {
 	margin-bottom: 0;
 }
