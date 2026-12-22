@@ -4,7 +4,7 @@
 
 ### Features
 
-- Added OpenAI Decisions (GPT-6 Luna) as a rerank provider option, delivering reranking quality on par with Cohere Rerank at lower latency and cost; chat, embedding, and reranking can all run on a single OpenAI API key, reducing management overhead
+- Added OpenAI Decisions (GPT-6 Luna) as a rerank provider option, delivering reranking accuracy approaching Cohere Rerank at lower latency and cost; chat, embedding, and reranking can all run on a single OpenAI API key, reducing management overhead
 - Reranker activation and provider selection moved to the Providers tab, with a shared candidate limit setting for reranking
 
 ### Settings UI

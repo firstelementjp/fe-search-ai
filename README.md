@@ -13,7 +13,7 @@ AI-powered, conversational search for WordPress. This repository contains the pl
 ## ✨ Recent Highlights
 
 - Redesigned settings screens: a new Search tab consolidates retrieval settings, the Providers tab uses expandable rows with status badges, and sync/indexing wording is replaced with plainer "search data" language throughout
-- OpenAI Decisions (GPT-6 Luna) as a rerank provider option with quality on par with Cohere Rerank at lower latency and cost, sharing a single API key across chat, embedding, and reranking
+- OpenAI Decisions (GPT-6 Luna) as a rerank provider option with accuracy approaching Cohere Rerank at lower latency and cost, sharing a single API key across chat, embedding, and reranking
 - Answer grounding in original content: answer context is built from raw chunks instead of generated summaries, while summaries remain the embedding and reranking input
 - Context-aware retrieval: a decision gate routes each question to index search, a direct answer, or a clarifying prompt, and vague follow-ups are expanded with entities from the conversation history
 - Configurable automatic indexing: real-time indexing on post save can be toggled, and an opt-in hook indexes bulk imports from FE CSV Import & Export in the background

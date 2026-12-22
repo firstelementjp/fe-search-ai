@@ -149,7 +149,7 @@ Yes, the plugin includes numerous customization options and filter hooks for dev
 == Changelog ==
 
 = 1.6.0 =
-* Added OpenAI Decisions (GPT-6 Luna) as a rerank provider option, delivering reranking quality on par with Cohere Rerank at lower latency and cost, with chat, embedding, and reranking all running on a single API key
+* Added OpenAI Decisions (GPT-6 Luna) as a rerank provider option, delivering reranking accuracy approaching Cohere Rerank at lower latency and cost, with chat, embedding, and reranking all running on a single API key
 * Reorganized settings navigation: a new Search tab consolidates retrieval settings (reranker tuning, search term expansion), the Sync tab is now the Data tab, and tab order follows the configuration flow
 * Redesigned the Providers tab with expandable provider rows: API keys start collapsed, model selection moved above the keys, providers in use without an API key are flagged with a red badge, and external services (Japanese tokenizer, Qdrant) share the same layout
 * Reranker activation and provider selection moved to the Providers tab, with a shared candidate limit setting for reranking
