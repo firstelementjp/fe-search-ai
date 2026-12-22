@@ -2,8 +2,8 @@
 Contributors: firstelementjp
 Tags: ai, search, chat, semantic, vector
 Requires at least: 6.6
-Tested up to: 7.1
-Stable tag: 1.5.2
+Tested up to: 7.2
+Stable tag: 1.6.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -147,6 +147,14 @@ Yes, the plugin includes numerous customization options and filter hooks for dev
 3. Configuration settings for AI providers
 
 == Changelog ==
+
+= 1.6.0 =
+* Added OpenAI Decisions (GPT-6 Luna) as a rerank provider option for higher-accuracy result ordering
+* Reorganized settings navigation: a new Search tab consolidates retrieval settings (reranker tuning, search term expansion), the Sync tab is now the Data tab, and tab order follows the configuration flow
+* Redesigned the Providers tab with expandable provider rows: API keys start collapsed, model selection moved above the keys, providers in use without an API key are flagged with a red badge, and external services (Japanese tokenizer, Qdrant) share the same layout
+* Reranker activation and provider selection moved to the Providers tab, with a shared candidate limit setting for reranking
+* Overhauled settings wording throughout: sync and indexing terminology replaced with plainer "search data" language, long explanations condensed into help tooltips, and API cost notes added to cost-incurring options
+* Unified accordion styling across the Data and Display tabs, moved Japanese tokenizer settings to the Data tab, and consolidated specific post ID filtering
 
 = 1.5.2 =
 * Fixed chunk summaries silently failing to generate since 1.5.0 when OpenAI is the chat provider: summary requests sent a sampling parameter that reasoning models reject, so chunks were embedded from raw text with empty summaries; sites using OpenAI should rebuild the index after updating

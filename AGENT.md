@@ -7,7 +7,7 @@
 **FE Search AI** is a WordPress plugin that provides AI-powered semantic search.
 Uses vector embeddings and AI reranking for intelligent content discovery.
 
-- **Version**: 1.5.2
+- **Version**: 1.6.0
 - **License**: GPL-2.0+
 - **PHP**: >= 7.4
 - **Repository**: https://github.com/firstelementjp/fe-search-ai
@@ -153,8 +153,9 @@ $decrypted = Encryption_Helper::decrypt( $encrypted );
 
 ## UI Structure
 
-- **Admin Settings**: Tabs for General, Sync, License
-- **Sync Progress**: Progress bar + real-time log
+- **Admin Settings**: Tabs for Providers, Prompts, Search, Data, Display, Privacy, Advanced settings (Pro adds Models and Security)
+- **Providers tab**: Expandable provider rows (details/summary pattern); use `FE_Search_AI_Settings::render_provider_row_start()`/`render_provider_row_end()` for new rows and `render_help_icon()` for tooltips
+- **Search Data Progress**: Progress bar + real-time log in the Data tab
 - **Log levels**: `info`, `success`, `warning`, `error`, `debug`
 
 ## Workflow Checklists
