@@ -438,8 +438,91 @@ a.nav-tab:last-of-type {
 	}
 }
 
-#fe_search_ai_sync_options_accordion .accordion-inner {
-	padding: 15px 5px;
+/* ==========================================================================
+   Card-style accordions (Data tab Search Targets, Display tab floating rules)
+   Visual style matches the expandable rows on the Providers tab, while the
+   markup keeps the checkbox-in-header accordion structure.
+   ========================================================================== */
+
+#fe_search_ai_sync_options_accordion,
+#fe_search_ai_floating_display_accordion {
+	max-width: 860px;
+	margin-top: 8px;
+}
+
+#fe_search_ai_sync_options_accordion .post-type-accordion-item,
+#fe_search_ai_floating_display_accordion .post-type-accordion-item {
+	border: 1px solid #dcdcde;
+	border-radius: 4px;
+	margin-bottom: 6px;
+	background: #fff;
+}
+
+#fe_search_ai_sync_options_accordion .post-type-accordion-item:has(.accordion-title.is-open),
+#fe_search_ai_floating_display_accordion .post-type-accordion-item:has(.accordion-title.is-open) {
+	border-color: #8c8f94;
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+#fe_search_ai_sync_options_accordion .accordion-title,
+#fe_search_ai_floating_display_accordion .accordion-title {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 8px 12px;
+	margin: 0;
+	border: none;
+	background: transparent;
+	border-radius: 4px;
+	font-size: 14px;
+}
+
+#fe_search_ai_sync_options_accordion .post-type-accordion-item:has(.accordion-title.is-open) .accordion-title,
+#fe_search_ai_floating_display_accordion .post-type-accordion-item:has(.accordion-title.is-open) .accordion-title {
+	border-radius: 4px 4px 0 0;
+}
+
+#fe_search_ai_sync_options_accordion .accordion-title:hover,
+#fe_search_ai_floating_display_accordion .accordion-title:hover {
+	background: #f6f7f7;
+}
+
+/* Left-side disclosure arrow, matching the Providers tab rows. */
+#fe_search_ai_sync_options_accordion .accordion-title::after,
+#fe_search_ai_floating_display_accordion .accordion-title::after {
+	content: none;
+}
+
+#fe_search_ai_sync_options_accordion .accordion-title::before,
+#fe_search_ai_floating_display_accordion .accordion-title::before {
+	content: '▸';
+	color: #787c82;
+	font-size: 12px;
+	width: 12px;
+	flex: none;
+}
+
+#fe_search_ai_sync_options_accordion .accordion-title.is-open::before,
+#fe_search_ai_floating_display_accordion .accordion-title.is-open::before {
+	content: '▾';
+}
+
+#fe_search_ai_sync_options_accordion .accordion-content,
+#fe_search_ai_floating_display_accordion .accordion-content {
+	border: none;
+	background: #f9f9f9;
+	border-radius: 0 0 3px 3px;
+}
+
+#fe_search_ai_sync_options_accordion .accordion-inner,
+#fe_search_ai_floating_display_accordion .accordion-inner {
+	padding: 16px 20px 18px 34px;
+	border-top: none;
+}
+
+#fe_search_ai_sync_options_accordion .accordion-content > fieldset,
+#fe_search_ai_floating_display_accordion .accordion-content > fieldset {
+	padding: 0;
 }
 
 #fe_search_ai_prompt_accordion .accordion-inner {
@@ -522,10 +605,6 @@ table.fe-search-ai-sync-targets-table th {
 	padding: 1em;
 	background: #f0f0f1;
 	margin: 0 -1em;
-}
-
-#fe_search_ai_floating_display_accordion .accordion-inner {
-	padding-bottom: 0;
 }
 
 #fe_search_ai_settings_display_floating_enable_floating_mode {
@@ -1049,4 +1128,292 @@ details summary {
 
 .fe-search-ai-system-logs-table .column-rating {
 	width: 5%;
+}
+
+/* ==========================================================================
+   Expandable provider rows (Providers tab)
+   ========================================================================== */
+
+.fe-search-ai-provider-list {
+	max-width: 860px;
+	margin-top: 8px;
+}
+
+.fe-search-ai-provider-row {
+	border: 1px solid #dcdcde;
+	border-radius: 4px;
+	margin-bottom: 6px;
+	background: #fff;
+}
+
+.fe-search-ai-provider-row[open] {
+	border-color: #8c8f94;
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.fe-search-ai-provider-row > summary {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	flex-wrap: wrap;
+	padding: 8px 12px;
+	cursor: pointer;
+	list-style: none;
+	user-select: none;
+}
+
+.fe-search-ai-provider-row > summary::-webkit-details-marker {
+	display: none;
+}
+
+.fe-search-ai-provider-row > summary::before {
+	content: '▸';
+	color: #787c82;
+	font-size: 12px;
+	width: 12px;
+	flex: none;
+}
+
+.fe-search-ai-provider-row[open] > summary::before {
+	content: '▾';
+}
+
+.fe-search-ai-provider-row > summary:hover {
+	background: #f6f7f7;
+}
+
+.fe-search-ai-pr-name {
+	font-weight: 600;
+	flex: none;
+	min-width: 190px;
+}
+
+.fe-search-ai-pr-model {
+	color: #646970;
+	font-size: 12px;
+	font-family: monospace;
+}
+
+.fe-search-ai-pr-body {
+	padding: 12px 16px 14px 34px;
+}
+
+/* Override the generic details-inner-box style: the accordion body is a
+   plain gray fill inside the already-bordered provider row. */
+#tab_provider details > .fe-search-ai-pr-body {
+	background: #f9f9f9;
+	border: none;
+	border-radius: 0 0 3px 3px;
+	margin-top: 0;
+	padding: 16px 20px 18px 34px;
+}
+
+/* Restore paragraph spacing inside accordion bodies; the generic
+   #tab_provider details p rule strips margins and cramps the layout. */
+#tab_provider .fe-search-ai-pr-body p {
+	margin: 0 0 10px;
+}
+
+#tab_provider .fe-search-ai-pr-body p:last-child {
+	margin-bottom: 0;
+}
+
+.fe-search-ai-field-row {
+	margin-bottom: 16px;
+}
+
+/* Custom model name input revealed under the Pro model dropdowns. */
+.fe-search-ai-model-custom-input {
+	margin-top: 8px;
+}
+
+.fe-search-ai-field-row:last-child {
+	margin-bottom: 0;
+}
+
+.fe-search-ai-field-row > label {
+	display: block;
+	font-weight: 600;
+	font-size: 13px;
+	margin-bottom: 6px;
+}
+
+.fe-search-ai-key-row {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	flex-wrap: wrap;
+}
+
+.fe-search-ai-key-row input[type='password'],
+.fe-search-ai-key-row input[type='text'] {
+	width: 320px;
+	max-width: 100%;
+	height: 32px;
+	margin: 0;
+	line-height: 1.4;
+	box-sizing: border-box;
+}
+
+.fe-search-ai-key-row .button {
+	min-height: 32px;
+	height: auto;
+	/* line-height: 30px; */
+	margin: 0;
+	padding: 0 14px;
+	box-sizing: border-box;
+}
+
+.fe-search-ai-key-link {
+	font-size: 12px;
+	white-space: nowrap;
+}
+
+.fe-search-ai-provider-row .spinner {
+	float: none;
+	margin: 0;
+}
+
+.fe-search-ai-api-status.is-success {
+	color: #005c12;
+}
+
+.fe-search-ai-api-status.is-error {
+	color: #d63638;
+}
+
+/* Status badges */
+.fe-search-ai-badge {
+	display: inline-block;
+	padding: 1px 8px;
+	border-radius: 10px;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 1.7;
+	white-space: nowrap;
+}
+
+.fe-search-ai-badge-inuse {
+	background: #e5f5e9;
+	color: #005c12;
+	border: 1px solid #68cc7c;
+}
+
+.fe-search-ai-badge-set {
+	background: #f0f6fb;
+	color: #0a4b78;
+	border: 1px solid #72aee6;
+}
+
+.fe-search-ai-badge-unset {
+	background: #f6f7f7;
+	color: #646970;
+	border: 1px solid #dcdcde;
+}
+
+.fe-search-ai-badge-missing {
+	background: #fcf0f1;
+	color: #b32d2e;
+	border: 1px solid #f0a4a4;
+}
+
+.fe-search-ai-badge-role {
+	background: transparent;
+	color: #50575e;
+	border: 1px solid #c3c4c7;
+	font-weight: 400;
+}
+
+/* Section sub-labels inside the provider list */
+.fe-search-ai-provider-group-label {
+	font-size: 12px;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	color: #787c82;
+	margin: 18px 0 8px;
+}
+
+/* ==========================================================================
+   Help icon tooltip
+   ========================================================================== */
+
+.fe-search-ai-help {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	height: 1em;
+	line-height: 1;
+	vertical-align: 0.05em;
+	margin-left: 4px;
+}
+
+.fe-search-ai-help-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 16px;
+	height: 16px;
+	border-radius: 50%;
+	background: #dcdcde;
+	color: #50575e;
+	font-size: 11px;
+	font-weight: 700;
+	cursor: help;
+}
+
+.fe-search-ai-help:hover .fe-search-ai-help-icon,
+.fe-search-ai-help:focus .fe-search-ai-help-icon,
+.fe-search-ai-help:focus-within .fe-search-ai-help-icon {
+	background: #2271b1;
+	color: #fff;
+}
+
+.fe-search-ai-help-bubble {
+	display: none;
+	position: absolute;
+	z-index: 100;
+	bottom: calc(100% + 8px);
+	left: -8px;
+	width: 320px;
+	padding: 10px 12px;
+	background: #1d2327;
+	color: #f0f0f1;
+	font-size: 12px;
+	line-height: 1.6;
+	border-radius: 4px;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.fe-search-ai-help-bubble::after {
+	content: '';
+	position: absolute;
+	top: 100%;
+	left: 12px;
+	border: 6px solid transparent;
+	border-top-color: #1d2327;
+}
+
+.fe-search-ai-help-bubble a {
+	color: #72aee6;
+}
+
+.fe-search-ai-help:hover .fe-search-ai-help-bubble,
+.fe-search-ai-help:focus .fe-search-ai-help-bubble,
+.fe-search-ai-help:focus-within .fe-search-ai-help-bubble {
+	display: block;
+}
+
+/* Nested provider rows (e.g. decision providers inside a group row) */
+.fe-search-ai-provider-row-nested {
+	background: #f9f9f9;
+}
+
+.fe-search-ai-provider-row-nested > summary {
+	padding: 6px 10px;
+}
+
+.fe-search-ai-provider-row-nested .fe-search-ai-pr-body {
+	padding: 10px 14px 12px 30px;
 }

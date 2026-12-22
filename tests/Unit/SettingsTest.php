@@ -242,6 +242,219 @@ class SettingsTest extends TestCase {
 	}
 
 	/**
+	 * Test sanitize_main_settings preserves the rerank provider when its disabled select is not submitted.
+	 *
+	 * @since 1.6.0
+	 * @return void
+	 */
+	public function test_sanitize_main_settings_preserves_unsubmitted_rerank_provider() {
+		update_option(
+			'fe_search_ai_settings',
+			[
+				'provider' => [
+					'rerank' => 'openai_decision',
+				],
+			]
+		);
+
+		$settings = new \FESearchAI\Admin\FE_Search_AI_Settings();
+		$result   = $settings->sanitize_main_settings(
+			[
+				'provider' => [],
+				'rerank'   => [],
+				'sync'     => [],
+				'vector'   => [],
+				'display'  => [],
+			]
+		);
+
+		$this->assertSame( 'openai_decision', $result['provider']['rerank'], 'Rerank provider should be preserved when the disabled select is not submitted' );
+	}
+
+	/**
+	 * Test retrieval-related settings are rendered in the dedicated Search tab.
+	 *
+	 * @since 1.6.0
+	 * @return void
+	 */
+	public function test_search_tab_contains_retrieval_settings() {
+		if ( ! function_exists( 'submit_button' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/template.php';
+		}
+
+		$settings = new \FESearchAI\Admin\FE_Search_AI_Settings();
+		$settings->settings_init();
+
+		ob_start();
+		\FESearchAI\Admin\FE_Search_AI_Settings::render_page();
+		$html = ob_get_clean();
+
+		// register_setting() adds sanitize callbacks that would otherwise leak into
+		// later tests and rewrite directly updated options.
+		remove_filter( 'sanitize_option_fe_search_ai_settings', [ $settings, 'sanitize_main_settings' ] );
+		remove_filter( 'sanitize_option_fe_search_ai_site_info', [ $settings, 'sanitize_site_info' ] );
+		remove_filter( 'sanitize_option_fe_search_ai_custom_prompts', [ $settings, 'sanitize_custom_prompts' ] );
+
+		$this->assertStringContainsString( 'id="tab_search"', $html, 'Search tab should be rendered' );
+
+		$search_start = strpos( $html, '<div id="tab_search" class="tab-content">' );
+		$display_start = strpos( $html, '<div id="tab_display" class="tab-content">' );
+		$this->assertNotFalse( $search_start, 'Search tab content should exist' );
+		$this->assertNotFalse( $display_start, 'Display tab content should exist' );
+		$search_html = substr( $html, $search_start, $display_start - $search_start );
+
+		$this->assertStringContainsString( 'fe_search_ai_settings[advanced][contextual_query]', $search_html, 'Contextual query expansion should be in Search tab' );
+		$this->assertStringContainsString( 'fe_search_ai_settings[vector][hybrid_search]', $search_html, 'Hybrid search should be in Search tab' );
+		$this->assertStringContainsString( 'fe_search_ai_settings[rerank][top_n]', $search_html, 'Reranker tuning should be in Search tab' );
+		$this->assertLessThan(
+			strpos( $search_html, 'fe_search_ai_settings[advanced][contextual_query]' ),
+			strpos( $search_html, 'fe_search_ai_settings[vector][hybrid_search]' ),
+			'Hybrid search should appear before contextual query expansion'
+		);
+
+		$data_start = strpos( $html, '<div id="tab_sync" class="tab-content">' );
+		$this->assertNotFalse( $data_start, 'Data tab content should exist' );
+		$data_html = substr( $html, $data_start, $search_start - $data_start );
+		$this->assertStringNotContainsString( 'fe_search_ai_settings[vector][qdrant][endpoint]', $data_html, 'Qdrant settings should not remain in Data tab' );
+		$this->assertStringContainsString( 'fe_search_ai_settings[sync][post_id_filter][behavior]', $data_html, 'Unified post ID filter should be in Data tab' );
+		$this->assertStringNotContainsString( 'fe_search_ai_settings[sync][include][ids]', $data_html, 'Separate include IDs field should not be rendered' );
+		$this->assertStringNotContainsString( 'fe_search_ai_settings[sync][exclude][ids]', $data_html, 'Separate exclude IDs field should not be rendered' );
+
+		$provider_start = strpos( $html, '<div id="tab_provider" class="tab-content">' );
+		$this->assertNotFalse( $provider_start, 'Providers tab content should exist' );
+		$provider_html = substr( $html, $provider_start, $data_start - $provider_start );
+		$this->assertStringNotContainsString( 'External Service Connections', $provider_html, 'External service heading should not be rendered' );
+		$this->assertStringContainsString( 'fe_search_ai_settings[vector][qdrant][endpoint]', $provider_html, 'Qdrant settings should be in Providers tab' );
+
+		$advanced_start = strpos( $html, '<div id="tab_advanced" class="tab-content">' );
+		$this->assertNotFalse( $advanced_start, 'Advanced tab content should exist' );
+		$advanced_html = substr( $html, $advanced_start );
+		$this->assertStringNotContainsString( 'fe_search_ai_settings[rerank][top_n]', $advanced_html, 'Reranker tuning should not remain in Advanced tab' );
+		$this->assertStringNotContainsString( 'fe_search_ai_settings[vector][qdrant][endpoint]', $advanced_html, 'Qdrant settings should not remain in Advanced tab' );
+	}
+
+	/**
+	 * Test external service connection fields are rendered in the Providers tab.
+	 *
+	 * @since 1.6.0
+	 * @return void
+	 */
+	public function test_external_service_connections_are_in_providers_tab() {
+		if ( ! function_exists( 'submit_button' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/template.php';
+		}
+
+		$locale_filter = static function () {
+			return 'ja_JP';
+		};
+		add_filter( 'locale', $locale_filter );
+
+		// Reset Settings API globals so repeated test registrations do not affect field order.
+		global $wp_settings_fields, $wp_settings_sections;
+		$wp_settings_fields   = [];
+		$wp_settings_sections = [];
+
+		$settings = new \FESearchAI\Admin\FE_Search_AI_Settings();
+		$settings->settings_init();
+
+		ob_start();
+		\FESearchAI\Admin\FE_Search_AI_Settings::render_page();
+		$html = ob_get_clean();
+
+		remove_filter( 'locale', $locale_filter );
+		remove_filter( 'sanitize_option_fe_search_ai_settings', [ $settings, 'sanitize_main_settings' ] );
+		remove_filter( 'sanitize_option_fe_search_ai_site_info', [ $settings, 'sanitize_site_info' ] );
+		remove_filter( 'sanitize_option_fe_search_ai_custom_prompts', [ $settings, 'sanitize_custom_prompts' ] );
+
+		$provider_start = strpos( $html, '<div id="tab_provider" class="tab-content">' );
+		$data_start     = strpos( $html, '<div id="tab_sync" class="tab-content">' );
+		$search_start   = strpos( $html, '<div id="tab_search" class="tab-content">' );
+		$display_start  = strpos( $html, '<div id="tab_display" class="tab-content">' );
+		$this->assertNotFalse( $provider_start, 'Providers tab content should exist' );
+		$this->assertNotFalse( $data_start, 'Data tab content should exist' );
+		$this->assertNotFalse( $search_start, 'Search tab content should exist' );
+		$this->assertNotFalse( $display_start, 'Display tab content should exist' );
+
+		$provider_html = substr( $html, $provider_start, $data_start - $provider_start );
+		$data_html     = substr( $html, $data_start, $search_start - $data_start );
+		$search_html   = substr( $html, $search_start, $display_start - $search_start );
+
+		$this->assertStringContainsString( 'fe_search_ai_settings[tokenizer][ja][engine]', $provider_html, 'Japanese tokenizer should be rendered in Providers tab' );
+		$this->assertStringContainsString( 'fe_search_ai_settings[vector][qdrant][endpoint]', $provider_html, 'Qdrant endpoint should be rendered in Providers tab' );
+		$this->assertStringContainsString( 'fe_search_ai_settings[vector][qdrant][api_key]', $provider_html, 'Qdrant API key should be rendered in Providers tab' );
+		$this->assertStringContainsString( 'fe_search_ai_settings[vector][qdrant][collection]', $provider_html, 'Qdrant collection should be rendered in Providers tab' );
+		$this->assertStringNotContainsString( 'External Service Connections', $provider_html, 'External service heading should not be rendered' );
+		$rerank_provider_pos = strpos( $provider_html, 'id="fe_search_ai_rerank_provider"' );
+		$this->assertNotFalse( $rerank_provider_pos, 'Rerank provider should be rendered in Providers tab' );
+		$this->assertGreaterThan(
+			$rerank_provider_pos,
+			strpos( $provider_html, 'fe_search_ai_settings[tokenizer][ja][engine]' ),
+			'Japanese tokenizer should appear after the rerank provider'
+		);
+		$this->assertGreaterThan(
+			$rerank_provider_pos,
+			strpos( $provider_html, 'fe_search_ai_settings[vector][qdrant][endpoint]' ),
+			'Qdrant settings should appear after the rerank provider'
+		);
+		$this->assertStringNotContainsString( 'fe_search_ai_settings[tokenizer][ja][engine]', $data_html, 'Japanese tokenizer should not remain in Data tab' );
+		$this->assertStringNotContainsString( 'fe_search_ai_settings[vector][qdrant][endpoint]', $data_html, 'Qdrant settings should not remain in Data tab' );
+		$this->assertStringNotContainsString( 'fe_search_ai_settings[tokenizer][ja][engine]', $search_html, 'Japanese tokenizer should not remain in Search tab' );
+		$this->assertLessThan(
+			strpos( $provider_html, 'fe_search_ai_settings[vector][qdrant][endpoint]' ),
+			strpos( $provider_html, 'fe_search_ai_settings[tokenizer][ja][engine]' ),
+			'Japanese tokenizer should appear before Qdrant settings'
+		);
+		$this->assertStringNotContainsString( 'Japanese Tokenizer Status', $data_html, 'Built-in tokenizer status should not duplicate the setting' );
+	}
+
+	/**
+	 * Test the pre-rerank settings hook renders before the rerank provider field.
+	 *
+	 * @since 1.6.0
+	 * @return void
+	 */
+	public function test_before_rerank_settings_fields_hook_position() {
+		if ( ! function_exists( 'submit_button' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/template.php';
+		}
+
+		// Reset Settings API globals so repeated test registrations do not affect field order.
+		global $wp_settings_fields, $wp_settings_sections;
+		$wp_settings_fields   = [];
+		$wp_settings_sections = [];
+
+		$settings = new \FESearchAI\Admin\FE_Search_AI_Settings();
+		$settings->settings_init();
+
+		$marker_callback = static function ( $is_pro ) {
+			unset( $is_pro );
+			echo '<div id="fe-search-ai-test-before-rerank"></div>';
+		};
+		add_action( 'fe_search_ai_before_rerank_settings_fields', $marker_callback );
+
+		ob_start();
+		\FESearchAI\Admin\FE_Search_AI_Settings::render_page();
+		$html = ob_get_clean();
+
+		remove_action( 'fe_search_ai_before_rerank_settings_fields', $marker_callback );
+		remove_filter( 'sanitize_option_fe_search_ai_settings', [ $settings, 'sanitize_main_settings' ] );
+		remove_filter( 'sanitize_option_fe_search_ai_site_info', [ $settings, 'sanitize_site_info' ] );
+		remove_filter( 'sanitize_option_fe_search_ai_custom_prompts', [ $settings, 'sanitize_custom_prompts' ] );
+
+		$provider_start = strpos( $html, '<div id="tab_provider" class="tab-content">' );
+		$data_start     = strpos( $html, '<div id="tab_sync" class="tab-content">' );
+		$this->assertNotFalse( $provider_start, 'Providers tab content should exist' );
+		$this->assertNotFalse( $data_start, 'Data tab content should exist' );
+		$provider_html = substr( $html, $provider_start, $data_start - $provider_start );
+
+		$marker_pos = strpos( $provider_html, 'fe-search-ai-test-before-rerank' );
+		$rerank_pos = strpos( $provider_html, 'id="fe_search_ai_rerank_provider"' );
+		$this->assertNotFalse( $marker_pos, 'Pre-rerank hook output should be rendered' );
+		$this->assertNotFalse( $rerank_pos, 'Rerank provider field should be rendered' );
+		$this->assertLessThan( $rerank_pos, $marker_pos, 'Pre-rerank hook output should appear before the rerank provider field' );
+	}
+
+	/**
 	 * Test sanitize_main_settings stores hybrid candidate limit.
 	 *
 	 * @since 1.0.0
@@ -294,6 +507,66 @@ class SettingsTest extends TestCase {
 	}
 
 	/**
+	 * Test sanitize_main_settings stores rerank candidate limit.
+	 *
+	 * @since 1.6.0
+	 * @return void
+	 */
+	public function test_sanitize_main_settings_rerank_candidate_limit() {
+		$settings = new \FESearchAI\Admin\FE_Search_AI_Settings();
+
+		$result = $settings->sanitize_main_settings(
+			[
+				'provider' => [],
+				'rerank'   => [
+					'candidate_limit' => '50',
+				],
+				'sync'     => [],
+				'vector'   => [],
+				'display'  => [],
+			]
+		);
+
+		$this->assertSame( 50, $result['rerank']['candidate_limit'], 'Rerank candidate limit should be saved' );
+	}
+
+	/**
+	 * Test sanitize_main_settings clamps rerank candidate limit.
+	 *
+	 * @since 1.6.0
+	 * @return void
+	 */
+	public function test_sanitize_main_settings_clamps_rerank_candidate_limit() {
+		$settings = new \FESearchAI\Admin\FE_Search_AI_Settings();
+
+		$high = $settings->sanitize_main_settings(
+			[
+				'provider' => [],
+				'rerank'   => [
+					'candidate_limit' => '999',
+				],
+				'sync'     => [],
+				'vector'   => [],
+				'display'  => [],
+			]
+		);
+		$low  = $settings->sanitize_main_settings(
+			[
+				'provider' => [],
+				'rerank'   => [
+					'candidate_limit' => '1',
+				],
+				'sync'     => [],
+				'vector'   => [],
+				'display'  => [],
+			]
+		);
+
+		$this->assertSame( 200, $high['rerank']['candidate_limit'], 'Rerank candidate limit should be capped at 200' );
+		$this->assertSame( 10, $low['rerank']['candidate_limit'], 'Rerank candidate limit should have a minimum of 10' );
+	}
+
+	/**
 	 * Test sanitize_main_settings clamps the advanced retention settings.
 	 *
 	 * @since 1.2.0
@@ -337,6 +610,132 @@ class SettingsTest extends TestCase {
 		$this->assertSame( 30, $result_enabled['advanced']['log_retention_days'], 'Log retention should be saved' );
 		$this->assertTrue( $result_enabled['advanced']['retrieval_trace_persistence'], 'Trace persistence checkbox should be true' );
 		$this->assertSame( 7, $result_enabled['advanced']['retrieval_trace_retention_days'], 'Trace retention should be saved' );
+	}
+
+	/**
+	 * Test the unified post ID filter stores include IDs in the legacy format.
+	 *
+	 * @since 1.6.0
+	 * @return void
+	 */
+	public function test_sanitize_main_settings_post_id_filter_include() {
+		update_option(
+			'fe_search_ai_settings',
+			[
+				'sync' => [
+					'include' => [ 'ids' => '111' ],
+					'exclude' => [ 'ids' => '222' ],
+				],
+			]
+		);
+
+		$settings = new \FESearchAI\Admin\FE_Search_AI_Settings();
+		$result   = $settings->sanitize_main_settings(
+			[
+				'provider' => [],
+				'rerank'   => [],
+				'sync'     => [
+					'post_id_filter' => [
+						'behavior' => 'include',
+						'ids'      => '１２３，４５６',
+					],
+				],
+				'vector'   => [],
+				'display'  => [],
+			]
+		);
+
+		$this->assertSame( '123,456', $result['sync']['include']['ids'], 'Include IDs should be sanitized and stored' );
+		$this->assertSame( '', $result['sync']['exclude']['ids'], 'Exclude IDs should be cleared when include is selected' );
+	}
+
+	/**
+	 * Test the unified post ID filter stores exclude IDs in the legacy format.
+	 *
+	 * @since 1.6.0
+	 * @return void
+	 */
+	public function test_sanitize_main_settings_post_id_filter_exclude() {
+		update_option(
+			'fe_search_ai_settings',
+			[
+				'sync' => [
+					'include' => [ 'ids' => '111' ],
+					'exclude' => [ 'ids' => '' ],
+				],
+			]
+		);
+
+		$settings = new \FESearchAI\Admin\FE_Search_AI_Settings();
+		$result   = $settings->sanitize_main_settings(
+			[
+				'provider' => [],
+				'rerank'   => [],
+				'sync'     => [
+					'post_id_filter' => [
+						'behavior' => 'exclude',
+						'ids'      => '15, 30',
+					],
+				],
+				'vector'   => [],
+				'display'  => [],
+			]
+		);
+
+		$this->assertSame( '', $result['sync']['include']['ids'], 'Include IDs should be cleared when exclude is selected' );
+		$this->assertSame( '15,30', $result['sync']['exclude']['ids'], 'Exclude IDs should be sanitized and stored' );
+	}
+
+	/**
+	 * Test legacy separate include and exclude submissions remain supported.
+	 *
+	 * @since 1.6.0
+	 * @return void
+	 */
+	public function test_sanitize_main_settings_legacy_post_id_fields() {
+		$settings = new \FESearchAI\Admin\FE_Search_AI_Settings();
+		$result   = $settings->sanitize_main_settings(
+			[
+				'provider' => [],
+				'rerank'   => [],
+				'sync'     => [
+					'include' => [ 'ids' => '10,25' ],
+					'exclude' => [ 'ids' => '30' ],
+				],
+				'vector'   => [],
+				'display'  => [],
+			]
+		);
+
+		$this->assertSame( '10,25', $result['sync']['include']['ids'], 'Legacy include IDs should still be accepted' );
+		$this->assertSame( '30', $result['sync']['exclude']['ids'], 'Legacy exclude IDs should still be accepted' );
+	}
+
+	/**
+	 * Test saved exclude IDs select the exclude behavior in the unified control.
+	 *
+	 * @since 1.6.0
+	 * @return void
+	 */
+	public function test_post_id_filter_field_uses_saved_exclude_ids() {
+		update_option(
+			'fe_search_ai_settings',
+			[
+				'sync' => [
+					'include' => [ 'ids' => '' ],
+					'exclude' => [ 'ids' => '15,30' ],
+				],
+			]
+		);
+
+		$settings = new \FESearchAI\Admin\FE_Search_AI_Settings();
+		ob_start();
+		$settings->post_id_filter_field_html();
+		$html = ob_get_clean();
+
+		$this->assertStringContainsString( 'name="fe_search_ai_settings[sync][post_id_filter][ids]"', $html, 'Unified ID input should be rendered' );
+		$this->assertStringContainsString( 'value="15,30"', $html, 'Saved exclude IDs should populate the unified input' );
+		$this->assertMatchesRegularExpression( "/value=\"exclude\"\\s+checked='checked'/", $html, 'Exclude radio should be checked' );
 	}
 
 	/**

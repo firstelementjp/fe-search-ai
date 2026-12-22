@@ -7,7 +7,7 @@
 **FE Search AI** is a WordPress plugin that provides AI-powered semantic search.
 Uses vector embeddings and AI reranking for intelligent content discovery.
 
-- **Version**: 1.5.2
+- **Version**: 1.6.0
 - **License**: GPL-2.0+
 - **PHP**: >= 7.4
 - **Repository**: https://github.com/firstelementjp/fe-search-ai
@@ -29,7 +29,8 @@ includes/
   core/
     class-fe-search-ai-activator.php                # Plugin activation/deactivation
     class-fe-search-ai-assets.php                   # Script/style registration
-    class-fe-search-ai-cohere-reranker.php          # Cohere AI reranking
+    class-fe-search-ai-cohere-reranker.php          # Rerank provider dispatch and Cohere AI reranking
+    class-fe-search-ai-openai-decision-reranker.php   # OpenAI Decisions API reranking
     class-fe-search-ai-defaults.php                 # Default settings
     class-fe-search-ai-encryption-helper.php        # Encryption utilities
     class-fe-search-ai-license-handler.php          # License validation
@@ -63,8 +64,8 @@ vendor/                                             # Composer dependencies (php
 ## Key Features
 
 - **Hybrid Search**: Vector retrieval, BM25 keyword ranking, RRF fusion, and optional reranking
-- **Retrieval Trace**: Debug traces with BM25, Qdrant, RRF, and Cohere score metadata
-- **AI Reranking**: Cohere API for result reranking
+- **Retrieval Trace**: Debug traces with BM25, Qdrant, RRF, Cohere, and decision-model score metadata
+- **AI Reranking**: Cohere Rerank or OpenAI Decisions API (`gpt-6-luna`) for result reranking
 - **Multi-language Support**: Japanese (TinySegmenter) and other languages (php-stemmer)
 - **Sync System**: WordPress content synchronization with index health metrics
 - **GitHub Updates**: GitHub Releases updater for non-WordPress.org distribution
@@ -152,8 +153,9 @@ $decrypted = Encryption_Helper::decrypt( $encrypted );
 
 ## UI Structure
 
-- **Admin Settings**: Tabs for General, Sync, License
-- **Sync Progress**: Progress bar + real-time log
+- **Admin Settings**: Tabs for Providers, Prompts, Search, Data, Display, Privacy, Advanced settings (Pro adds Models and Security)
+- **Providers tab**: Expandable provider rows (details/summary pattern); use `FE_Search_AI_Settings::render_provider_row_start()`/`render_provider_row_end()` for new rows and `render_help_icon()` for tooltips
+- **Search Data Progress**: Progress bar + real-time log in the Data tab
 - **Log levels**: `info`, `success`, `warning`, `error`, `debug`
 
 ## Workflow Checklists

@@ -52,14 +52,7 @@ class FE_Search_AI_Sync_Handler {
 	private $is_license_active;
 
 	/**
-	 * Japanese tokenizer engine identifier.
-	 *
-	 * @var string
-	 */
-	private $japanese_tokenizer = 'tinysegmenter';
-
-	/**
-	 * Initializes options, tokenizer selection, license status, and hooks.
+	 * Initializes options, license status, and hooks.
 	 *
 	 * @return void
 	 */
@@ -69,7 +62,6 @@ class FE_Search_AI_Sync_Handler {
 
 		$this->is_license_active = FE_Search_AI_License::is_pro_active();
 
-		add_filter( 'fe_search_ai_tokenizer_status', [ $this, 'add_japanese_tokenizer_status' ] );
 		add_action( 'wp_ajax_fe_search_ai_start_sync', [ $this, 'ajax_start_sync' ] );
 		add_action( 'wp_ajax_fe_search_ai_process_batch', [ $this, 'ajax_process_batch' ] );
 		add_action( 'wp_ajax_fe_search_ai_update_sync_timestamp', [ $this, 'ajax_update_sync_timestamp' ] );
@@ -449,7 +441,7 @@ class FE_Search_AI_Sync_Handler {
 					'total_pages' => 0,
 					'total_posts' => 0,
 					'post_ids'    => [],
-					'message'     => __( 'No previous sync baseline found. Please run "Rebuild Index" once before using "Sync Changes".', 'fe-search-ai' ),
+					'message'     => __( 'No previous sync baseline found. Please run "Rebuild Search Data" once before using "Apply Changes".', 'fe-search-ai' ),
 				]
 			);
 		}
@@ -2974,24 +2966,6 @@ class FE_Search_AI_Sync_Handler {
 	}
 
 	/**
-	 * Gets the Japanese tokenizer engine.
-	 *
-	 * @return string Tokenizer engine name.
-	 */
-	private function get_japanese_tokenizer_engine() {
-		return \FESearchAI\Core\FE_Search_AI_Tokenizer::japanese_engine();
-	}
-
-	/**
-	 * Gets the Yahoo application ID.
-	 *
-	 * @return string Yahoo application ID.
-	 */
-	private function get_yahoo_app_id() {
-		return \FESearchAI\Core\FE_Search_AI_Tokenizer::yahoo_app_id();
-	}
-
-	/**
 	 * Renders an administrator notification about internationalization
 	 */
 	public function render_i18n_notice() {
@@ -3061,53 +3035,5 @@ class FE_Search_AI_Sync_Handler {
 			});
 		</script>
 		<?php
-	}
-
-	/**
-	 * Adds the Japanese tokenizer status to the sync page UI.
-	 *
-	 * This method hooks into the 'fe_search_ai_tokenizer_status' filter.
-	 *
-	 * @since 0.9.0
-	 * @param array $statuses The existing status messages.
-	 * @return array The modified status messages.
-	 */
-	public function add_japanese_tokenizer_status( $statuses ) {
-		if ( 'ja' !== get_locale() ) {
-			return $statuses;
-		}
-
-		$status_label = '<strong>' . esc_html__( 'Japanese Tokenizer Status', 'fe-search-ai' ) . ':</strong>';
-		$engine       = $this->get_japanese_tokenizer_engine();
-		$yahoo_id     = $this->get_yahoo_app_id();
-		if ( 'yahoo_ma' === $engine && ! empty( $yahoo_id ) ) {
-			$this->japanese_tokenizer = 'yahoo_ma';
-			$status_text              = '<span style="color:#46b450;">' . esc_html__( 'Yahoo! Japanese MA API (App ID configured)', 'fe-search-ai' ) . '</span>';
-		} elseif ( 'yahoo_ma' === $engine ) {
-			$this->japanese_tokenizer = 'yahoo_ma';
-			$status_text              = '<span style="color:#dc3232;">' . esc_html__( 'Yahoo! Japanese MA API (App ID missing)', 'fe-search-ai' ) . '</span>';
-		} else {
-			$this->japanese_tokenizer = 'tinysegmenter';
-			$status_text              = '<span style="color:#a0a5aa;">' . esc_html__( 'Built-in (TinySegmenter)', 'fe-search-ai' ) . '</span>';
-		}
-
-		/**
-		 * Filter the Japanese tokenizer status HTML shown in the Sync page.
-		 *
-		 * This allows developers to replace the default MeCab/TinySegmenter
-		 * label with their own description (for example, when providing a
-		 * custom tokenizer implementation via other hooks).
-		 *
-		 * @since 0.9.0
-		 *
-		 * @param string $status_text        The HTML snippet describing the tokenizer.
-		 * @param string $japanese_tokenizer The current tokenizer identifier (e.g. 'tinysegmenter', 'mecab').
-		 */
-		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
-		// Hook name is properly prefixed with fe_search_ai_.
-		$status_text = apply_filters( 'fe_search_ai_japanese_tokenizer_status_text', $status_text, $this->japanese_tokenizer );
-
-		$statuses[] = $status_label . ' ' . $status_text;
-		return $statuses;
 	}
 }

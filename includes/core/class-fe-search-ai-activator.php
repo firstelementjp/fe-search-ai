@@ -270,7 +270,15 @@ class FE_Search_AI_Activator {
 			$options['provider'] = [
 				'embedding' => 'openai',
 				'chat'      => 'openai',
-				'rerank'    => 'cohere',
+				'rerank'    => 'openai_decision',
+			];
+		}
+
+		// Reranking remains opt-in because it incurs additional API usage.
+		if ( ! isset( $options['rerank'] ) || ! is_array( $options['rerank'] ) ) {
+			$options['rerank'] = [
+				'enabled'         => false,
+				'candidate_limit' => 50,
 			];
 		}
 

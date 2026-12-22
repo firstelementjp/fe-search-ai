@@ -258,4 +258,24 @@ class ActivatorTest extends TestCase {
 		$options = get_option( 'fe_search_ai_settings', [] );
 		$this->assertEquals( \FESearchAI\Core\FE_Search_AI_Activator::DB_VERSION, $options['advanced']['db_version'], 'DB version should remain unchanged' );
 	}
+	/**
+	 * Test activation defaults use OpenAI decisions for new rerank provider settings.
+	 *
+	 * Existing settings are not modified because the defaults are only applied
+	 * when the corresponding option sections are absent.
+	 *
+	 * @since 1.6.0
+	 * @return void
+	 */
+	public function test_activate_sets_openai_decision_rerank_default_for_new_installs() {
+		delete_option( 'fe_search_ai_settings' );
+
+		\FESearchAI\Core\FE_Search_AI_Activator::set_default_settings();
+		$options = get_option( 'fe_search_ai_settings', [] );
+
+		$this->assertSame( 'openai_decision', $options['provider']['rerank'], 'New installs should default to the OpenAI decision reranker' );
+		$this->assertFalse( $options['rerank']['enabled'], 'Reranking should remain disabled by default because it incurs API costs' );
+		$this->assertSame( 50, $options['rerank']['candidate_limit'], 'New installs should default to 50 rerank candidates' );
+	}
+
 }

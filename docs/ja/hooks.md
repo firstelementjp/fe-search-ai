@@ -81,7 +81,6 @@ FE Search AIは、プロバイダー、検索、インデックス、チャッ�
 | `fe_search_ai_tokens_for_lang`                | `array $tokens`, `string $normalized_text`, `string $language_code` | 言語別の分割後、ストップワード除去とステミング前の生トークンを変更します。         |
 | `fe_search_ai_tokenize_text`                  | `array $tokens`, `string $normalized_text`, `string $locale`        | ストップワード除去、ステミング、任意の重複除去後の最終トークンを変更します。       |
 | `fe_search_ai_tokenizer_status`               | `array $statuses`                                                   | 同期画面のトークナイザーステータス欄へHTMLのステータス行を追加します。             |
-| `fe_search_ai_japanese_tokenizer_status_text` | `string $status_html`, `string $tokenizer`                          | 組み込み同期ハンドラーが生成する日本語トークナイザーのステータスHTMLを変更します。 |
 
 ## プロバイダー・連携フィルター
 
@@ -170,6 +169,7 @@ add_filter(
 | ---------------------------------------------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------- |
 | `fe_search_ai_settings_tabs`                         | なし                                                  | 設定画面のナビゲーションタブ内。                                                 |
 | `fe_search_ai_settings_tabs_content`                 | なし                                                  | 設定コンテンツ領域の末尾。`fe_search_ai_settings_tabs`と組み合わせて使用します。 |
+| `fe_search_ai_before_rerank_settings_fields`          | `bool $is_pro`                                        | 「プロバイダー」タブのリランクプロバイダー項目前。                                             |
 | `fe_search_ai_after_api_settings_fields`             | なし                                                  | 「プロバイダー」タブの全フィールド後。                                           |
 | `fe_search_ai_after_vector_store_settings_fields`    | `bool $is_pro`                                        | 「同期」タブのベクトルストア項目後。                                             |
 | `fe_search_ai_after_display_embed_settings_fields`   | なし                                                  | 埋め込み表示項目後。                                                             |

@@ -133,4 +133,26 @@ class PrivacyTest extends TestCase {
 		);
 		$this->assertArrayHasKey( 'custom', $recipients );
 	}
+	/**
+	 * Test active recipients follow the selected rerank provider.
+	 *
+	 * @since 1.6.0
+	 * @return void
+	 */
+	public function test_active_recipients_include_openai_decision_when_selected() {
+		$settings = [
+			'provider' => [
+				'chat'      => 'anthropic',
+				'embedding' => 'google',
+				'rerank'    => 'openai_decision',
+			],
+			'rerank'   => [ 'enabled' => true ],
+		];
+
+		$recipients = \FESearchAI\Core\FE_Search_AI_Privacy::get_active_recipients( $settings );
+
+		$this->assertArrayHasKey( 'openai_decision', $recipients, 'OpenAI Decisions should be listed when selected for reranking' );
+		$this->assertArrayNotHasKey( 'cohere', $recipients, 'Cohere should not be listed when it is not the selected rerank provider' );
+	}
+
 }

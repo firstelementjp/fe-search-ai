@@ -40,42 +40,49 @@ class FE_Search_AI_Privacy {
 	 */
 	public static function get_provider_registry( array $settings = [], array $pro_settings = [] ) {
 		$registry = [
-			'openai'    => [
+			'openai'          => [
 				'label'        => 'OpenAI',
 				'data'         => [ 'question', 'conversation_history', 'retrieved_content' ],
 				'purpose'      => 'chat_and_embedding',
 				'is_external'  => true,
 				'user_content' => true,
 			],
-			'google'    => [
+			'google'          => [
 				'label'        => 'Google Gemini',
 				'data'         => [ 'question', 'conversation_history', 'retrieved_content' ],
 				'purpose'      => 'chat_and_embedding',
 				'is_external'  => true,
 				'user_content' => true,
 			],
-			'anthropic' => [
+			'anthropic'       => [
 				'label'        => 'Anthropic Claude',
 				'data'         => [ 'question', 'conversation_history', 'retrieved_content' ],
 				'purpose'      => 'chat',
 				'is_external'  => true,
 				'user_content' => true,
 			],
-			'cohere'    => [
+			'cohere'          => [
 				'label'        => 'Cohere Rerank',
 				'data'         => [ 'question', 'retrieved_content' ],
 				'purpose'      => 'reranking',
 				'is_external'  => true,
 				'user_content' => true,
 			],
-			'yahoo_ma'  => [
+			'openai_decision' => [
+				'label'        => 'OpenAI Decisions',
+				'data'         => [ 'question', 'retrieved_content' ],
+				'purpose'      => 'reranking',
+				'is_external'  => true,
+				'user_content' => true,
+			],
+			'yahoo_ma'        => [
 				'label'        => __( 'Yahoo! JAPAN Japanese MA API', 'fe-search-ai' ),
 				'data'         => [ 'question_or_indexed_content' ],
 				'purpose'      => 'tokenization',
 				'is_external'  => true,
 				'user_content' => true,
 			],
-			'qdrant'    => [
+			'qdrant'          => [
 				'label'        => 'Qdrant',
 				'data'         => [ 'vector_data', 'indexed_content_metadata' ],
 				'purpose'      => 'vector_storage_and_search',
@@ -83,7 +90,7 @@ class FE_Search_AI_Privacy {
 				// The query vector is derived from the visitor's question.
 				'user_content' => true,
 			],
-			'github'    => [
+			'github'          => [
 				'label'        => 'GitHub API',
 				'data'         => [ 'site_metadata' ],
 				'purpose'      => 'plugin_updates',
@@ -123,9 +130,10 @@ class FE_Search_AI_Privacy {
 			$active[ $embed ] = $registry[ $embed ];
 		}
 
-		$rerank = isset( $settings['rerank'] ) && is_array( $settings['rerank'] ) ? $settings['rerank'] : [];
-		if ( ! empty( $rerank['enabled'] ) && isset( $registry['cohere'] ) ) {
-			$active['cohere'] = $registry['cohere'];
+		$rerank          = isset( $settings['rerank'] ) && is_array( $settings['rerank'] ) ? $settings['rerank'] : [];
+		$rerank_provider = sanitize_key( $provider['rerank'] ?? 'cohere' );
+		if ( ! empty( $rerank['enabled'] ) && isset( $registry[ $rerank_provider ] ) ) {
+			$active[ $rerank_provider ] = $registry[ $rerank_provider ];
 		}
 
 		$tokenizer = $settings['tokenizer']['ja'] ?? [];

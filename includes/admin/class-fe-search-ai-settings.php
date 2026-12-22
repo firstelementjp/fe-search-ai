@@ -58,6 +58,14 @@ class FE_Search_AI_Settings {
 	private $license_alert_icon = '';
 
 	/**
+	 * Singleton instance for access from static render contexts.
+	 *
+	 * @since 1.6.0
+	 * @var FE_Search_AI_Settings|null
+	 */
+	private static $instance = null;
+
+	/**
 	 * Constructor.
 	 *
 	 * Initializes the settings class and hooks into WordPress.
@@ -75,9 +83,27 @@ class FE_Search_AI_Settings {
 			. '<span class="dashicons dashicons-warning"></span></a>';
 		}
 
+		self::$instance = $this;
+
 		add_action( 'admin_init', [ $this, 'settings_init' ] );
 		add_action( 'wp_ajax_fe_search_ai_delete_system_logs', [ $this, 'ajax_delete_system_logs' ] );
 		add_action( 'wp_ajax_fe_search_ai_delete_retrieval_traces', [ $this, 'ajax_delete_retrieval_traces' ] );
+	}
+
+	/**
+	 * Returns the singleton settings instance.
+	 *
+	 * Falls back to constructing a new instance when the admin bootstrap has
+	 * not created one yet, so static render contexts can access instance state.
+	 *
+	 * @since 1.6.0
+	 * @return FE_Search_AI_Settings Settings instance.
+	 */
+	public static function get_instance() {
+		if ( null === self::$instance ) {
+			self::$instance = new self();
+		}
+		return self::$instance;
 	}
 
 	/**
@@ -111,8 +137,9 @@ class FE_Search_AI_Settings {
 				<?php if ( class_exists( '\\FESearchAI\\Pro\\Admin\\FE_Search_AI_Pro_Settings' ) ) : ?>
 					<a href="#tab_models" class="nav-tab"><?php esc_html_e( 'Models', 'fe-search-ai' ); ?></a>
 				<?php endif; ?>
-				<a href="#tab_sync" class="nav-tab"><?php esc_html_e( 'Sync', 'fe-search-ai' ); ?></a>
 				<a href="#tab_prompt" class="nav-tab"><?php esc_html_e( 'Prompts', 'fe-search-ai' ); ?></a>
+				<a href="#tab_search" class="nav-tab"><?php esc_html_e( 'Search', 'fe-search-ai' ); ?></a>
+				<a href="#tab_sync" class="nav-tab"><?php esc_html_e( 'Data', 'fe-search-ai' ); ?></a>
 				<a href="#tab_display" class="nav-tab"><?php esc_html_e( 'Display', 'fe-search-ai' ); ?></a>
 				<a href="#tab_privacy" class="nav-tab"><?php esc_html_e( 'Privacy', 'fe-search-ai' ); ?></a>
 				<?php if ( class_exists( '\\FESearchAI\\Pro\\Admin\\FE_Search_AI_Pro_Settings' ) ) : ?>
@@ -143,11 +170,6 @@ class FE_Search_AI_Settings {
 					?>
 
 					<div id="tab_provider" class="tab-content">
-						<?php do_settings_sections( 'fe_search_ai_api_section' ); ?>
-						<table class="form-table">
-							<?php do_settings_fields( 'fe-search-ai', 'fe_search_ai_api_section' ); ?>
-						</table>
-
 						<?php do_settings_sections( 'fe_search_ai_chat_provider_section' ); ?>
 						<table class="form-table">
 							<?php do_settings_fields( 'fe-search-ai', 'fe_search_ai_chat_provider_section' ); ?>
@@ -158,9 +180,30 @@ class FE_Search_AI_Settings {
 							<?php do_settings_fields( 'fe-search-ai', 'fe_search_ai_embedding_section' ); ?>
 						</table>
 
+						<?php
+						/**
+						 * Fires before the rerank provider fields in the Providers tab.
+						 *
+						 * Allows add-ons to insert provider-selection controls for retrieval
+						 * pipeline features that run before reranking.
+						 *
+						 * @since 1.6.0
+						 *
+						 * @param bool $is_pro Whether the Pro plugin is active.
+						 */
+						// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+						// Hook name is properly prefixed with fe_search_ai_.
+						do_action( 'fe_search_ai_before_rerank_settings_fields', $is_pro );
+						?>
+
 						<?php do_settings_sections( 'fe_search_ai_rerank_provider_section' ); ?>
 						<table class="form-table">
 							<?php do_settings_fields( 'fe-search-ai', 'fe_search_ai_rerank_provider_section' ); ?>
+						</table>
+
+						<?php do_settings_sections( 'fe_search_ai_api_section' ); ?>
+						<table class="form-table">
+							<?php do_settings_fields( 'fe-search-ai', 'fe_search_ai_api_section' ); ?>
 						</table>
 
 						<?php
@@ -168,6 +211,35 @@ class FE_Search_AI_Settings {
 						// Hook name is properly prefixed with fe_search_ai_.
 						do_action( 'fe_search_ai_after_api_settings_fields' );
 						?>
+
+						<table class="form-table">
+							<tr>
+								<th scope="row"><?php esc_html_e( 'External Services', 'fe-search-ai' ); ?></th>
+								<td>
+									<p class="description"><?php esc_html_e( 'Configure connections to external services such as vector databases and tokenizers.', 'fe-search-ai' ); ?></p>
+									<div class="fe-search-ai-provider-list">
+										<?php $settings_instance = self::get_instance(); ?>
+										<?php $settings_instance->japanese_tokenizer_field_html(); ?>
+										<?php $settings_instance->qdrant_settings_field_html(); ?>
+										<?php
+										/**
+										 * Fires inside the external services provider list.
+										 *
+										 * Allows add-ons to append expandable rows for additional
+										 * external services such as other vector databases.
+										 *
+										 * @since 1.6.0
+										 *
+										 * @param object $settings Settings page instance.
+										 */
+										// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+										// Hook name is properly prefixed with fe_search_ai_.
+										do_action( 'fe_search_ai_external_service_rows', $settings_instance );
+										?>
+									</div>
+								</td>
+							</tr>
+						</table>
 					</div>
 
 					<div id="tab_sync" class="tab-content">
@@ -175,7 +247,6 @@ class FE_Search_AI_Settings {
 						<table class="form-table">
 							<?php do_settings_fields( 'fe-search-ai', 'fe_search_ai_sync_options_section' ); ?>
 						</table>
-
 						<?php do_settings_sections( 'fe_search_ai_sync_ui_section' ); ?>
 						<table class="form-table">
 							<?php do_settings_fields( 'fe-search-ai', 'fe_search_ai_sync_ui_section' ); ?>
@@ -195,11 +266,29 @@ class FE_Search_AI_Settings {
 						<table class="form-table">
 							<?php do_settings_fields( 'fe-search-ai', 'fe_search_ai_vector_store_section' ); ?>
 						</table>
+
 						<?php
 						// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
 						// Hook name is properly prefixed with fe_search_ai_.
 						do_action( 'fe_search_ai_after_vector_store_settings_fields', $is_pro );
 						?>
+					</div>
+
+					<div id="tab_search" class="tab-content">
+						<?php do_settings_sections( 'fe_search_ai_search_section' ); ?>
+						<table class="form-table">
+							<?php do_settings_fields( 'fe-search-ai', 'fe_search_ai_search_section' ); ?>
+						</table>
+						<?php
+						// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+						// Hook name is properly prefixed with fe_search_ai_.
+						do_action( 'fe_search_ai_after_search_settings_fields', $is_pro );
+						?>
+
+						<?php do_settings_sections( 'fe_search_ai_rerank_section' ); ?>
+						<table class="form-table">
+							<?php do_settings_fields( 'fe-search-ai', 'fe_search_ai_rerank_section' ); ?>
+						</table>
 					</div>
 
 					<div id="tab_display" class="tab-content">
@@ -255,24 +344,6 @@ class FE_Search_AI_Settings {
 					</div>
 
 					<div id="tab_advanced" class="tab-content">
-						<?php do_settings_sections( 'fe_search_ai_rerank_section' ); ?>
-						<table class="form-table">
-							<?php do_settings_fields( 'fe-search-ai', 'fe_search_ai_rerank_section' ); ?>
-						</table>
-						<?php do_settings_sections( 'fe_search_ai_qdrant_section' ); ?>
-						<table class="form-table">
-							<?php do_settings_fields( 'fe-search-ai', 'fe_search_ai_qdrant_section' ); ?>
-						</table>
-						<?php
-						$locale = get_locale();
-						if ( 'ja' === $locale || 'ja_JP' === $locale ) :
-							?>
-							<?php do_settings_sections( 'fe_search_ai_japanese_tokenizer_section' ); ?>
-							<table class="form-table">
-								<?php do_settings_fields( 'fe-search-ai', 'fe_search_ai_japanese_tokenizer_section' ); ?>
-							</table>
-						<?php endif; ?>
-
 						<?php do_settings_sections( 'fe_search_ai_advanced_section' ); ?>
 						<table class="form-table">
 							<?php do_settings_fields( 'fe-search-ai', 'fe_search_ai_advanced_section' ); ?>
@@ -342,10 +413,16 @@ class FE_Search_AI_Settings {
 		<input type="hidden" name="fe_search_ai_settings[sync][use_summary_for_embedding]" value="0">
 		<label>
 			<input type="checkbox" name="fe_search_ai_settings[sync][use_summary_for_embedding]" value="1" <?php checked( $is_enabled ); ?>>
-			<?php esc_html_e( 'Generate embedding vectors from structured chunk summaries (recommended)', 'fe-search-ai' ); ?>
+			<?php esc_html_e( 'Use AI to extract key points from chunks and generate vector data (recommended)', 'fe-search-ai' ); ?>
 		</label>
 		<p class="description">
-			<?php esc_html_e( 'When enabled, the plugin generates structured summaries from each chunk by extracting topics, facts, entities, and keywords, and uses those summaries as input for embedding vectors. This usually improves matching for broad user queries.', 'fe-search-ai' ); ?>
+			<?php esc_html_e( 'Improves search result matching for broad questions. Additional API costs apply.', 'fe-search-ai' ); ?>
+			<?php
+			self::render_help_icon(
+				__( 'Summary generation uses the chat AI API once per chunk during synchronization, incurring usage-based API costs proportional to the number of chunks. Generated summaries are cached, so later rebuilds only process changed content. If generation fails for a chunk, the original chunk text is embedded instead as a fallback. The structured summary is generated by extracting topics, facts, entities, and keywords from each chunk, and replaces the raw chunk as the embedding input.', 'fe-search-ai' ),
+				'https://firstelementjp.github.io/fe-search-ai/#/'
+			);
+			?>
 		</p>
 		<?php
 	}
@@ -368,18 +445,32 @@ class FE_Search_AI_Settings {
 		<input type="hidden" name="fe_search_ai_settings[sync][realtime_sync]" value="0">
 		<label>
 			<input type="checkbox" name="fe_search_ai_settings[sync][realtime_sync]" value="1" <?php checked( $realtime_sync ); ?>>
-			<?php esc_html_e( 'Index posts in the background when they are created or updated', 'fe-search-ai' ); ?>
+			<?php esc_html_e( 'Register search data in the background when posts are created or updated', 'fe-search-ai' ); ?>
 		</label>
 		<p class="description">
-			<?php esc_html_e( 'When enabled, saving a post queues it for background indexing via WP-Cron. Deleting or unpublishing a post always removes it from the index regardless of this setting. When disabled, use the Sync Controls above to update the index manually.', 'fe-search-ai' ); ?>
+			<?php esc_html_e( 'Deleting or unpublishing a post always removes it from the index regardless of this setting. When disabled, use the Search Data Management controls above to update the index manually.', 'fe-search-ai' ); ?>
+			<?php self::render_help_icon( __( 'When enabled, saving a post queues it for background indexing via WP-Cron.', 'fe-search-ai' ) ); ?>
 		</p>
 		<input type="hidden" name="fe_search_ai_settings[sync][import_sync]" value="0">
 		<label>
 			<input type="checkbox" name="fe_search_ai_settings[sync][import_sync]" value="1" <?php checked( $import_sync ); ?>>
-			<?php esc_html_e( 'Index posts in the background after a bulk CSV import', 'fe-search-ai' ); ?>
+			<?php esc_html_e( 'Register search data in the background after a bulk CSV import', 'fe-search-ai' ); ?>
 		</label>
 		<p class="description">
-			<?php esc_html_e( 'When enabled, posts created or updated by FE CSV Import & Export are queued for background indexing. Large imports can generate many embedding API requests and may incur significant API costs.', 'fe-search-ai' ); ?>
+			<?php
+			$fe_csv_locale = get_locale();
+			$fe_csv_url    = ( 'ja' === $fe_csv_locale || 'ja_JP' === $fe_csv_locale )
+				? 'https://www.firstelement.co.jp/products/fe-csv-import-export-plugin/'
+				: 'https://www.firstelement.co.jp/en/products/fe-csv-import-export-plugin/';
+			echo wp_kses(
+				sprintf(
+					/* translators: %s: Link to the FE CSV Import & Export plugin product page. */
+					__( 'When enabled, posts created or updated by %s are queued for background indexing. Large imports can generate many embedding API requests and may incur significant API costs.', 'fe-search-ai' ),
+					'<a href="' . esc_url( $fe_csv_url ) . '" target="_blank" rel="noopener noreferrer">FE CSV Import &amp; Export</a>'
+				),
+				[ 'a' => [ 'href' => true, 'target' => true, 'rel' => true ] ]
+			);
+			?>
 		</p>
 		<?php
 	}
@@ -427,6 +518,14 @@ class FE_Search_AI_Settings {
 		add_settings_section( 'fe_search_ai_api_section', __( 'API Keys', 'fe-search-ai' ), null, $page_slug );
 		add_settings_field( 'fe_search_ai_api_keys', __( 'API Keys', 'fe-search-ai' ), [ $this, 'api_keys_field_html' ], $page_slug, 'fe_search_ai_api_section' );
 
+		// External service connection settings that are not AI model providers.
+		add_settings_section( 'fe_search_ai_external_service_section', null, null, $page_slug );
+		$locale = get_locale();
+		if ( 'ja' === $locale || 'ja_JP' === $locale ) {
+			add_settings_field( 'fe_search_ai_japanese_tokenizer', __( 'Japanese Tokenizer', 'fe-search-ai' ), [ $this, 'japanese_tokenizer_field_html' ], $page_slug, 'fe_search_ai_external_service_section' );
+		}
+		add_settings_field( 'fe_search_ai_qdrant_settings', __( 'Qdrant Settings', 'fe-search-ai' ), [ $this, 'qdrant_settings_field_html' ], $page_slug, 'fe_search_ai_external_service_section' );
+
 		// Chat Model Section
 		add_settings_section( 'fe_search_ai_chat_provider_section', __( 'Chat Model', 'fe-search-ai' ), null, $page_slug );
 		add_settings_field( 'fe_search_ai_chat_provider', __( 'Chat AI', 'fe-search-ai' ), [ $this, 'chat_provider_field_html' ], $page_slug, 'fe_search_ai_chat_provider_section' );
@@ -440,25 +539,23 @@ class FE_Search_AI_Settings {
 		add_settings_field( 'fe_search_ai_rerank_provider', __( 'Rerank AI', 'fe-search-ai' ), [ $this, 'rerank_provider_field_html' ], $page_slug, 'fe_search_ai_rerank_provider_section' );
 
 		// ------------------
-		// Sync Tab
+		// Data Tab
 		// ------------------
 		// Sync Controls Section
 		add_settings_section( 'fe_search_ai_sync_ui_section', __( 'Synchronization', 'fe-search-ai' ), null, $page_slug );
-		add_settings_field( 'fe_search_ai_sync_ui', __( 'Sync Controls', 'fe-search-ai' ), [ $this, 'sync_ui_field_html' ], $page_slug, 'fe_search_ai_sync_ui_section' );
+		add_settings_field( 'fe_search_ai_sync_ui', __( 'Search Data Management', 'fe-search-ai' ), [ $this, 'sync_ui_field_html' ], $page_slug, 'fe_search_ai_sync_ui_section' );
 
 		// Automatic Sync Section
 		add_settings_section( 'fe_search_ai_auto_sync_section', __( 'Automatic Sync', 'fe-search-ai' ), null, $page_slug );
-		add_settings_field( 'fe_search_ai_auto_sync', __( 'Automatic Indexing', 'fe-search-ai' ), [ $this, 'auto_sync_field_html' ], $page_slug, 'fe_search_ai_auto_sync_section' );
+		add_settings_field( 'fe_search_ai_auto_sync', __( 'Automatic Search Data Registration', 'fe-search-ai' ), [ $this, 'auto_sync_field_html' ], $page_slug, 'fe_search_ai_auto_sync_section' );
 
 		// Sync Targets Section
 		add_settings_section( 'fe_search_ai_sync_options_section', __( 'Content to Sync', 'fe-search-ai' ), null, $page_slug );
-		add_settings_field( 'fe_search_ai_sync_options', __( 'Sync Targets', 'fe-search-ai' ), [ $this, 'sync_options_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
-		add_settings_field( 'fe_search_ai_include_post_ids', __( 'Only Sync Specific Posts', 'fe-search-ai' ), [ $this, 'include_post_ids_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
-		add_settings_field( 'fe_search_ai_exclude_post_ids', __( 'Exclude Specific Posts', 'fe-search-ai' ), [ $this, 'exclude_post_ids_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
+		add_settings_field( 'fe_search_ai_sync_options', __( 'Search Targets', 'fe-search-ai' ), [ $this, 'sync_options_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
+		add_settings_field( 'fe_search_ai_post_id_filter', __( 'Specific Post IDs', 'fe-search-ai' ), [ $this, 'post_id_filter_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
 		add_settings_field( 'fe_search_ai_vector_store', __( 'Data Storage', 'fe-search-ai' ), [ $this, 'vector_store_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
-		add_settings_field( 'fe_search_ai_hybrid_search', __( 'Hybrid Search', 'fe-search-ai' ), [ $this, 'hybrid_search_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
-		add_settings_field( 'fe_search_ai_use_summary_for_embedding', __( 'Embeddings from Summaries', 'fe-search-ai' ), [ $this, 'use_summary_for_embedding_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
-		add_settings_field( 'fe_search_ai_sync_limit', __( 'Sync Limit', 'fe-search-ai' ), [ $this, 'sync_limit_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
+		add_settings_field( 'fe_search_ai_use_summary_for_embedding', __( 'Improved Question Matching', 'fe-search-ai' ), [ $this, 'use_summary_for_embedding_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
+		add_settings_field( 'fe_search_ai_sync_limit', __( 'Search Data Limit', 'fe-search-ai' ), [ $this, 'sync_limit_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
 		add_settings_field( 'fe_search_ai_batch_size', __( 'Batch Size', 'fe-search-ai' ), [ $this, 'batch_size_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
 
 		// Advanced Sync Section
@@ -490,7 +587,6 @@ class FE_Search_AI_Settings {
 		add_settings_field( 'fe_search_ai_site_purpose', __( 'Site Purpose (AI)', 'fe-search-ai' ), [ $this, 'site_purpose_field_html' ], $page_slug, 'fe_search_ai_prompt_section' );
 		add_settings_field( 'fe_search_ai_system_prompt', __( 'Base System Prompt', 'fe-search-ai' ), [ $this, 'system_prompt_field_html' ], $page_slug, 'fe_search_ai_prompt_section' );
 		add_settings_field( 'fe_search_ai_structured_output', __( 'Structured Output', 'fe-search-ai' ), [ $this, 'structured_output_field_html' ], $page_slug, 'fe_search_ai_prompt_section' );
-		add_settings_field( 'fe_search_ai_contextual_query', __( 'Contextual Query Expansion', 'fe-search-ai' ), [ $this, 'contextual_query_field_html' ], $page_slug, 'fe_search_ai_prompt_section' );
 
 		// ------------------
 		// Privacy Tab
@@ -499,23 +595,20 @@ class FE_Search_AI_Settings {
 		add_settings_field( 'fe_search_ai_privacy_summary', __( 'Current Data Handling', 'fe-search-ai' ), [ $this, 'privacy_summary_field_html' ], $page_slug, 'fe_search_ai_privacy_section' );
 		add_settings_field( 'fe_search_ai_display_links', __( 'Legal Documents', 'fe-search-ai' ), [ $this, 'display_links_field_html' ], $page_slug, 'fe_search_ai_privacy_section' );
 
+		// ------------------
+		// Search Tab
+		// ------------------
+		add_settings_section( 'fe_search_ai_search_section', __( 'Search Behavior', 'fe-search-ai' ), null, $page_slug );
+		add_settings_field( 'fe_search_ai_hybrid_search', __( 'Hybrid Search', 'fe-search-ai' ), [ $this, 'hybrid_search_field_html' ], $page_slug, 'fe_search_ai_search_section' );
+		add_settings_field( 'fe_search_ai_contextual_query', __( 'Search Term Expansion', 'fe-search-ai' ), [ $this, 'contextual_query_field_html' ], $page_slug, 'fe_search_ai_search_section' );
+
+		// Reranker Tuning Section
+		add_settings_section( 'fe_search_ai_rerank_section', __( 'Reranker Tuning', 'fe-search-ai' ), null, $page_slug );
+		add_settings_field( 'fe_search_ai_rerank_settings', __( 'Reranker Tuning', 'fe-search-ai' ), [ $this, 'rerank_settings_field_html' ], $page_slug, 'fe_search_ai_rerank_section' );
+
+		// ------------------
 		// Advanced Tab
 		// ------------------
-		// Qdrant connection settings (endpoint, API key, collection) shown in Advanced tab.
-		add_settings_section( 'fe_search_ai_qdrant_section', null, null, $page_slug );
-		add_settings_field( 'fe_search_ai_qdrant_settings', __( 'Qdrant Settings', 'fe-search-ai' ), [ $this, 'qdrant_settings_field_html' ], $page_slug, 'fe_search_ai_qdrant_section' );
-
-		// Reranker Settings Section
-		add_settings_section( 'fe_search_ai_rerank_section', __( 'Reranker Settings', 'fe-search-ai' ), null, $page_slug );
-		add_settings_field( 'fe_search_ai_rerank_settings', __( 'Reranker Settings', 'fe-search-ai' ), [ $this, 'rerank_settings_field_html' ], $page_slug, 'fe_search_ai_rerank_section' );
-
-		// Japanese Tokenizer Section
-		$locale = get_locale();
-		if ( 'ja' === $locale || 'ja_JP' === $locale ) {
-			add_settings_section( 'fe_search_ai_japanese_tokenizer_section', __( 'Japanese Tokenizer', 'fe-search-ai' ), null, $page_slug );
-			add_settings_field( 'fe_search_ai_japanese_tokenizer', __( 'Japanese Tokenizer', 'fe-search-ai' ), [ $this, 'japanese_tokenizer_field_html' ], $page_slug, 'fe_search_ai_japanese_tokenizer_section' );
-		}
-
 		// Advanced settings
 		add_settings_section( 'fe_search_ai_advanced_section', __( 'Advanced Settings', 'fe-search-ai' ), null, $page_slug );
 		add_settings_field( 'fe_search_ai_display_advanced', __( 'Assets Loading', 'fe-search-ai' ), [ $this, 'display_advanced_field_html' ], $page_slug, 'fe_search_ai_advanced_section' );
@@ -542,63 +635,20 @@ class FE_Search_AI_Settings {
 	 */
 	public function rerank_settings_field_html() {
 		$rerank                 = $this->options['rerank'] ?? [];
-		$enabled                = isset( $rerank['enabled'] ) ? ! empty( $rerank['enabled'] ) : true;
 		$top_n                  = isset( $rerank['top_n'] ) ? (int) $rerank['top_n'] : 5;
 		$initial_k              = isset( $rerank['initial_k'] ) ? (int) $rerank['initial_k'] : 50;
 		$keyword_initial_k      = isset( $rerank['keyword_initial_k'] ) ? min( max( (int) $rerank['keyword_initial_k'], 5 ), 200 ) : 100;
 		$hybrid_candidate_limit = isset( $rerank['hybrid_candidate_limit'] ) ? min( max( (int) $rerank['hybrid_candidate_limit'], 5 ), 200 ) : 50;
+		$candidate_limit        = isset( $rerank['candidate_limit'] ) ? min( max( (int) $rerank['candidate_limit'], 10 ), 200 ) : 50;
 		$timeout_sec            = isset( $rerank['timeout_sec'] ) ? (int) $rerank['timeout_sec'] : 15;
-
-		// Check if Cohere API key is configured for reranker.
-		$encrypted_key = $this->options['provider']['cohere_key'] ?? '';
-		if ( '' === $encrypted_key ) {
-			$encrypted_key = $rerank['cohere_api_key'] ?? '';
-		}
-		$api_key     = FE_Search_AI_Encryption_Helper::decrypt( $encrypted_key );
-		$has_api_key = ! empty( $api_key );
 		?>
 		<div class="fe-search-ai-boxed-option">
 			<p class="description">
-				<?php esc_html_e( 'Reranking improves answer quality and reduces the amount of context sent to the LLM by selecting the most relevant chunks.', 'fe-search-ai' ); ?>
+				<?php esc_html_e( 'Reranking improves AI answer quality by reordering search results (chunks) in order of relevance to the question.', 'fe-search-ai' ); ?>
 			</p>
 			<p class="description">
-				<strong><?php esc_html_e( 'Note:', 'fe-search-ai' ); ?></strong>
-				<?php
-					echo wp_kses(
-						sprintf(
-							/* translators: %s: Cohere Rerank API keys URL */
-							__( '<a href="%s" target="_blank" rel="noopener">Cohere Rerank</a> free account Trial keys can be used for free but have rate limits and are not licensed for commercial use. Please obtain a Production key for commercial purposes.', 'fe-search-ai' ),
-							'https://dashboard.cohere.com/welcome/login?redirect_uri=%2Fapi-keys'
-						),
-						[
-							'a' => [
-								'href'   => [],
-								'target' => [],
-								'rel'    => [],
-							],
-						]
-					);
-				?>
+				<?php esc_html_e( 'Adjust what is sent to the selected rerank provider. Enable the reranker and select its provider in the Providers tab.', 'fe-search-ai' ); ?>
 			</p>
-			<p>
-				<input type="hidden" name="fe_search_ai_settings[rerank][enabled]" value="0">
-				<label>
-					<input type="checkbox" name="fe_search_ai_settings[rerank][enabled]" value="1" <?php checked( $enabled ); ?>>
-					<?php esc_html_e( 'Enable reranker (recommended)', 'fe-search-ai' ); ?>
-				</label>
-			</p>
-			<?php if ( $enabled && ! $has_api_key ) : ?>
-				<p class="fe-search-ai-warning" style="color: #d63638; margin-top: 5px;">
-					<?php
-					printf(
-						/* translators: 1: opening link tag, 2: closing link tag */
-						esc_html__( 'Please configure the Cohere API key in the %1$sAPI Keys section%2$s.', 'fe-search-ai' ),
-						'<a href="#tab_provider" class="fe-search-ai-tab-link">',
-						'</a>'
-					);
-					?>
-				</p>
-			<?php endif; ?>
 			<table class="form-table">
 				<tr>
 					<th scope="row"><label for="fe_search_ai_rerank_top_n"><?php esc_html_e( 'Top N chunks for LLM', 'fe-search-ai' ); ?></label></th>
@@ -625,7 +675,14 @@ class FE_Search_AI_Settings {
 					<th scope="row"><label for="fe_search_ai_hybrid_candidate_limit"><?php esc_html_e( 'Hybrid candidate limit', 'fe-search-ai' ); ?></label></th>
 					<td>
 						<input type="number" min="5" max="200" step="1" id="fe_search_ai_hybrid_candidate_limit" name="fe_search_ai_settings[rerank][hybrid_candidate_limit]" value="<?php echo esc_attr( $hybrid_candidate_limit ); ?>" class="small-text">
-						<p class="description"><?php esc_html_e( 'When hybrid search is enabled, retrieve this many candidates from both vector and keyword search before RRF and reranking.', 'fe-search-ai' ); ?></p>
+						<p class="description"><?php esc_html_e( 'When hybrid search is enabled, retrieve this many candidates from each of vector and keyword search before RRF. The merged candidate pool can be larger.', 'fe-search-ai' ); ?></p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="fe_search_ai_rerank_candidate_limit"><?php esc_html_e( 'Rerank candidate limit', 'fe-search-ai' ); ?></label></th>
+					<td>
+						<input type="number" min="10" max="200" step="1" id="fe_search_ai_rerank_candidate_limit" name="fe_search_ai_settings[rerank][candidate_limit]" value="<?php echo esc_attr( $candidate_limit ); ?>" class="small-text">
+						<p class="description"><?php esc_html_e( 'Maximum number of merged candidates sent to the selected rerank provider. Higher values can recover lower-ranked matches but increase API cost and latency.', 'fe-search-ai' ); ?></p>
 					</td>
 				</tr>
 				<tr>
@@ -710,13 +767,23 @@ class FE_Search_AI_Settings {
 					<?php esc_html_e( 'Qdrant (external vector database)', 'fe-search-ai' ); ?>
 				</label>
 			</fieldset>
+			<p id="fe_search_ai_hybrid_storage_notice" class="description" <?php echo esc_attr( $hybrid_on ? '' : 'hidden' ); ?>>
+				<?php
+				printf(
+					/* translators: 1: opening link tag, 2: closing link tag */
+					esc_html__( 'Hybrid Search is enabled in the %1$sSearch tab%2$s, so both databases are required.', 'fe-search-ai' ),
+					'<a href="#tab_search" class="fe-search-ai-tab-link">',
+					'</a>'
+				);
+				?>
+			</p>
 			<?php if ( $qdrant_on && ! $qdrant_configured ) : ?>
 				<p class="fe-search-ai-warning" style="color: #d63638; margin-top: 5px;">
 					<?php
 					printf(
 						/* translators: 1: opening link tag, 2: closing link tag */
-						esc_html__( 'Please configure the Qdrant endpoint, API key, and collection in the %1$sAdvanced settings tab%2$s.', 'fe-search-ai' ),
-						'<a href="#tab_advanced" class="fe-search-ai-tab-link">',
+						esc_html__( 'Please configure the Qdrant endpoint, API key, and collection in the %1$sProviders tab%2$s.', 'fe-search-ai' ),
+						'<a href="#tab_provider" class="fe-search-ai-tab-link">',
 						'</a>'
 					);
 					?>
@@ -725,9 +792,19 @@ class FE_Search_AI_Settings {
 			<p class="description">
 				<?php
 				if ( ! empty( $endpoint ) && ! empty( $collection ) ) {
-					esc_html_e( 'Qdrant connection settings are configured in the Advanced settings tab.', 'fe-search-ai' );
+					printf(
+						/* translators: 1: opening link tag, 2: closing link tag */
+						esc_html__( 'Qdrant connection settings are managed in the %1$sProviders tab%2$s.', 'fe-search-ai' ),
+						'<a href="#tab_provider" class="fe-search-ai-tab-link">',
+						'</a>'
+					);
 				} else {
-					esc_html_e( 'To use Qdrant, configure the endpoint, API key, and collection in the Advanced settings tab.', 'fe-search-ai' );
+					printf(
+						/* translators: 1: opening link tag, 2: closing link tag */
+						esc_html__( 'To use Qdrant, configure the endpoint, API key, and collection in the %1$sProviders tab%2$s.', 'fe-search-ai' ),
+						'<a href="#tab_provider" class="fe-search-ai-tab-link">',
+						'</a>'
+					);
 				}
 				?>
 			</p>
@@ -782,84 +859,89 @@ class FE_Search_AI_Settings {
 		$collection    = $vector['qdrant']['collection'] ?? '';
 		$encrypted_key = $vector['qdrant']['api_key'] ?? '';
 		$api_key       = FE_Search_AI_Encryption_Helper::decrypt( $encrypted_key );
+
+		$stores    = isset( $vector['stores'] ) && is_array( $vector['stores'] ) ? $vector['stores'] : [];
+		$qdrant_on = isset( $stores['qdrant'] ) ? ! empty( $stores['qdrant'] ) : true;
+		if ( ! empty( $vector['hybrid_search'] ) ) {
+			$qdrant_on = true;
+		}
+		$configured = ( '' !== trim( (string) $endpoint ) && '' !== trim( (string) $collection ) && '' !== trim( (string) $api_key ) );
+
+		$badges = [];
+		if ( $qdrant_on && $configured ) {
+			$badges[] = [
+				'type'  => 'inuse',
+				'label' => __( 'In use: Data storage', 'fe-search-ai' ),
+			];
+		}
+		$badges[] = $configured
+			? [
+				'type'  => 'set',
+				'label' => __( 'Configured', 'fe-search-ai' ),
+			]
+			: [
+				'type'  => 'unset',
+				'label' => __( 'Not configured', 'fe-search-ai' ),
+			];
+
+		self::render_provider_row_start(
+			[
+				'id'     => 'qdrant',
+				'name'   => 'Qdrant',
+				'model'  => '' !== trim( (string) $collection ) ? $collection : '',
+				'badges' => $badges,
+				'open'   => false,
+			]
+		);
 		?>
-		<div class="fe-search-ai-boxed-option">
-			<p class="description">
-				<?php
-				printf(
-					/* translators: %s: Link to Qdrant Cloud */
-					esc_html__( 'Configure the connection to your %1$s or self-hosted Qdrant instance.', 'fe-search-ai' ),
-					'<a href="https://qdrant.tech/cloud/" target="_blank" rel="noopener noreferrer">Qdrant Cloud</a>'
-				);
-				?>
-			</p>
-			<p class="description">
-				<strong><?php esc_html_e( 'Note:', 'fe-search-ai' ); ?></strong>
-				<?php
-				printf(
-					/* translators: %s: 'free' in bold */
-					esc_html__( 'With Qdrant Cloud %s accounts, collections may be deleted after a period of inactivity.', 'fe-search-ai' ),
-					'<strong>' . esc_html__( 'free', 'fe-search-ai' ) . '</strong>'
-				);
-				?>
-			</p>
-			<table class="form-table">
-				<tr>
-					<th scope="row">
-						<label for="fe_search_ai_qdrant_endpoint"><?php esc_html_e( 'Qdrant Endpoint', 'fe-search-ai' ); ?></label>
-					</th>
-					<td>
-						<input
-							type="url"
-							id="fe_search_ai_qdrant_endpoint"
-							name="fe_search_ai_settings[vector][qdrant][endpoint]"
-							value="<?php echo esc_attr( $endpoint ); ?>"
-							class="regular-text"
-							placeholder="https://your-instance.qdrant.io:6333"
-						>
-						<p class="description">
-							<?php esc_html_e( 'Enter the base URL of your Qdrant HTTP API (including port).', 'fe-search-ai' ); ?>
-						</p>
-					</td>
-				</tr>
-				<tr>
-					<th scope="row">
-						<label for="fe_search_ai_qdrant_api_key"><?php esc_html_e( 'Qdrant API Key', 'fe-search-ai' ); ?></label>
-					</th>
-					<td>
-						<input
-							type="password"
-							id="fe_search_ai_qdrant_api_key"
-							name="fe_search_ai_settings[vector][qdrant][api_key]"
-							value="<?php echo esc_attr( $api_key ); ?>"
-							class="regular-text"
-						>
-						<p class="description">
-							<?php esc_html_e( 'If you leave this field empty, the previously saved API key will be kept.', 'fe-search-ai' ); ?>
-						</p>
-					</td>
-				</tr>
-				<tr>
-					<th scope="row">
-						<label for="fe_search_ai_qdrant_collection"><?php esc_html_e( 'Collection Name', 'fe-search-ai' ); ?></label>
-					</th>
-					<td>
-						<input
-							type="text"
-							id="fe_search_ai_qdrant_collection"
-							name="fe_search_ai_settings[vector][qdrant][collection]"
-							value="<?php echo esc_attr( $collection ); ?>"
-							class="regular-text"
-							placeholder="collection-1"
-						>
-						<p class="description">
-							<?php esc_html_e( 'The Qdrant collection name used for this site. It should match the collection used during synchronization.', 'fe-search-ai' ); ?>
-						</p>
-					</td>
-				</tr>
-			</table>
+		<p class="description">
+			<?php esc_html_e( 'Connect to Qdrant Cloud or a self-hosted Qdrant instance.', 'fe-search-ai' ); ?>
+			<?php
+			self::render_help_icon(
+				__( 'With Qdrant Cloud free accounts, collections may be deleted after a period of inactivity. The collection name should match the collection used during synchronization.', 'fe-search-ai' ),
+				'https://firstelementjp.github.io/fe-search-ai/#/'
+			);
+			?>
+		</p>
+
+		<div class="fe-search-ai-field-row">
+			<label for="fe_search_ai_qdrant_endpoint"><?php esc_html_e( 'Endpoint URL', 'fe-search-ai' ); ?></label>
+			<input
+				type="url"
+				id="fe_search_ai_qdrant_endpoint"
+				name="fe_search_ai_settings[vector][qdrant][endpoint]"
+				value="<?php echo esc_attr( $endpoint ); ?>"
+				class="regular-text"
+				placeholder="https://your-instance.qdrant.io:6333"
+			>
+			<p class="description"><?php esc_html_e( 'The base URL of your Qdrant HTTP API, including the port.', 'fe-search-ai' ); ?></p>
+		</div>
+
+		<div class="fe-search-ai-field-row">
+			<label for="fe_search_ai_qdrant_api_key"><?php esc_html_e( 'API Key', 'fe-search-ai' ); ?></label>
+			<input
+				type="password"
+				id="fe_search_ai_qdrant_api_key"
+				name="fe_search_ai_settings[vector][qdrant][api_key]"
+				value="<?php echo esc_attr( $api_key ); ?>"
+				class="regular-text"
+			>
+			<p class="description"><?php esc_html_e( 'If you leave this field empty, the previously saved API key will be kept.', 'fe-search-ai' ); ?></p>
+		</div>
+
+		<div class="fe-search-ai-field-row">
+			<label for="fe_search_ai_qdrant_collection"><?php esc_html_e( 'Collection Name', 'fe-search-ai' ); ?></label>
+			<input
+				type="text"
+				id="fe_search_ai_qdrant_collection"
+				name="fe_search_ai_settings[vector][qdrant][collection]"
+				value="<?php echo esc_attr( $collection ); ?>"
+				class="regular-text"
+				placeholder="collection-1"
+			>
 		</div>
 		<?php
+		self::render_provider_row_end();
 	}
 
 	/**
@@ -897,6 +979,9 @@ class FE_Search_AI_Settings {
 		$providers = apply_filters( 'fe_search_ai_chat_providers', $providers );
 
 		?>
+		<p class="description">
+			<?php esc_html_e( 'Select the AI that generates answers for the user.', 'fe-search-ai' ); ?>
+		</p>
 		<select name="fe_search_ai_settings[provider][chat]">
 			<?php foreach ( $providers as $key => $name ) : ?>
 				<option value="<?php echo esc_attr( $key ); ?>" <?php selected( $provider, $key ); ?>>
@@ -904,26 +989,43 @@ class FE_Search_AI_Settings {
 				</option>
 			<?php endforeach; ?>
 		</select>
-		<p class="description">
-			<?php esc_html_e( 'Select the AI that generates answers for the user.', 'fe-search-ai' ); ?>
-		</p>
 		<?php
 	}
 
 	/**
 	 * Renders the HTML for the rerank provider selection section.
 	 *
-	 * This method outputs a dropdown menu for selecting the AI rerank
-	 * provider used for reranking search results. Currently only Cohere is supported.
+	 * This method outputs the reranker activation control and a dropdown menu
+	 * for selecting the AI rerank provider used for reranking search results.
 	 *
 	 * @since 0.9.0
 	 * @return void
 	 */
 	public function rerank_provider_field_html() {
 		$provider = $this->options['provider']['rerank'] ?? 'cohere';
+		$rerank   = $this->options['rerank'] ?? [];
+		$enabled  = isset( $rerank['enabled'] ) ? ! empty( $rerank['enabled'] ) : false;
+
+		// Check whether the API key required by the selected rerank provider is configured.
+		// Keys for Pro or custom providers are managed outside the free settings.
+		if ( 'openai_decision' === $provider ) {
+			$encrypted_key = $this->options['provider']['openai_key'] ?? '';
+			$api_key       = FE_Search_AI_Encryption_Helper::decrypt( $encrypted_key );
+			$has_api_key   = ! empty( $api_key );
+		} elseif ( 'cohere' === $provider ) {
+			$encrypted_key = $this->options['provider']['cohere_key'] ?? '';
+			if ( '' === $encrypted_key ) {
+				$encrypted_key = $rerank['cohere_api_key'] ?? '';
+			}
+			$api_key     = FE_Search_AI_Encryption_Helper::decrypt( $encrypted_key );
+			$has_api_key = ! empty( $api_key );
+		} else {
+			$has_api_key = true;
+		}
 
 		$providers = [
-			'cohere' => 'Cohere (Rerank)',
+			'openai_decision' => 'OpenAI Decisions (GPT-6 Luna)',
+			'cohere'          => 'Cohere (Rerank)',
 		];
 
 		/**
@@ -942,16 +1044,70 @@ class FE_Search_AI_Settings {
 		$providers = apply_filters( 'fe_search_ai_rerank_providers', $providers );
 
 		?>
-		<select name="fe_search_ai_settings[provider][rerank]">
+		<p class="description">
+			<?php esc_html_e( 'Select the AI model that reorders search results by relevance to the question intent.', 'fe-search-ai' ); ?>
+			<?php
+			self::render_help_icon(
+				__( 'Reranking sends the query and retrieved content to the selected API and incurs usage-based API costs. The reranker re-scores the initial candidates and only the most relevant chunks are passed to the chat AI, which improves answer quality but adds latency and API usage per search.', 'fe-search-ai' ),
+				'https://firstelementjp.github.io/fe-search-ai/#/'
+			);
+			?>
+		</p>
+		<input type="hidden" name="fe_search_ai_settings[rerank][enabled]" value="0">
+		<p>
+			<label>
+				<input type="checkbox" id="fe_search_ai_rerank_enabled" name="fe_search_ai_settings[rerank][enabled]" value="1" <?php checked( $enabled ); ?>>
+				<?php esc_html_e( 'Enable reranker (recommended)', 'fe-search-ai' ); ?>
+			</label>
+		</p>
+		<select id="fe_search_ai_rerank_provider" name="fe_search_ai_settings[provider][rerank]" <?php disabled( ! $enabled ); ?>>
 			<?php foreach ( $providers as $key => $name ) : ?>
 				<option value="<?php echo esc_attr( $key ); ?>" <?php selected( $provider, $key ); ?>>
 					<?php echo esc_html( $name ); ?>
 				</option>
 			<?php endforeach; ?>
 		</select>
-		<p class="description">
-			<?php esc_html_e( 'Select the AI that reranks search results for improved relevance.', 'fe-search-ai' ); ?>
-		</p>
+		<div id="fe_search_ai_cohere_rerank_note" <?php echo 'cohere' === $provider ? '' : 'hidden'; ?>>
+			<p class="description">
+				<?php
+					echo wp_kses(
+						sprintf(
+							/* translators: %s: Cohere Rerank API keys URL */
+							__( '<a href="%s" target="_blank" rel="noopener">Cohere Rerank</a> free account Trial keys can be used for free but have rate limits and are not licensed for commercial use. Please obtain a Production key for commercial purposes.', 'fe-search-ai' ),
+							'https://dashboard.cohere.com/welcome/login?redirect_uri=%2Fapi-keys'
+						),
+						[
+							'a' => [
+								'href'   => [],
+								'target' => [],
+								'rel'    => [],
+							],
+						]
+					);
+				?>
+			</p>
+		</div>
+		<?php if ( $enabled && ! $has_api_key ) : ?>
+			<p class="fe-search-ai-warning" style="color: #d63638; margin-top: 5px;">
+				<?php
+				if ( 'openai_decision' === $provider ) {
+					printf(
+						/* translators: 1: opening link tag, 2: closing link tag */
+						esc_html__( 'Please configure the OpenAI API key in the %1$sAPI Keys section%2$s.', 'fe-search-ai' ),
+						'<a href="#tab_provider" class="fe-search-ai-tab-link">',
+						'</a>'
+					);
+				} else {
+					printf(
+						/* translators: 1: opening link tag, 2: closing link tag */
+						esc_html__( 'Please configure the API key for the selected rerank provider in the %1$sAPI Keys section%2$s.', 'fe-search-ai' ),
+						'<a href="#tab_provider" class="fe-search-ai-tab-link">',
+						'</a>'
+					);
+				}
+				?>
+			</p>
+		<?php endif; ?>
 		<?php
 	}
 
@@ -989,6 +1145,15 @@ class FE_Search_AI_Settings {
 		$providers = apply_filters( 'fe_search_ai_embedding_providers', $providers );
 
 		?>
+		<p class="description">
+			<?php esc_html_e( 'Select the embedding AI model used for content search.', 'fe-search-ai' ); ?>
+			<?php
+			self::render_help_icon(
+				__( 'The embedding model generates vector data from content and user questions, which is used to determine the relevance between user questions and content. Changing the model requires a full index rebuild.', 'fe-search-ai' ),
+				'https://firstelementjp.github.io/fe-search-ai/#/'
+			);
+			?>
+		</p>
 		<select name="fe_search_ai_settings[provider][embedding]">
 			<?php foreach ( $providers as $key => $name ) : ?>
 				<option
@@ -1002,12 +1167,199 @@ class FE_Search_AI_Settings {
 				</option>
 			<?php endforeach; ?>
 		</select>
-		<p class="description">
-			<?php
-			esc_html_e( 'Select the embedding AI model used for content search. This model generates vector data from content and user questions, which is used to determine the relevance between user questions and content.', 'fe-search-ai' );
-			?>
-		</p>
 		<?php
+	}
+
+	/**
+	 * Renders the opening markup of an expandable provider row.
+	 *
+	 * Outputs a <details> element whose summary line carries the provider name,
+	 * the active model text, and status badges. Callers render the row body
+	 * themselves and close the row with render_provider_row_end().
+	 *
+	 * Badges are arrays with a `type` key (inuse, set, unset, role) and a
+	 * `label` key. This helper is shared with the Pro plugin so that injected
+	 * provider rows keep the same markup and styling.
+	 *
+	 * @since 1.6.0
+	 * @param array $args {
+	 *     Row configuration.
+	 *
+	 *     @type string $id         Unique row identifier used for the element id attribute.
+	 *     @type string $name       Provider display name.
+	 *     @type string $model      Model or secondary text shown next to the name.
+	 *     @type array  $badges     List of badges, each with `type` and `label` keys.
+	 *     @type bool   $open       Whether the row starts expanded.
+	 *     @type string $class      Additional CSS class for the details element.
+	 * }
+	 * @return void
+	 */
+	public static function render_provider_row_start( $args ) {
+		$defaults = [
+			'id'     => '',
+			'name'   => '',
+			'model'  => '',
+			'badges' => [],
+			'open'   => false,
+			'class'  => '',
+		];
+		$args     = array_merge( $defaults, is_array( $args ) ? $args : [] );
+		$id_attr  = '' !== $args['id'] ? ' id="fe-search-ai-provider-' . esc_attr( $args['id'] ) . '"' : '';
+		$classes  = 'fe-search-ai-provider-row' . ( '' !== $args['class'] ? ' ' . esc_attr( $args['class'] ) : '' );
+		?>
+		<details class="<?php echo esc_attr( $classes ); ?>"<?php echo wp_kses_post( $id_attr ); ?><?php echo $args['open'] ? ' open' : ''; ?>>
+			<summary>
+				<span class="fe-search-ai-pr-name"><?php echo esc_html( $args['name'] ); ?></span>
+				<?php if ( '' !== $args['model'] ) : ?>
+					<span class="fe-search-ai-pr-model"><?php echo esc_html( $args['model'] ); ?></span>
+				<?php endif; ?>
+				<?php foreach ( (array) $args['badges'] as $badge ) : ?>
+					<?php
+					if ( ! is_array( $badge ) || empty( $badge['label'] ) ) {
+						continue;
+					}
+					$type = isset( $badge['type'] ) ? sanitize_html_class( $badge['type'] ) : 'role';
+					?>
+					<span class="fe-search-ai-badge fe-search-ai-badge-<?php echo esc_attr( $type ); ?>"><?php echo esc_html( $badge['label'] ); ?></span>
+				<?php endforeach; ?>
+			</summary>
+			<div class="fe-search-ai-pr-body">
+		<?php
+	}
+
+	/**
+	 * Renders the closing markup of an expandable provider row.
+	 *
+	 * @since 1.6.0
+	 * @return void
+	 */
+	public static function render_provider_row_end() {
+		?>
+			</div>
+		</details>
+		<?php
+	}
+
+	/**
+	 * Renders a help icon with a hover/focus tooltip and an optional docs link.
+	 *
+	 * Long technical explanations belong in the tooltip or the manual so that
+	 * the settings UI stays compact. The tooltip is pure CSS and opens on
+	 * hover or keyboard focus.
+	 *
+	 * @since 1.6.0
+	 * @param string $text     Tooltip text (plain text, escaped on output).
+	 * @param string $docs_url Optional documentation URL appended as a "Learn more" link.
+	 * @return void
+	 */
+	public static function render_help_icon( $text, $docs_url = '' ) {
+		if ( '' === trim( (string) $text ) ) {
+			return;
+		}
+		?>
+		<span class="fe-search-ai-help" tabindex="0">
+			<span class="fe-search-ai-help-icon" aria-hidden="true">?</span>
+			<span class="screen-reader-text"><?php esc_html_e( 'Help', 'fe-search-ai' ); ?></span>
+			<span class="fe-search-ai-help-bubble" role="tooltip">
+				<?php echo esc_html( $text ); ?>
+				<?php if ( '' !== $docs_url ) : ?>
+					<a href="<?php echo esc_url( $docs_url ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Learn more', 'fe-search-ai' ); ?> &raquo;</a>
+				<?php endif; ?>
+			</span>
+		</span>
+		<?php
+	}
+
+	/**
+	 * Determines which retrieval roles each core provider currently serves.
+	 *
+	 * Used to compute the "in use" badges and the initial expansion state of
+	 * the provider rows.
+	 *
+	 * @since 1.6.0
+	 * @return array Map of provider key to a list of role labels.
+	 */
+	private function get_provider_role_usage() {
+		$chat_provider      = $this->options['provider']['chat'] ?? 'openai';
+		$embedding_provider = $this->options['provider']['embedding'] ?? 'openai';
+		$rerank_provider    = $this->options['provider']['rerank'] ?? 'cohere';
+		$rerank_enabled     = ! empty( $this->options['rerank']['enabled'] );
+
+		$usage = [
+			'openai'    => [],
+			'anthropic' => [],
+			'google'    => [],
+			'cohere'    => [],
+		];
+
+		if ( isset( $usage[ $chat_provider ] ) ) {
+			$usage[ $chat_provider ][] = __( 'Chat', 'fe-search-ai' );
+		}
+		if ( isset( $usage[ $embedding_provider ] ) ) {
+			$usage[ $embedding_provider ][] = __( 'Vectorization', 'fe-search-ai' );
+		}
+		if ( $rerank_enabled ) {
+			if ( 'openai_decision' === $rerank_provider ) {
+				$usage['openai'][] = __( 'Rerank', 'fe-search-ai' );
+			} elseif ( 'cohere' === $rerank_provider ) {
+				$usage['cohere'][] = __( 'Rerank', 'fe-search-ai' );
+			}
+		}
+
+		/**
+		 * Filters the provider-to-role usage map used for status badges.
+		 *
+		 * Add-ons can mark additional providers as in use, or add roles for
+		 * pipeline features such as query routing.
+		 *
+		 * @since 1.6.0
+		 *
+		 * @param array $usage Map of provider key to a list of role labels.
+		 */
+		// Hook name is properly prefixed with fe_search_ai_.
+		return apply_filters( 'fe_search_ai_provider_role_usage', $usage );
+	}
+
+	/**
+	 * Builds the status badges for a provider row.
+	 *
+	 * @since 1.6.0
+	 * @param array $roles         Role labels the provider currently serves.
+	 * @param bool  $has_key       Whether a usable API key is stored.
+	 * @param bool  $key_relevant  Whether an API key is meaningful for this row.
+	 * @return array Badge definitions for render_provider_row_start().
+	 */
+	public static function build_provider_badges( $roles, $has_key, $key_relevant = true ) {
+		$badges = [];
+		$in_use = ! empty( $roles );
+		if ( $in_use ) {
+			$badges[] = [
+				'type'  => 'inuse',
+				/* translators: %s: slash-separated list of roles such as "Chat / Rerank". */
+				'label' => sprintf( __( 'In use: %s', 'fe-search-ai' ), implode( ' / ', $roles ) ),
+			];
+		}
+		if ( $key_relevant ) {
+			if ( $has_key ) {
+				$badges[] = [
+					'type'  => 'set',
+					'label' => __( 'Key configured', 'fe-search-ai' ),
+				];
+			} elseif ( $in_use ) {
+				// A provider selected for a role but missing its API key is
+				// a misconfiguration, so warn in red instead of neutral gray.
+				$badges[] = [
+					'type'  => 'missing',
+					'label' => __( 'Key missing', 'fe-search-ai' ),
+				];
+			} else {
+				$badges[] = [
+					'type'  => 'unset',
+					'label' => __( 'Not configured', 'fe-search-ai' ),
+				];
+			}
+		}
+		return $badges;
 	}
 
 	/**
@@ -1078,88 +1430,140 @@ class FE_Search_AI_Settings {
 				</p>
 			</div>
 		</details>
-		
-		<table class="wp-list-table widefat striped fe-search-ai-api-keys-table">
-			<thead>
-				<tr>
-					<th style="width: 20%;"><?php esc_html_e( 'Provider', 'fe-search-ai' ); ?></th>
-					<th style="width: 25%;"><?php esc_html_e( 'API Key', 'fe-search-ai' ); ?></th>
-					<th style="width: 20%;"><?php esc_html_e( 'Connection Test', 'fe-search-ai' ); ?></th>
-					<th style="width: 35%;"><?php esc_html_e( 'Model', 'fe-search-ai' ); ?></th>
-				</tr>
-			</thead>
-			<tbody>
-				<?php foreach ( $providers as $provider_key => $provider_data ) : ?>
-					<?php
-					$encrypted_key = $this->options['provider'][ $provider_key . '_key' ] ?? '';
-					if ( 'cohere' === $provider_key && '' === $encrypted_key ) {
-						$encrypted_key = $this->options['rerank']['cohere_api_key'] ?? '';
-					}
-					$api_key = FE_Search_AI_Encryption_Helper::decrypt( $encrypted_key );
 
-					$model_to_display = $provider_data['default_model'];
-					if ( $this->is_license_active && class_exists( '\\FESearchAI\\Pro\\Admin\\FE_Search_AI_Pro_Settings' ) ) {
-						$pro_options    = get_option( 'fe_search_ai_pro_settings', [] );
-						$model_settings = $pro_options['model'][ $provider_key . '_model' ] ?? [];
-						$model_type     = $model_settings['type'] ?? '';
-						$custom_model   = $model_settings['custom'] ?? '';
-						if ( 'custom' === $model_type && '' !== trim( (string) $custom_model ) ) {
-							$model_to_display = $custom_model;
-						} elseif ( '' !== trim( (string) $model_type ) ) {
-							$model_to_display = $model_type;
-						}
+		<?php
+		$encryption_key_source = '';
+		if ( defined( 'FE_SEARCH_AI_ENCRYPTION_KEY' ) && ! empty( FE_SEARCH_AI_ENCRYPTION_KEY ) ) {
+			$encryption_key_source = 'FE_SEARCH_AI_ENCRYPTION_KEY';
+		} elseif ( defined( 'FE_AI_SEARCH_ENCRYPTION_KEY' ) && ! empty( FE_AI_SEARCH_ENCRYPTION_KEY ) ) {
+			$encryption_key_source = 'FE_AI_SEARCH_ENCRYPTION_KEY';
+		}
+		?>
+		<details id="fe_search_ai_api_key_encryption">
+			<summary>
+				<?php esc_html_e( 'API key encryption and rotation', 'fe-search-ai' ); ?>
+			</summary>
+			<div>
+				<?php if ( '' !== $encryption_key_source ) : ?>
+					<p>
+						<?php
+						printf(
+							/* translators: %s: The wp-config.php constant name wrapped in code tags. */
+							wp_kses_post( __( 'API keys are encrypted using the %s constant and stored in the database.', 'fe-search-ai' ) ),
+							'<code>' . esc_html( $encryption_key_source ) . '</code>'
+						);
+						?>
+					</p>
+				<?php else : ?>
+					<p>
+						<?php
+						printf(
+							/* translators: %s: The wp-config.php constant name wrapped in code tags. */
+							wp_kses_post( __( 'API keys are encrypted using WordPress\'s AUTH_KEY and stored in the database. Please re-save your API keys if WordPress salts are rotated.', 'fe-search-ai' ) ),
+							'<code>AUTH_KEY</code>'
+						);
+						?>
+					</p>
+					<p>
+						<?php
+						printf(
+							/* translators: %s: The wp-config.php constant name wrapped in code tags. */
+							wp_kses_post( __( 'Define the %s constant in wp-config.php to take priority and stay unaffected by salt rotation.', 'fe-search-ai' ) ),
+							'<code>FE_SEARCH_AI_ENCRYPTION_KEY</code>'
+						);
+						?>
+					</p>
+				<?php endif; ?>
+			</div>
+		</details>
+		
+		<div class="fe-search-ai-provider-list">
+			<?php
+			$role_usage = $this->get_provider_role_usage();
+			foreach ( $providers as $provider_key => $provider_data ) :
+				$encrypted_key = $this->options['provider'][ $provider_key . '_key' ] ?? '';
+				if ( 'cohere' === $provider_key && '' === $encrypted_key ) {
+					$encrypted_key = $this->options['rerank']['cohere_api_key'] ?? '';
+				}
+				$api_key = FE_Search_AI_Encryption_Helper::decrypt( $encrypted_key );
+
+				$model_to_display = $provider_data['default_model'];
+				if ( $this->is_license_active && class_exists( '\\FESearchAI\\Pro\\Admin\\FE_Search_AI_Pro_Settings' ) ) {
+					$pro_options    = get_option( 'fe_search_ai_pro_settings', [] );
+					$model_settings = $pro_options['model'][ $provider_key . '_model' ] ?? [];
+					$model_type     = $model_settings['type'] ?? '';
+					$custom_model   = $model_settings['custom'] ?? '';
+					if ( 'custom' === $model_type && '' !== trim( (string) $custom_model ) ) {
+						$model_to_display = $custom_model;
+					} elseif ( '' !== trim( (string) $model_type ) ) {
+						$model_to_display = $model_type;
 					}
-					?>
-					<tr>
-						<td>
-							<strong><?php echo esc_html( $provider_data['name'] ); ?></strong><br>
-							<small>
-								<a href="<?php echo esc_url( $provider_data['api_url'] ); ?>" target="_blank" rel="noopener noreferrer">
-									<?php esc_html_e( 'Create API Key', 'fe-search-ai' ); ?> &raquo;
-								</a>
-							</small>
-						</td>
-						<td>
-							<input
-								type="password"
-								id="fe_search_ai_<?php echo esc_attr( $provider_key ); ?>_api_key"
-								name="fe_search_ai_settings[provider][<?php echo esc_attr( $provider_key ); ?>_key]"
-								value="<?php echo esc_attr( $api_key ); ?>"
-								class="regular-text"
-								style="width: 100%;"
-							>
-						</td>
-						<td>
-							<button type="button" class="button button-secondary fe-search-ai-test-api" data-provider="<?php echo esc_attr( $provider_key ); ?>">
-								<?php esc_html_e( 'Test', 'fe-search-ai' ); ?>
-							</button>
-							<span class="spinner"></span>
-							<span class="fe-search-ai-api-status"></span>
-						</td>
-						<td>
-							<span class="fe-search-ai-model-display"><?php echo esc_html( $model_to_display ); ?></span>
-							<?php if ( class_exists( '\\FESearchAI\\Pro\\Admin\\FE_Search_AI_Pro_Settings' ) ) : ?>
-								<br><small>
-									<?php
-									// HTML is generated internally with proper escaping.
-									// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-									echo $this->license_alert_icon;
-									?>
-									<a href="#tab_models" class="fe-search-ai-change-model-link">
-										<?php esc_html_e( 'Change Model', 'fe-search-ai' ); ?> &raquo;
-									</a>
-								</small>
-							<?php endif; ?>
-						</td>
-					</tr>
-				<?php endforeach; ?>
-				<?php
-				// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
-				// Hook name is properly prefixed with fe_search_ai_.
-				do_action( 'fe_search_ai_api_keys_table_rows', $this );
+				}
+
+				$roles   = isset( $role_usage[ $provider_key ] ) ? (array) $role_usage[ $provider_key ] : [];
+				$has_key = '' !== trim( (string) $api_key );
+				$badges  = self::build_provider_badges( $roles, $has_key );
+				self::render_provider_row_start(
+					[
+						'id'     => $provider_key,
+						'name'   => $provider_data['name'],
+						'model'  => $model_to_display,
+						'badges' => $badges,
+						'open'   => false,
+					]
+				);
 				?>
-			</tbody>
-		</table>
+				<div class="fe-search-ai-field-row">
+					<label for="fe_search_ai_<?php echo esc_attr( $provider_key ); ?>_api_key"><?php esc_html_e( 'API Key', 'fe-search-ai' ); ?></label>
+					<div class="fe-search-ai-key-row">
+						<input
+							type="password"
+							id="fe_search_ai_<?php echo esc_attr( $provider_key ); ?>_api_key"
+							name="fe_search_ai_settings[provider][<?php echo esc_attr( $provider_key ); ?>_key]"
+							value="<?php echo esc_attr( $api_key ); ?>"
+							class="regular-text"
+						>
+						<button type="button" class="button button-secondary fe-search-ai-test-api" data-provider="<?php echo esc_attr( $provider_key ); ?>">
+							<?php esc_html_e( 'Test', 'fe-search-ai' ); ?>
+						</button>
+						<span class="spinner"></span>
+						<span class="fe-search-ai-api-status"></span>
+						<a class="fe-search-ai-key-link" href="<?php echo esc_url( $provider_data['api_url'] ); ?>" target="_blank" rel="noopener noreferrer">
+							<?php esc_html_e( 'Create API Key', 'fe-search-ai' ); ?> &raquo;
+						</a>
+					</div>
+					<?php if ( class_exists( '\\FESearchAI\\Pro\\Admin\\FE_Search_AI_Pro_Settings' ) ) : ?>
+						<p class="description fe-search-ai-model-note">
+							<?php
+							// HTML is generated internally with proper escaping.
+							// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+							echo $this->license_alert_icon;
+							?>
+							<a href="#tab_models" class="fe-search-ai-change-model-link">
+								<?php esc_html_e( 'Change Model', 'fe-search-ai' ); ?> &raquo;
+							</a>
+						</p>
+					<?php endif; ?>
+					<?php if ( 'cohere' === $provider_key ) : ?>
+						<p class="description">
+							<?php esc_html_e( 'Trial keys are free but rate-limited and not licensed for commercial use.', 'fe-search-ai' ); ?>
+							<?php
+							self::render_help_icon(
+								__( 'Cohere Trial keys can be used for evaluation at no cost, but they have rate limits and are not licensed for commercial use. Please obtain a Production key for commercial purposes.', 'fe-search-ai' ),
+								'https://dashboard.cohere.com/welcome/login?redirect_uri=%2Fapi-keys'
+							);
+							?>
+						</p>
+					<?php endif; ?>
+				</div>
+				<?php
+				self::render_provider_row_end();
+			endforeach;
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+			// Hook name is properly prefixed with fe_search_ai_.
+			do_action( 'fe_search_ai_api_keys_table_rows', $this );
+			?>
+		</div>
 		
 		<?php if ( ! class_exists( '\\FESearchAI\\Pro\\Admin\\FE_Search_AI_Pro_Settings' ) ) : ?>
 			<p class="description" style="text-align: left; margin-top: 10px;">
@@ -1182,36 +1586,6 @@ class FE_Search_AI_Settings {
 		// Hook name is properly prefixed with fe_search_ai_.
 		// Allow Pro version to add additional provider rows
 		do_action( 'fe_search_ai_after_api_key_fields', $this );
-		?>
-
-		<?php
-		$encryption_key_source = '';
-		if ( defined( 'FE_SEARCH_AI_ENCRYPTION_KEY' ) && ! empty( FE_SEARCH_AI_ENCRYPTION_KEY ) ) {
-			$encryption_key_source = 'FE_SEARCH_AI_ENCRYPTION_KEY';
-		} elseif ( defined( 'FE_AI_SEARCH_ENCRYPTION_KEY' ) && ! empty( FE_AI_SEARCH_ENCRYPTION_KEY ) ) {
-			$encryption_key_source = 'FE_AI_SEARCH_ENCRYPTION_KEY';
-		}
-		?>
-		<p class="description">
-			<?php if ( '' !== $encryption_key_source ) : ?>
-				<?php
-				printf(
-					/* translators: %s: The wp-config.php constant name wrapped in code tags. */
-					wp_kses_post( __( 'API keys are encrypted using the %s constant and stored in the database.', 'fe-search-ai' ) ),
-					'<code>' . esc_html( $encryption_key_source ) . '</code>'
-				);
-				?>
-			<?php else : ?>
-				<?php
-				printf(
-					/* translators: %s: The wp-config.php constant name wrapped in code tags. */
-					wp_kses_post( __( 'API keys are encrypted using WordPress\'s AUTH_KEY and stored in the database. Please re-save your API keys if WordPress salts are rotated. Define the %s constant in wp-config.php to take priority and stay unaffected by salt rotation.', 'fe-search-ai' ) ),
-					'<code>FE_SEARCH_AI_ENCRYPTION_KEY</code>'
-				);
-				?>
-			<?php endif; ?>
-		</p>
-		<?php
 	}
 
 	/**
@@ -1233,7 +1607,7 @@ class FE_Search_AI_Settings {
 		$post_types          = get_post_types( [ 'public' => true ], 'objects' );
 		$excluded_post_types = [ 'attachment' ];
 
-		$string = __( 'Select the post types to target for AI search and the related data to include in chunk data passed to AI. If no items are checked under "include in Chunk Data" for a post type, that post type will be skipped during synchronization.', 'fe-search-ai' );
+		$string = __( 'Select the post types to target for AI search and the related data to include in the post fragments (chunk data) passed to AI. If no items are checked under "include in Chunk Data" for a post type, that post type will be skipped during synchronization.', 'fe-search-ai' );
 		echo '<p class="description">' . wp_kses_post( $string ) . '</p>';
 		echo '<div id="fe_search_ai_sync_options_accordion" class="fe-search-ai-accordion-wrapper">';
 
@@ -1466,26 +1840,26 @@ class FE_Search_AI_Settings {
 				if ( $last_sync ) {
 					printf(
 						'<strong>%s:</strong> %s<br>',
-						esc_html__( 'Last Bulk Sync', 'fe-search-ai' ),
+						esc_html__( 'Last Rebuilt', 'fe-search-ai' ),
 						esc_html( wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $last_sync ) )
 					);
 				}
 				if ( $last_realtime_sync ) {
 					printf(
 						'<strong>%s:</strong> %s<br>',
-						esc_html__( 'Last Realtime Sync', 'fe-search-ai' ),
+						esc_html__( 'Last Realtime Update', 'fe-search-ai' ),
 						esc_html( wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $last_realtime_sync ) )
 					);
 				}
 				printf(
 					'<strong>%s:</strong> %s %s<br>',
-					esc_html__( 'Indexed Posts', 'fe-search-ai' ),
+					esc_html__( 'Stored Posts', 'fe-search-ai' ),
 					esc_html( $indexed_post_count ),
 					esc_html__( 'posts', 'fe-search-ai' )
 				);
 				printf(
 					'<strong>%s:</strong> %s<br>',
-					esc_html__( 'Vectors', 'fe-search-ai' ),
+					esc_html__( 'Vector Data Count', 'fe-search-ai' ),
 					esc_html( $total_vectors )
 				);
 				printf(
@@ -1541,11 +1915,11 @@ class FE_Search_AI_Settings {
 				?>
 
 				<div class="fe-search-ai-wrapper">
-					<button type="button" id="fe_search_ai_smart_sync" class="button button-primary">
-						<?php esc_html_e( 'Sync Changes (Recommended)', 'fe-search-ai' ); ?>
+					<button type="button" id="fe_search_ai_smart_sync" class="button button-secondary">
+						<?php esc_html_e( 'Apply Changes (Recommended)', 'fe-search-ai' ); ?>
 					</button>
-					<button type="button" id="fe_search_ai_start_sync" class="button button-secondary">
-						<?php esc_html_e( 'Rebuild Index', 'fe-search-ai' ); ?>
+					<button type="button" id="fe_search_ai_start_sync" class="button button-primary">
+						<?php esc_html_e( 'Rebuild Search Data', 'fe-search-ai' ); ?>
 					</button>
 					<button type="button" id="fe_search_ai_cancel_sync" class="button" style="display:none;">
 						<?php esc_html_e( 'Cancel Sync', 'fe-search-ai' ); ?>
@@ -1567,7 +1941,7 @@ class FE_Search_AI_Settings {
 			</div>
 
 			<p class="description">
-				<?php esc_html_e( '"Sync Changes" processes only new, updated, or deleted content. "Rebuild Index" syncs everything from scratch.', 'fe-search-ai' ); ?>
+				<?php esc_html_e( '"Apply Changes" processes only new, updated, or deleted posts. "Rebuild Search Data" rebuilds everything from scratch.', 'fe-search-ai' ); ?>
 			</p>
 		</div>
 		<?php
@@ -1948,10 +2322,11 @@ class FE_Search_AI_Settings {
 		<fieldset>
 			<label>
 				<input type="checkbox" name="fe_search_ai_settings[advanced][contextual_query]" value="1" <?php checked( $is_enabled ); ?>>
-				<?php esc_html_e( 'Expand retrieval queries with conversation context', 'fe-search-ai' ); ?>
+				<?php esc_html_e( 'Expand search terms based on conversation history', 'fe-search-ai' ); ?>
 			</label>
 			<p class="description">
-				<?php esc_html_e( 'When a follow-up question omits the subject (e.g. "Is there a cheaper plan?"), entity terms from recent conversation history are appended to the retrieval query. Enabled by default. The expanded query is used only for search — the AI still receives the original question. When the Pro LLM Query Expansion option is enabled, this serves as the fallback.', 'fe-search-ai' ); ?>
+				<?php esc_html_e( 'For follow-up questions that omit the subject, such as "Is there a cheaper plan?", terms extracted from recent conversation history are added to the search criteria. Enabled by default.', 'fe-search-ai' ); ?>
+				<?php self::render_help_icon( __( 'The expanded search terms are used only for retrieval; the AI still receives the original question. When "AI Query Correction" (Pro) is enabled, this setting serves as the fallback.', 'fe-search-ai' ) ); ?>
 			</p>
 		</fieldset>
 		<?php
@@ -1992,24 +2367,49 @@ class FE_Search_AI_Settings {
 
 		$has_constant = defined( 'FE_SEARCH_AI_YAHOO_APP_ID' );
 		$const_id     = $has_constant ? FE_SEARCH_AI_YAHOO_APP_ID : '';
-		?>
-		<fieldset>
-			<?php if ( $is_php_below_8 ) : ?>
-				<div class="notice notice-warning inline" style="margin-bottom: 1em;">
-					<p>
-						<strong><?php esc_html_e( 'PHP Version Notice', 'fe-search-ai' ); ?></strong><br>
-						<?php
-							printf(
-								/* translators: 1: current PHP version, 2: required PHP version */
-								esc_html__( 'Your server is running PHP %1$s. The built-in TinySegmenter requires PHP %2$s or higher. Please configure the Yahoo! Japanese MA API below for Japanese tokenization.', 'fe-search-ai' ),
-								esc_html( $php_version ),
-								'8.0'
-							);
-						?>
-					</p>
-				</div>
-			<?php endif; ?>
 
+		$uses_external = ( 'yahoo_ma' === $engine );
+		$badges        = [];
+		if ( $uses_external ) {
+			$badges[] = [
+				'type'  => 'inuse',
+				'label' => __( 'External API in use', 'fe-search-ai' ),
+			];
+		} else {
+			$badges[] = [
+				'type'  => 'role',
+				'label' => __( 'Built-in', 'fe-search-ai' ),
+			];
+		}
+
+		self::render_provider_row_start(
+			[
+				'id'     => 'japanese-tokenizer',
+				'name'   => __( 'Japanese Tokenizer', 'fe-search-ai' ),
+				'model'  => $engines[ $engine ] ?? $engine,
+				'badges' => $badges,
+				'open'   => false,
+			]
+		);
+		?>
+		<?php if ( $is_php_below_8 ) : ?>
+			<div class="notice notice-warning inline" style="margin-bottom: 1em;">
+				<p>
+					<strong><?php esc_html_e( 'PHP Version Notice', 'fe-search-ai' ); ?></strong><br>
+					<?php
+						printf(
+							/* translators: 1: current PHP version, 2: required PHP version */
+							esc_html__( 'Your server is running PHP %1$s. The built-in TinySegmenter requires PHP %2$s or higher. Please configure the Yahoo! Japanese MA API below for Japanese tokenization.', 'fe-search-ai' ),
+							esc_html( $php_version ),
+							'8.0'
+						);
+					?>
+				</p>
+			</div>
+		<?php endif; ?>
+
+		<div class="fe-search-ai-field-row">
+			<label for="fe_search_ai_japanese_tokenizer_engine"><?php esc_html_e( 'Tokenizer engine', 'fe-search-ai' ); ?></label>
 			<select id="fe_search_ai_japanese_tokenizer_engine" name="fe_search_ai_settings[tokenizer][ja][engine]" <?php disabled( $is_php_below_8 ); ?>>
 				<?php foreach ( $engines as $key => $label ) : ?>
 					<option value="<?php echo esc_attr( $key ); ?>" <?php selected( $engine, $key ); ?> <?php disabled( $is_php_below_8 && 'tinysegmenter' === $key ); ?>>
@@ -2021,42 +2421,52 @@ class FE_Search_AI_Settings {
 				<?php endforeach; ?>
 			</select>
 			<p class="description">
-				<?php esc_html_e( 'Select the tokenizer used for Japanese keyword extraction in indexing and search.', 'fe-search-ai' ); ?><br>
-				<?php echo wp_kses_post( __( '<strong>Note:</strong> Not used when using vector database.', 'fe-search-ai' ) ); ?>
+				<?php esc_html_e( 'Not used when a vector database is active.', 'fe-search-ai' ); ?>
+				<?php
+				self::render_help_icon(
+					__( 'The tokenizer is used for Japanese keyword extraction in indexing and search. The Yahoo! Japanese MA API improves accuracy but sends content text to an external API. Rebuild the index in the Data tab after changing this setting.', 'fe-search-ai' ),
+					'https://firstelementjp.github.io/fe-search-ai/#/'
+				);
+				?>
 			</p>
+		</div>
 
-			<div style="margin-top:1em;">
-				<label for="fe_search_ai_yahoo_app_id">
-					<?php esc_html_e( 'Yahoo! App ID (optional)', 'fe-search-ai' ); ?>
-				</label>
-				<input
-					id="fe_search_ai_yahoo_app_id"
-					type="password"
-					name="fe_search_ai_settings[tokenizer][ja][yahoo_id]"
-					value="<?php echo esc_attr( $yahoo_id ); ?>"
-					class="regular-text"
-				>
-				<p class="description">
-					<?php esc_html_e( 'Used when the Yahoo! Japanese MA API is selected. This value is stored in the plugin settings.', 'fe-search-ai' ); ?>
-					<a href="https://developer.yahoo.co.jp/sitemap/" target="_blank" rel="noopener noreferrer">
-						<?php esc_html_e( 'Get your App ID', 'fe-search-ai' ); ?> &raquo;
-					</a><br>
-					<?php if ( $has_constant ) : ?>
-						<?php
-							printf(
-								/* translators: 1: constant name, 2: truncated value */
-								esc_html__( '%1$s is defined in wp-config.php and will be used with priority over this field. (Current constant starts with: %2$s)', 'fe-search-ai' ),
-								'FE_SEARCH_AI_YAHOO_APP_ID',
-								esc_html( mb_substr( $const_id, 0, 8 ) )
-							);
-						?>
-					<?php else : ?>
-						<?php esc_html_e( 'If you also define FE_SEARCH_AI_YAHOO_APP_ID in wp-config.php, that constant will override this field.', 'fe-search-ai' ); ?>
-					<?php endif; ?>
-				</p>
-			</div>
-		</fieldset>
+		<div class="fe-search-ai-field-row">
+			<label for="fe_search_ai_yahoo_app_id">
+				<?php esc_html_e( 'Yahoo! App ID (optional)', 'fe-search-ai' ); ?>
+			</label>
+			<input
+				id="fe_search_ai_yahoo_app_id"
+				type="password"
+				name="fe_search_ai_settings[tokenizer][ja][yahoo_id]"
+				value="<?php echo esc_attr( $yahoo_id ); ?>"
+				class="regular-text"
+			>
+			<p class="description">
+				<?php esc_html_e( 'Required only when the Yahoo! Japanese MA API is selected.', 'fe-search-ai' ); ?>
+				<a href="https://developer.yahoo.co.jp/sitemap/" target="_blank" rel="noopener noreferrer">
+					<?php esc_html_e( 'Get your App ID', 'fe-search-ai' ); ?> &raquo;
+				</a>
+				<?php
+				if ( $has_constant ) {
+					self::render_help_icon(
+						sprintf(
+							/* translators: 1: constant name, 2: first characters of the constant value */
+							__( '%1$s is defined in wp-config.php and will be used with priority over this field. (Current constant starts with: %2$s)', 'fe-search-ai' ),
+							'FE_SEARCH_AI_YAHOO_APP_ID',
+							mb_substr( $const_id, 0, 8 )
+						)
+					);
+				} else {
+					self::render_help_icon(
+						__( 'If you define FE_SEARCH_AI_YAHOO_APP_ID in wp-config.php, that constant overrides this field.', 'fe-search-ai' )
+					);
+				}
+				?>
+			</p>
+		</div>
 		<?php
+		self::render_provider_row_end();
 	}
 
 	/**
@@ -2363,54 +2773,57 @@ class FE_Search_AI_Settings {
 	}
 
 	/**
-	 * Renders the input field for limiting sync to specific post IDs.
+	 * Renders the include/exclude filter for specific post IDs.
 	 *
-	 * When any IDs are provided here, general post-type based sync rules
-	 * are ignored and only the specified posts are synchronized.
+	 * The unified control stores values in the legacy include/exclude keys so
+	 * existing sync logic and integrations continue to read the same format.
 	 *
-	 * @since 0.9.0
+	 * @since 1.6.0
 	 * @return void
 	 */
-	public function include_post_ids_field_html() {
+	public function post_id_filter_field_html() {
 		$sync_options = $this->options['sync'] ?? [];
-		$ids          = $sync_options['include']['ids'] ?? '';
-		?>
-		<input
-			type="text"
-			name="fe_search_ai_settings[sync][include][ids]"
-			value="<?php echo esc_attr( $ids ); ?>"
-			class="regular-text"
-		>
-		<p class="description">
-			<?php echo wp_kses_post( __( 'If you want to sync only certain posts, enter the post IDs separated by commas (e.g. 10, 25, 103).<br><strong>Note:</strong> When you enter post IDs here, only those posts are prioritized as sync targets. The per-post-type “Sync Targets” settings (which metadata to include, etc.) are still applied.', 'fe-search-ai' ) ); ?>
-		</p>
-		<?php
-	}
+		$raw_include  = $sync_options['include'] ?? [];
+		$raw_exclude  = $sync_options['exclude'] ?? [];
 
-	/**
-	 * Renders the input field for excluding specific post IDs from sync.
-	 *
-	 * Posts whose IDs are entered here will be skipped even if they match
-	 * the post-type based inclusion rules.
-	 *
-	 * @since 0.9.0
-	 * @return void
-	 */
-	public function exclude_post_ids_field_html() {
-		$sync_options = $this->options['sync'] ?? [];
-		$ids          = $sync_options['exclude']['ids'] ?? '';
+		if ( ! is_array( $raw_include ) ) {
+			$raw_include = [ 'ids' => $raw_include ];
+		}
+		if ( ! is_array( $raw_exclude ) ) {
+			$raw_exclude = [ 'ids' => $raw_exclude ];
+		}
+
+		$include_ids = (string) ( $raw_include['ids'] ?? '' );
+		$exclude_ids = (string) ( $raw_exclude['ids'] ?? '' );
+		$behavior    = '' !== trim( $include_ids ) ? 'include' : 'exclude';
+		if ( '' === trim( $include_ids ) && '' === trim( $exclude_ids ) ) {
+			$behavior = 'include';
+		}
+		$ids = 'include' === $behavior ? $include_ids : $exclude_ids;
 		?>
-		<input
-			type="text"
-			name="fe_search_ai_settings[sync][exclude][ids]"
-			value="<?php echo esc_attr( $ids ); ?>"
-			class="regular-text"
-		>
-		<p class="description">
-			<?php
-			esc_html_e( 'If you want to exclude posts from synchronization, enter the post IDs separated by commas (e.g., 15, 30).', 'fe-search-ai' );
-			?>
-		</p>
+		<fieldset>
+			<div style="margin-bottom: 0.5em;">
+				<label style="margin-right: 1em;">
+					<input type="radio" name="fe_search_ai_settings[sync][post_id_filter][behavior]" value="include" <?php checked( $behavior, 'include' ); ?>>
+					<?php esc_html_e( 'Include only specified post IDs', 'fe-search-ai' ); ?>
+				</label>
+				<label>
+					<input type="radio" name="fe_search_ai_settings[sync][post_id_filter][behavior]" value="exclude" <?php checked( $behavior, 'exclude' ); ?>>
+					<?php esc_html_e( 'Exclude specified post IDs', 'fe-search-ai' ); ?>
+				</label>
+			</div>
+			<input
+				type="text"
+				name="fe_search_ai_settings[sync][post_id_filter][ids]"
+				value="<?php echo esc_attr( $ids ); ?>"
+				class="regular-text"
+				placeholder="<?php esc_attr_e( 'e.g.', 'fe-search-ai' ); ?> 10,25,103"
+			>
+			<p class="description">
+				<?php esc_html_e( 'Comma-separated post IDs. Leave empty to disable this filter.', 'fe-search-ai' ); ?>
+				<?php esc_html_e( 'When including posts, only those posts are synchronized; the per-post-type Search Targets settings still control which metadata is included.', 'fe-search-ai' ); ?>
+			</p>
+		</fieldset>
 		<?php
 	}
 
@@ -2437,8 +2850,8 @@ class FE_Search_AI_Settings {
 		<?php esc_html_e( 'posts', 'fe-search-ai' ); ?>
 		<p class="description">
 			<?php
-			$string1 = __( 'Limits the number of posts to be synchronized to the specified number, starting from the most recent.', 'fe-search-ai' );
-			$string2 = __( 'Set this if you are trying to synchronize on a trial basis or want to reduce API costs.<br><strong>-1</strong> will synchronize all eligible posts.', 'fe-search-ai' );
+			$string1 = __( 'Limits the number of posts included in the search data to the specified number, starting from the most recent.', 'fe-search-ai' );
+			$string2 = __( 'Set this when testing generation or to reduce API costs.<br><strong>-1</strong> will include all eligible posts.', 'fe-search-ai' );
 			echo wp_kses_post( $string1 . $string2 );
 			?>
 		</p>
@@ -2808,7 +3221,7 @@ class FE_Search_AI_Settings {
 		$new_input['provider']['cohere_key']    = $this->sanitize_encrypted_secret( $input['provider']['cohere_key'] ?? '', $new_input['provider']['cohere_key'] ?? '' );
 		$new_input['provider']['embedding']     = sanitize_key( $input['provider']['embedding'] ?? 'openai' );
 		$new_input['provider']['chat']          = sanitize_key( $input['provider']['chat'] ?? 'openai' );
-		$new_input['provider']['rerank']        = sanitize_key( $input['provider']['rerank'] ?? 'cohere' );
+		$new_input['provider']['rerank']        = sanitize_key( $input['provider']['rerank'] ?? ( $new_input['provider']['rerank'] ?? 'cohere' ) );
 
 		// OpenAI-Compatible key (stored in Free version settings).
 		$new_input['provider']['openai_compatible_key'] = $this->sanitize_encrypted_secret( $input['provider']['openai_compatible_key'] ?? '', $new_input['provider']['openai_compatible_key'] ?? '' );
@@ -2829,6 +3242,13 @@ class FE_Search_AI_Settings {
 			$hybrid_candidate_limit = 200;
 		}
 
+		$candidate_limit = absint( $rerank_input['candidate_limit'] ?? ( $existing_rerank['candidate_limit'] ?? 50 ) );
+		if ( $candidate_limit < 10 ) {
+			$candidate_limit = 10;
+		} elseif ( $candidate_limit > 200 ) {
+			$candidate_limit = 200;
+		}
+
 		$keyword_initial_k = absint( $rerank_input['keyword_initial_k'] ?? ( $existing_rerank['keyword_initial_k'] ?? 100 ) );
 		if ( $keyword_initial_k < 5 ) {
 			$keyword_initial_k = 5;
@@ -2841,6 +3261,7 @@ class FE_Search_AI_Settings {
 		$new_input['rerank']['initial_k']              = absint( $rerank_input['initial_k'] ?? ( $existing_rerank['initial_k'] ?? 50 ) );
 		$new_input['rerank']['keyword_initial_k']      = $keyword_initial_k;
 		$new_input['rerank']['hybrid_candidate_limit'] = $hybrid_candidate_limit;
+		$new_input['rerank']['candidate_limit']        = $candidate_limit;
 		$new_input['rerank']['timeout_sec']            = absint( $rerank_input['timeout_sec'] ?? ( $existing_rerank['timeout_sec'] ?? 15 ) );
 		$new_input['rerank']['model']                  = 'rerank-v3.5';
 
@@ -2879,18 +3300,33 @@ class FE_Search_AI_Settings {
 		$new_input['sync']['import_sync']   = ! empty( $sync_input['import_sync'] );
 		// Per-post-type targets (post types, taxonomies, custom fields).
 		$new_input['sync']['targets'] = $this->sanitize_sync_targets( $sync_input['targets'] ?? [] );
-		// Normalize include / exclude to arrays before accessing ['ids'] to avoid TypeError
-		$raw_include = $sync_input['include'] ?? [];
-		if ( ! is_array( $raw_include ) ) {
-			$raw_include = [ 'ids' => $raw_include ];
+		// The settings UI submits a unified post ID filter. Keep writing the legacy
+		// include/exclude keys because sync logic and external integrations read them.
+		$raw_post_id_filter = $sync_input['post_id_filter'] ?? null;
+		if ( is_array( $raw_post_id_filter ) ) {
+			$post_id_behavior = in_array( $raw_post_id_filter['behavior'] ?? '', [ 'include', 'exclude' ], true ) ? $raw_post_id_filter['behavior'] : 'include';
+			$post_ids         = $this->sanitize_numeric_string( $raw_post_id_filter['ids'] ?? '' );
+
+			if ( 'exclude' === $post_id_behavior ) {
+				$new_input['sync']['include']['ids'] = '';
+				$new_input['sync']['exclude']['ids'] = $post_ids;
+			} else {
+				$new_input['sync']['include']['ids'] = $post_ids;
+				$new_input['sync']['exclude']['ids'] = '';
+			}
+		} else {
+			// Preserve support for legacy form submissions that still send separate fields.
+			$raw_include = $sync_input['include'] ?? [];
+			if ( ! is_array( $raw_include ) ) {
+				$raw_include = [ 'ids' => $raw_include ];
+			}
+			$raw_exclude = $sync_input['exclude'] ?? [];
+			if ( ! is_array( $raw_exclude ) ) {
+				$raw_exclude = [ 'ids' => $raw_exclude ];
+			}
+			$new_input['sync']['include']['ids'] = $this->sanitize_numeric_string( $raw_include['ids'] ?? '' );
+			$new_input['sync']['exclude']['ids'] = $this->sanitize_numeric_string( $raw_exclude['ids'] ?? '' );
 		}
-		$raw_exclude = $sync_input['exclude'] ?? [];
-		if ( ! is_array( $raw_exclude ) ) {
-			$raw_exclude = [ 'ids' => $raw_exclude ];
-		}
-		// Include and exclude IDs are stored in the sync settings.
-		$new_input['sync']['include']['ids'] = $this->sanitize_numeric_string( $raw_include['ids'] ?? '' );
-		$new_input['sync']['exclude']['ids'] = $this->sanitize_numeric_string( $raw_exclude['ids'] ?? '' );
 
 		// Vector Store / Qdrant (Free)
 		$existing_vector = $new_input['vector'] ?? [];
@@ -3339,7 +3775,8 @@ class FE_Search_AI_Settings {
 				<?php esc_html_e( 'Use the current page as chat context', 'fe-search-ai' ); ?>
 			</label>
 			<p class="description">
-				<?php esc_html_e( 'When enabled, a "viewing" chip appears in the chat window on single posts and pages. The page content is prioritized as context so questions like "how much is this?" are answered for the page being viewed. Visitors can remove the chip to exclude the page from context.', 'fe-search-ai' ); ?>
+				<?php esc_html_e( 'When enabled, a "viewing" chip appears in the chat window on single posts and pages. Visitors can remove the chip to exclude the page from context.', 'fe-search-ai' ); ?>
+				<?php self::render_help_icon( __( 'The page content is prioritized as context so questions like "how much is this?" are answered for the page being viewed.', 'fe-search-ai' ) ); ?>
 			</p>
 		</fieldset>
 		<?php
