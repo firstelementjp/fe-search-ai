@@ -600,7 +600,7 @@ class FE_Search_AI_Settings {
 		// ------------------
 		add_settings_section( 'fe_search_ai_search_section', __( 'Search Behavior', 'fe-search-ai' ), null, $page_slug );
 		add_settings_field( 'fe_search_ai_hybrid_search', __( 'Hybrid Search', 'fe-search-ai' ), [ $this, 'hybrid_search_field_html' ], $page_slug, 'fe_search_ai_search_section' );
-		add_settings_field( 'fe_search_ai_contextual_query', __( 'Contextual Query Expansion', 'fe-search-ai' ), [ $this, 'contextual_query_field_html' ], $page_slug, 'fe_search_ai_search_section' );
+		add_settings_field( 'fe_search_ai_contextual_query', __( 'Search Term Expansion', 'fe-search-ai' ), [ $this, 'contextual_query_field_html' ], $page_slug, 'fe_search_ai_search_section' );
 
 		// Reranker Tuning Section
 		add_settings_section( 'fe_search_ai_rerank_section', __( 'Reranker Tuning', 'fe-search-ai' ), null, $page_slug );
@@ -2322,10 +2322,11 @@ class FE_Search_AI_Settings {
 		<fieldset>
 			<label>
 				<input type="checkbox" name="fe_search_ai_settings[advanced][contextual_query]" value="1" <?php checked( $is_enabled ); ?>>
-				<?php esc_html_e( 'Expand retrieval queries with conversation context', 'fe-search-ai' ); ?>
+				<?php esc_html_e( 'Expand search terms based on conversation history', 'fe-search-ai' ); ?>
 			</label>
 			<p class="description">
-				<?php esc_html_e( 'When a follow-up question omits the subject (e.g. "Is there a cheaper plan?"), entity terms from recent conversation history are appended to the retrieval query. Enabled by default. The expanded query is used only for search — the AI still receives the original question. When the Pro LLM Query Expansion option is enabled, this serves as the fallback.', 'fe-search-ai' ); ?>
+				<?php esc_html_e( 'For follow-up questions that omit the subject, such as "Is there a cheaper plan?", terms extracted from recent conversation history are added to the search criteria. Enabled by default.', 'fe-search-ai' ); ?>
+				<?php self::render_help_icon( __( 'The expanded search terms are used only for retrieval; the AI still receives the original question. When "AI Query Correction" (Pro) is enabled, this setting serves as the fallback.', 'fe-search-ai' ) ); ?>
 			</p>
 		</fieldset>
 		<?php
