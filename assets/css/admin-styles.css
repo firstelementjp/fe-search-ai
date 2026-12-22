@@ -438,8 +438,79 @@ a.nav-tab:last-of-type {
 	}
 }
 
+/* ==========================================================================
+   Search Targets accordion (Data tab)
+   Visual style matches the expandable rows on the Providers tab, while the
+   markup keeps the checkbox-in-header accordion structure.
+   ========================================================================== */
+
+#fe_search_ai_sync_options_accordion {
+	max-width: 860px;
+	margin-top: 8px;
+}
+
+#fe_search_ai_sync_options_accordion .post-type-accordion-item {
+	border: 1px solid #dcdcde;
+	border-radius: 4px;
+	margin-bottom: 6px;
+	background: #fff;
+}
+
+#fe_search_ai_sync_options_accordion .post-type-accordion-item:has(.accordion-title.is-open) {
+	border-color: #8c8f94;
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+#fe_search_ai_sync_options_accordion .accordion-title {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 8px 12px;
+	margin: 0;
+	border: none;
+	background: transparent;
+	border-radius: 4px;
+	font-size: 14px;
+}
+
+#fe_search_ai_sync_options_accordion .post-type-accordion-item:has(.accordion-title.is-open) .accordion-title {
+	border-radius: 4px 4px 0 0;
+}
+
+#fe_search_ai_sync_options_accordion .accordion-title:hover {
+	background: #f6f7f7;
+}
+
+/* Left-side disclosure arrow, matching the Providers tab rows. */
+#fe_search_ai_sync_options_accordion .accordion-title::after {
+	content: none;
+}
+
+#fe_search_ai_sync_options_accordion .accordion-title::before {
+	content: '▸';
+	color: #787c82;
+	font-size: 12px;
+	width: 12px;
+	flex: none;
+}
+
+#fe_search_ai_sync_options_accordion .accordion-title.is-open::before {
+	content: '▾';
+}
+
+#fe_search_ai_sync_options_accordion .accordion-content {
+	border: none;
+	background: #f9f9f9;
+	border-radius: 0 0 3px 3px;
+}
+
 #fe_search_ai_sync_options_accordion .accordion-inner {
-	padding: 15px 5px;
+	padding: 16px 20px 18px 34px;
+	border-top: none;
+}
+
+#fe_search_ai_sync_options_accordion .accordion-content > fieldset {
+	padding: 0;
 }
 
 #fe_search_ai_prompt_accordion .accordion-inner {
