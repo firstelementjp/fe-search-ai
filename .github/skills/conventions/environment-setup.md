@@ -364,11 +364,12 @@ Ensure `.gitignore` excludes:
 
 1. Update version in `fe-search-ai.php`
 2. Update `readme.txt`
-3. Run `./test-release.sh`
-4. Commit changes
-5. Create tag: `git tag v0.9.0`
-6. Push tag: `git push origin v0.9.0`
-7. GitHub Actions will auto-deploy
+3. Prepare the required GitHub Release body in `.github/release-notes/<tag>.md`
+4. Run `./test-release.sh`
+5. Commit changes
+6. Create tag: `git tag v0.9.0`
+7. Push tag: `git push origin v0.9.0`
+8. GitHub Actions will auto-deploy
 
 ### Manual Deployment
 

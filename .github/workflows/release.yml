@@ -23,6 +23,19 @@ jobs:
               with:
                   fetch-depth: 0
 
+            - name: Validate release notes
+              run: |
+                  NOTES_FILE=".github/release-notes/${GITHUB_REF_NAME}.md"
+                  if [ ! -f "${NOTES_FILE}" ]; then
+                      echo "ERROR: Release notes file not found: ${NOTES_FILE}"
+                      echo "Create it during release preparation. The workflow prepends it to GitHub-generated release notes."
+                      exit 1
+                  fi
+                  if [ ! -s "${NOTES_FILE}" ]; then
+                      echo "ERROR: Release notes file is empty: ${NOTES_FILE}"
+                      exit 1
+                  fi
+
             - name: Setup PHP
               uses: shivammathur/setup-php@2.40.0
               with:
@@ -147,6 +160,7 @@ jobs:
               uses: softprops/action-gh-release@v3
               with:
                   files: ${{ steps.create_zip.outputs.zip_file }}
+                  body_path: .github/release-notes/${{ github.ref_name }}.md
                   generate_release_notes: true
                   draft: false
                   prerelease: false

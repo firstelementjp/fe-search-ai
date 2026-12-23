@@ -202,6 +202,7 @@ When preparing a release, update the canonical versioned files:
 - `readme.txt` `Stable tag` and changelog section
 - `README.md` version badge and recent highlights if behavior changed
 - `docs/changes.md` and `docs/ja/changes.md`
+- `.github/release-notes/<tag>.md` English GitHub Release body (required; the release workflow prepends it to generated notes and fails when missing or empty)
 - `SECURITY.md` supported versions table
 - `docs/README.md` current release and highlights
 - `AGENT.md` and `.github/skills/SKILL.md` when architecture or troubleshooting guidance changes
@@ -228,7 +229,7 @@ Notes:
 ## GitHub Actions Workflows
 
 - **ci.yml**: Code quality checks (push/PR)
-- **release.yml**: Release ZIP creation and GitHub Release (tags), plus WordPress.org SVN deploy
+- **release.yml**: Release ZIP creation and GitHub Release (tags), combining `.github/release-notes/<tag>.md` with auto-generated notes, plus WordPress.org SVN deploy
 - **dependency-review.yml**: Dependency vulnerability checks (PR)
 - **deploy-staging.yml**: Staging/production deployment (optional, requires server)
 
