@@ -266,206 +266,90 @@ msgstr "Pro 版でできること:"
 msgid "Providers"
 msgstr "プロバイダー"
 
-#: includes/admin/class-fe-search-ai-license-settings.php:122
-msgid "Support for additional AI providers such as DeepSeek and Qwen (planned)"
-msgstr "DeepSeek や Qwen（実装予定） など、追加の AI プロバイダーに対応"
-
-#: includes/admin/class-fe-search-ai-license-settings.php:124
-msgid "Configurable custom endpoints"
-msgstr "カスタムエンドポイントの設定が可能"
-
-#: includes/admin/class-fe-search-ai-license-settings.php:126
-msgid "Connect to OSS-based providers such as local LLMs (LocalAI, Llama) and BGE-based embedding models"
-msgstr "LocalAI や Llama などのローカル LLM、BGE 系の埋め込みモデルなど、OSS ベースのプロバイダーへの接続が可能"
-
-#: includes/admin/class-fe-search-ai-license-settings.php:130
-msgid "Failover feature (planned)"
-msgstr "フェイルオーバー機能（実装予定）"
-
-#: includes/admin/class-fe-search-ai-license-settings.php:132
-msgid "Automatically route requests to another provider when the primary AI provider is unavailable"
-msgstr "メインの AI プロバイダーが利用できない場合に、自動で別のプロバイダーへルーティング"
-
-#: includes/admin/class-fe-search-ai-license-settings.php:139
+#: includes/admin/class-fe-search-ai-license-settings.php:144
 #: includes/admin/class-fe-search-ai-settings.php:138
 msgid "Models"
 msgstr "モデル"
 
-#: includes/admin/class-fe-search-ai-license-settings.php:141
-msgid "Choose which model to use for each AI provider"
-msgstr "各 AI プロバイダーごとに、利用するモデルを選択可能"
-
-#: includes/admin/class-fe-search-ai-license-settings.php:143
-msgid "For each provider, choose models that fit your needs, from the latest GPT, Gemini, and Claude Sonnet models to lightweight, cost-efficient options"
-msgstr "各プロバイダーについて、最新のGPT、Gemini、Claude Sonnetモデルから軽量でコスト効率の高いオプションまで、ニーズに合ったモデルを選択してください。"
-
-#: includes/admin/class-fe-search-ai-license-settings.php:144
-msgid "Add and select embedding models as well"
-msgstr "埋め込み（Embedding）モデルも追加・選択可能"
-
-#: includes/admin/class-fe-search-ai-license-settings.php:151
+#: includes/admin/class-fe-search-ai-license-settings.php:186
 #: includes/admin/class-fe-search-ai-settings.php:142
 msgid "Data"
 msgstr "データ"
 
-#: includes/admin/class-fe-search-ai-license-settings.php:153
-msgid "Add custom fields to the search index"
-msgstr "カスタムフィールドを検索インデックスに追加可能"
-
-#: includes/admin/class-fe-search-ai-license-settings.php:154
-msgid "Edit stop words"
-msgstr "ストップワードの編集機能"
-
-#: includes/admin/class-fe-search-ai-license-settings.php:156
-msgid "Exclude noisy terms to improve search accuracy"
-msgstr "ノイズとなる語句を除外して、検索精度を向上"
-
-#: includes/admin/class-fe-search-ai-license-settings.php:163
+#: includes/admin/class-fe-search-ai-license-settings.php:197
 #: includes/admin/class-fe-search-ai-settings.php:140
 msgid "Prompts"
 msgstr "プロンプト"
 
-#: includes/admin/class-fe-search-ai-license-settings.php:165
-msgid "Configure custom prompts for each AI provider"
-msgstr "AI プロバイダー別に、カスタムプロンプトを設定可能"
-
-#: includes/admin/class-fe-search-ai-license-settings.php:170
+#: includes/admin/class-fe-search-ai-license-settings.php:208
 #: includes/admin/class-fe-search-ai-settings.php:143
 msgid "Display"
 msgstr "表示"
 
-#: includes/admin/class-fe-search-ai-license-settings.php:172
-msgid "Configure a dedicated page for full-screen chat view"
-msgstr "チャット全画面表示用ページを設定可能"
-
-#: includes/admin/class-fe-search-ai-license-settings.php:174
-msgid "User consent opt-in feature"
-msgstr "ユーザー同意のオプトイン機能"
-
-#: includes/admin/class-fe-search-ai-license-settings.php:176
-msgid "Collect consent to Terms of Use and Privacy Policy directly in the chat"
-msgstr "利用規約・プライバシーポリシーへの同意をチャット内で取得可能"
-
-#: includes/admin/class-fe-search-ai-license-settings.php:183
+#: includes/admin/class-fe-search-ai-license-settings.php:233
 #: includes/admin/class-fe-search-ai-settings.php:146
 msgid "Security"
 msgstr "セキュリティ"
 
-#: includes/admin/class-fe-search-ai-license-settings.php:186
-msgid "Edit blocked words"
-msgstr "禁止ワードの編集機能"
-
-#: includes/admin/class-fe-search-ai-license-settings.php:188
-msgid "Mask specific words and add extra protection against prompt injection"
-msgstr "特定ワードのマスクや、追加のプロンプトインジェクション対策に利用可能"
-
-#: includes/admin/class-fe-search-ai-license-settings.php:192
-msgid "API usage limits (rate limiting)"
-msgstr "API 利用制限（レートリミット）"
-
-#: includes/admin/class-fe-search-ai-license-settings.php:194
-msgid "Limit the number of requests per IP address per hour"
-msgstr "IP ごとの 1 時間あたりの利用回数制限"
-
-#: includes/admin/class-fe-search-ai-license-settings.php:195
-msgid "Limit the total number of requests per site per day"
-msgstr "サイト全体の 1 日あたりの利用回数制限"
-
-#: includes/admin/class-fe-search-ai-license-settings.php:196
-msgid "Configure thresholds for sending notifications to administrators"
-msgstr "管理者への通知を送る閾値の設定"
-
-#: includes/admin/class-fe-search-ai-license-settings.php:197
-msgid "Configure notification email addresses"
-msgstr "通知先メールアドレスの設定"
-
-#: includes/admin/class-fe-search-ai-license-settings.php:204
+#: includes/admin/class-fe-search-ai-license-settings.php:251
 #: includes/admin/class-fe-search-ai-settings.php:148
 msgid "Advanced settings"
 msgstr "詳細設定"
 
-#: includes/admin/class-fe-search-ai-license-settings.php:207
-msgid "MCP server feature"
-msgstr "MCP サーバー機能"
-
-#: includes/admin/class-fe-search-ai-license-settings.php:209
-msgid "Provide a set of tools for AI agents to use"
-msgstr "AI エージェントが利用できるツール一式を提供"
-
-#: includes/admin/class-fe-search-ai-license-settings.php:213
-msgid "API token management"
-msgstr "API トークン管理"
-
-#: includes/admin/class-fe-search-ai-license-settings.php:215
-msgid "Enable use from external clients such as headless CMS or mobile apps"
-msgstr "ヘッドレス CMS やモバイルアプリなど、外部クライアントからの利用に対応"
-
-#: includes/admin/class-fe-search-ai-license-settings.php:219
-msgid "Detailed logging"
-msgstr "詳細なログ機能"
-
-#: includes/admin/class-fe-search-ai-license-settings.php:221
-msgid "Log not only API communication but also AI responses and user feedback"
-msgstr "API との通信に加え、AI からの回答内容やユーザーの評価も記録"
-
-#: includes/admin/class-fe-search-ai-license-settings.php:222
-msgid "Provide a log viewer with list view, filtering, and CSV export"
-msgstr "一覧表示・絞り込み・CSV出力できるログビューアを提供"
-
-#: includes/admin/class-fe-search-ai-license-settings.php:236
+#: includes/admin/class-fe-search-ai-license-settings.php:282
 msgid "View FE Search AI Pro Details"
 msgstr "FE Search AI Pro を詳しくみる"
 
-#: includes/admin/class-fe-search-ai-license-settings.php:252
+#: includes/admin/class-fe-search-ai-license-settings.php:298
 msgid "License Activation"
 msgstr "ライセンスを有効化"
 
-#: includes/admin/class-fe-search-ai-license-settings.php:259
+#: includes/admin/class-fe-search-ai-license-settings.php:305
 msgid "Pro License Key"
 msgstr "Pro ライセンスキー"
 
-#: includes/admin/class-fe-search-ai-license-settings.php:298
+#: includes/admin/class-fe-search-ai-license-settings.php:344
 #: assets/js/admin-scripts.js:950
 msgid "Show"
 msgstr "表示"
 
-#: includes/admin/class-fe-search-ai-license-settings.php:303
+#: includes/admin/class-fe-search-ai-license-settings.php:349
 msgid "Deactivate"
 msgstr "無効化"
 
-#: includes/admin/class-fe-search-ai-license-settings.php:305
+#: includes/admin/class-fe-search-ai-license-settings.php:351
 msgid "The license is valid."
 msgstr "ライセンスは有効です。"
 
 #. translators: 1: expiration date, 2: remaining days
-#: includes/admin/class-fe-search-ai-license-settings.php:335
+#: includes/admin/class-fe-search-ai-license-settings.php:381
 #, php-format
 msgid "License expiration date: %1$s (remaining %2$s days)"
 msgstr "ライセンス有効期限: %1$s (残り %2$s 日)"
 
-#: includes/admin/class-fe-search-ai-license-settings.php:342
+#: includes/admin/class-fe-search-ai-license-settings.php:388
 msgid "Unlimited"
 msgstr "無制限"
 
-#: includes/admin/class-fe-search-ai-license-settings.php:344
+#: includes/admin/class-fe-search-ai-license-settings.php:390
 msgid "Unknown"
 msgstr "不明"
 
 #. translators: 1: times activated, 2: max activations
-#: includes/admin/class-fe-search-ai-license-settings.php:356
+#: includes/admin/class-fe-search-ai-license-settings.php:402
 #, php-format
 msgid "Activation count: %1$s / %2$s"
 msgstr "有効化されたサイト数: %1$s / %2$s"
 
-#: includes/admin/class-fe-search-ai-license-settings.php:364
+#: includes/admin/class-fe-search-ai-license-settings.php:410
 msgid "This site is detected as a non-production environment and does not count toward your activation limit."
 msgstr "このサイトは非本番環境として検出されており、アクティベーション数の制限にはカウントされません。"
 
-#: includes/admin/class-fe-search-ai-license-settings.php:370
+#: includes/admin/class-fe-search-ai-license-settings.php:416
 msgid "Activate"
 msgstr "有効化"
 
-#: includes/admin/class-fe-search-ai-license-settings.php:372
+#: includes/admin/class-fe-search-ai-license-settings.php:418
 msgid "Enter the license key you received at the time of purchase and press the \"Activate\" button."
 msgstr "ご購入時に受け取ったライセンスキーを入力し、「有効化」ボタンを押します。"
 
@@ -515,10 +399,12 @@ msgstr "不正利用を防止するため、IPアドレスのキー付きハッ�
 msgid "Review each service provider's privacy policy and data retention terms. Retention on the providers' side is governed by your contract with them (for example, zero-data-retention arrangements)."
 msgstr "各サービスプロバイダーのプライバシーポリシーとデータ保持条件を確認してください。プロバイダー側での保持は、各プロバイダーとの契約（例：ゼロデータ保持（Zero Data Retention, ZDR）の取り決め）に従います。"
 
+#: includes/admin/class-fe-search-ai-license-settings.php:156
 #: includes/admin/class-fe-search-ai-settings.php:141
 msgid "Search"
 msgstr "検索"
 
+#: includes/admin/class-fe-search-ai-license-settings.php:215
 #: includes/admin/class-fe-search-ai-settings.php:144
 msgid "Privacy"
 msgstr "プライバシー"
@@ -2096,3 +1982,147 @@ msgstr "リランキングは、検索結果（チャンク）を質問と最も
 #: includes/admin/class-fe-search-ai-settings.php:650
 msgid "Adjust what is sent to the selected rerank provider. Enable the reranker and select its provider in the Providers tab."
 msgstr "選択したリランクプロバイダーへ送信する内容を調整します。リランカーの有効化とプロバイダーの選択はプロバイダータブで行います。"
+
+#: includes/admin/class-fe-search-ai-license-settings.php:123
+msgid "Custom OpenAI-compatible chat and embedding endpoints"
+msgstr "OpenAI 互換のカスタムチャット・埋め込みエンドポイント"
+
+#: includes/admin/class-fe-search-ai-license-settings.php:129
+msgid "Custom Cohere-compatible rerank endpoints"
+msgstr "Cohere 互換のカスタムリランクエンドポイント"
+
+#: includes/admin/class-fe-search-ai-license-settings.php:131
+msgid "Use rerank services such as Jina AI with a configurable endpoint, API key, and model"
+msgstr "Jina AI などのリランクサービスを、設定可能なエンドポイント・APIキー・モデルで利用可能"
+
+#: includes/admin/class-fe-search-ai-license-settings.php:135
+msgid "Additional decision-model providers"
+msgstr "追加の Decision プロバイダー"
+
+#: includes/admin/class-fe-search-ai-license-settings.php:146
+msgid "Configure models for each processing role"
+msgstr "処理役割ごとにモデルを設定"
+
+#: includes/admin/class-fe-search-ai-license-settings.php:159
+msgid "AI Query Correction"
+msgstr "AI による質問補正"
+
+#: includes/admin/class-fe-search-ai-license-settings.php:161
+msgid "Rewrite vague follow-up questions with an LLM, optionally using a dedicated endpoint, API key, and model"
+msgstr "曖昧な追加質問を LLM で書き換え。必要に応じて専用のエンドポイント・APIキー・モデルを利用可能"
+
+#: includes/admin/class-fe-search-ai-license-settings.php:165
+msgid "AI-powered Query Router"
+msgstr "質問判定AI（Query Router）"
+
+#: includes/admin/class-fe-search-ai-license-settings.php:167
+msgid "Use a decision model to choose whether to search, answer directly, or ask for clarification"
+msgstr "Decision モデルを使用して、検索・直接回答・意図確認のいずれで応答するかを判定"
+
+#: includes/admin/class-fe-search-ai-license-settings.php:177
+msgid "Custom excluded keywords"
+msgstr "カスタム除外キーワード"
+
+#: includes/admin/class-fe-search-ai-license-settings.php:188
+msgid "Include custom fields in search data"
+msgstr "カスタムフィールドを検索データに含める"
+
+#: includes/admin/class-fe-search-ai-license-settings.php:199
+msgid "Override system prompts per chat provider"
+msgstr "チャットプロバイダーごとにシステムプロンプトを上書き"
+
+#: includes/admin/class-fe-search-ai-license-settings.php:201
+msgid "Use different instructions for OpenAI, Anthropic, Google, and custom OpenAI-compatible chat providers"
+msgstr "OpenAI、Anthropic、Google、OpenAI 互換のカスタムチャットプロバイダーで異なる指示を使用可能"
+
+#: includes/admin/class-fe-search-ai-license-settings.php:210
+msgid "Configure a dedicated fullscreen chat page"
+msgstr "全画面チャット用の専用ページを設定可能"
+
+#: includes/admin/class-fe-search-ai-license-settings.php:218
+msgid "Versioned visitor consent"
+msgstr "バージョン管理付きの訪問者同意"
+
+#: includes/admin/class-fe-search-ai-license-settings.php:220
+msgid "Require consent to the Terms of Service and Privacy Policy, offer optional analytics opt-in, and support withdrawal and re-consent"
+msgstr "利用規約とプライバシーポリシーへの同意を必須化し、任意の分析オプトイン、撤回、再同意に対応"
+
+#: includes/admin/class-fe-search-ai-license-settings.php:224
+msgid "Conversation data controls"
+msgstr "会話データの管理"
+
+#: includes/admin/class-fe-search-ai-license-settings.php:226
+msgid "Use text-free diagnostic summaries or consent-based masked analytics with configurable retention and deletion controls"
+msgstr "テキストを含まない診断サマリー、または同意ベースのマスク済み分析を使用し、保持期間と削除を設定可能"
+
+#: includes/admin/class-fe-search-ai-license-settings.php:236
+msgid "Custom forbidden words"
+msgstr "カスタム禁止語句"
+
+#: includes/admin/class-fe-search-ai-license-settings.php:238
+msgid "Mask configured terms in user input, AI output, and logs; the list is encrypted at rest"
+msgstr "設定した語句をユーザー入力・AI出力・ログ内でマスク。リストは暗号化して保存"
+
+#: includes/admin/class-fe-search-ai-license-settings.php:242
+msgid "Configurable API rate limits"
+msgstr "設定可能な API レート制限"
+
+#: includes/admin/class-fe-search-ai-license-settings.php:254
+msgid "MCP server integration"
+msgstr "MCP サーバー連携"
+
+#: includes/admin/class-fe-search-ai-license-settings.php:256
+msgid "Expose the site_search tool to AI agents through Streamable HTTP with Bearer token authentication"
+msgstr "Bearer トークン認証付きの Streamable HTTP を通じて、AI エージェントに site_search ツールを公開"
+
+#: includes/admin/class-fe-search-ai-license-settings.php:260
+msgid "External API access"
+msgstr "外部 API アクセス"
+
+#: includes/admin/class-fe-search-ai-license-settings.php:266
+msgid "Logs and feedback analysis"
+msgstr "ログとフィードバック分析"
+
+#: includes/admin/class-fe-search-ai-license-settings.php:268
+msgid "Search, filter, and export system and conversation logs as CSV, including good/bad feedback ratings when conversation logging is enabled"
+msgstr "システムログと会話ログを検索・絞り込み・CSV出力。会話ログが有効な場合は Good/Bad 評価も含めて確認可能"
+
+#: includes/admin/class-fe-search-ai-license-settings.php:137
+msgid "Choose from multiple decision providers or use a custom System One-compatible endpoint for query routing and reranking"
+msgstr "質問判定とリランキングに、複数の Decision プロバイダー、または System One 互換のカスタムエンドポイントを利用可能"
+
+#: includes/admin/class-fe-search-ai-license-settings.php:171
+msgid "Additional providers for decision-model reranking"
+msgstr "Decision モデルによるリランキングで追加プロバイダーを利用可能"
+
+#: includes/admin/class-fe-search-ai-license-settings.php:173
+msgid "Rerank retrieval candidates with the selected Pro decision provider"
+msgstr "選択した Pro 版の Decision プロバイダーで検索候補をリランキング"
+
+#: includes/admin/class-fe-search-ai-license-settings.php:179
+msgid "Exclude site-specific noise terms from search data, search terms, and term extraction from conversation history"
+msgstr "サイト固有のノイズ語を、検索データ・検索語・会話履歴からの語句抽出の対象から除外"
+
+#: includes/admin/class-fe-search-ai-license-settings.php:190
+msgid "Add selected post meta values to content snippets for each post type"
+msgstr "選択した投稿メタの値を投稿タイプごとにコンテンツスニペットへ追加"
+
+#: includes/admin/class-fe-search-ai-license-settings.php:244
+msgid "Adjust per-IP hourly and site-wide daily limits, the notification threshold, and the notification email address"
+msgstr "IP ごとの1時間あたりの上限、サイト全体の1日あたりの上限、通知しきい値、通知先メールアドレスを調整可能"
+
+#: includes/admin/class-fe-search-ai-license-settings.php:125
+msgid "Connect to self-hosted or compatible services such as Ollama and LocalAI, with optional credentials and connection tests"
+msgstr "Ollama や LocalAI などのセルフホスト／互換サービスへ接続。任意の認証情報設定と接続テストに対応"
+
+#: includes/admin/class-fe-search-ai-license-settings.php:148
+msgid "Choose from recommended chat and rerank models or enter custom model names"
+msgstr "推奨チャットモデル・リランクモデルから選択、またはカスタムモデル名を入力"
+
+#: includes/admin/class-fe-search-ai-license-settings.php:262
+msgid "Generate and revoke API tokens, store only their hashes, and use the /query endpoint from headless CMSs or external applications"
+msgstr "API トークンを発行・失効し、ハッシュのみを保存。ヘッドレス CMS や外部アプリケーションから /query エンドポイントを利用可能"
+
+#: includes/admin/class-fe-search-ai-license-settings.php:149
+msgid "Set separate models for custom chat, embedding, and rerank endpoints, AI Query Correction, and decision providers"
+msgstr "カスタムチャット・埋め込み・リランクエンドポイント、AI による質問補正、Decision プロバイダーに個別のモデルを設定"

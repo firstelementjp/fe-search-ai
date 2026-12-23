@@ -119,17 +119,22 @@ class FE_Search_AI_License_Settings {
 						<li>
 							<h4><?php esc_html_e( 'Providers', 'fe-search-ai' ); ?></h4>
 							<ul>
-								<li><?php esc_html_e( 'Support for additional AI providers such as DeepSeek and Qwen (planned)', 'fe-search-ai' ); ?></li>
 								<li>
-									<?php esc_html_e( 'Configurable custom endpoints', 'fe-search-ai' ); ?>
+									<?php esc_html_e( 'Custom OpenAI-compatible chat and embedding endpoints', 'fe-search-ai' ); ?>
 									<ul>
-										<li><?php esc_html_e( 'Connect to OSS-based providers such as local LLMs (LocalAI, Llama) and BGE-based embedding models', 'fe-search-ai' ); ?></li>
+										<li><?php esc_html_e( 'Connect to self-hosted or compatible services such as Ollama and LocalAI, with optional credentials and connection tests', 'fe-search-ai' ); ?></li>
 									</ul>
 								</li>
 								<li>
-									<?php esc_html_e( 'Failover feature (planned)', 'fe-search-ai' ); ?>
+									<?php esc_html_e( 'Custom Cohere-compatible rerank endpoints', 'fe-search-ai' ); ?>
 									<ul>
-										<li><?php esc_html_e( 'Automatically route requests to another provider when the primary AI provider is unavailable', 'fe-search-ai' ); ?></li>
+										<li><?php esc_html_e( 'Use rerank services such as Jina AI with a configurable endpoint, API key, and model', 'fe-search-ai' ); ?></li>
+									</ul>
+								</li>
+								<li>
+									<?php esc_html_e( 'Additional decision-model providers', 'fe-search-ai' ); ?>
+									<ul>
+										<li><?php esc_html_e( 'Choose from multiple decision providers or use a custom System One-compatible endpoint for query routing and reranking', 'fe-search-ai' ); ?></li>
 									</ul>
 								</li>
 							</ul>
@@ -138,10 +143,40 @@ class FE_Search_AI_License_Settings {
 						<li>
 							<h4><?php esc_html_e( 'Models', 'fe-search-ai' ); ?></h4>
 							<ul>
-								<li><?php esc_html_e( 'Choose which model to use for each AI provider', 'fe-search-ai' ); ?>
+								<li><?php esc_html_e( 'Configure models for each processing role', 'fe-search-ai' ); ?>
 									<ul>
-										<li><?php esc_html_e( 'For each provider, choose models that fit your needs, from the latest GPT, Gemini, and Claude Sonnet models to lightweight, cost-efficient options', 'fe-search-ai' ); ?></li>
-										<li><?php esc_html_e( 'Add and select embedding models as well', 'fe-search-ai' ); ?></li>
+										<li><?php esc_html_e( 'Choose from recommended chat and rerank models or enter custom model names', 'fe-search-ai' ); ?></li>
+										<li><?php esc_html_e( 'Set separate models for custom chat, embedding, and rerank endpoints, AI Query Correction, and decision providers', 'fe-search-ai' ); ?></li>
+									</ul>
+								</li>
+							</ul>
+						</li>
+
+						<li>
+							<h4><?php esc_html_e( 'Search', 'fe-search-ai' ); ?></h4>
+							<ul>
+								<li>
+									<?php esc_html_e( 'AI Query Correction', 'fe-search-ai' ); ?>
+									<ul>
+										<li><?php esc_html_e( 'Rewrite vague follow-up questions with an LLM, optionally using a dedicated endpoint, API key, and model', 'fe-search-ai' ); ?></li>
+									</ul>
+								</li>
+								<li>
+									<?php esc_html_e( 'AI-powered Query Router', 'fe-search-ai' ); ?>
+									<ul>
+										<li><?php esc_html_e( 'Use a decision model to choose whether to search, answer directly, or ask for clarification', 'fe-search-ai' ); ?></li>
+									</ul>
+								</li>
+								<li>
+									<?php esc_html_e( 'Additional providers for decision-model reranking', 'fe-search-ai' ); ?>
+									<ul>
+										<li><?php esc_html_e( 'Rerank retrieval candidates with the selected Pro decision provider', 'fe-search-ai' ); ?></li>
+									</ul>
+								</li>
+								<li>
+									<?php esc_html_e( 'Custom excluded keywords', 'fe-search-ai' ); ?>
+									<ul>
+										<li><?php esc_html_e( 'Exclude site-specific noise terms from search data, search terms, and term extraction from conversation history', 'fe-search-ai' ); ?></li>
 									</ul>
 								</li>
 							</ul>
@@ -150,10 +185,9 @@ class FE_Search_AI_License_Settings {
 						<li>
 							<h4><?php esc_html_e( 'Data', 'fe-search-ai' ); ?></h4>
 							<ul>
-								<li><?php esc_html_e( 'Add custom fields to the search index', 'fe-search-ai' ); ?></li>
-								<li><?php esc_html_e( 'Edit stop words', 'fe-search-ai' ); ?>
+								<li><?php esc_html_e( 'Include custom fields in search data', 'fe-search-ai' ); ?>
 									<ul>
-										<li><?php esc_html_e( 'Exclude noisy terms to improve search accuracy', 'fe-search-ai' ); ?></li>
+										<li><?php esc_html_e( 'Add selected post meta values to content snippets for each post type', 'fe-search-ai' ); ?></li>
 									</ul>
 								</li>
 							</ul>
@@ -162,18 +196,34 @@ class FE_Search_AI_License_Settings {
 						<li>
 							<h4><?php esc_html_e( 'Prompts', 'fe-search-ai' ); ?></h4>
 							<ul>
-								<li><?php esc_html_e( 'Configure custom prompts for each AI provider', 'fe-search-ai' ); ?></li>
+								<li><?php esc_html_e( 'Override system prompts per chat provider', 'fe-search-ai' ); ?>
+									<ul>
+										<li><?php esc_html_e( 'Use different instructions for OpenAI, Anthropic, Google, and custom OpenAI-compatible chat providers', 'fe-search-ai' ); ?></li>
+									</ul>
+								</li>
 							</ul>
 						</li>
 
 						<li>
 							<h4><?php esc_html_e( 'Display', 'fe-search-ai' ); ?></h4>
 							<ul>
-								<li><?php esc_html_e( 'Configure a dedicated page for full-screen chat view', 'fe-search-ai' ); ?></li>
+								<li><?php esc_html_e( 'Configure a dedicated fullscreen chat page', 'fe-search-ai' ); ?></li>
+							</ul>
+						</li>
+
+						<li>
+							<h4><?php esc_html_e( 'Privacy', 'fe-search-ai' ); ?></h4>
+							<ul>
 								<li>
-									<?php esc_html_e( 'User consent opt-in feature', 'fe-search-ai' ); ?>
+									<?php esc_html_e( 'Versioned visitor consent', 'fe-search-ai' ); ?>
 									<ul>
-										<li><?php esc_html_e( 'Collect consent to Terms of Use and Privacy Policy directly in the chat', 'fe-search-ai' ); ?></li>
+										<li><?php esc_html_e( 'Require consent to the Terms of Service and Privacy Policy, offer optional analytics opt-in, and support withdrawal and re-consent', 'fe-search-ai' ); ?></li>
+									</ul>
+								</li>
+								<li>
+									<?php esc_html_e( 'Conversation data controls', 'fe-search-ai' ); ?>
+									<ul>
+										<li><?php esc_html_e( 'Use text-free diagnostic summaries or consent-based masked analytics with configurable retention and deletion controls', 'fe-search-ai' ); ?></li>
 									</ul>
 								</li>
 							</ul>
@@ -183,18 +233,15 @@ class FE_Search_AI_License_Settings {
 							<h4><?php esc_html_e( 'Security', 'fe-search-ai' ); ?></h4>
 							<ul>
 								<li>
-									<?php esc_html_e( 'Edit blocked words', 'fe-search-ai' ); ?>
+									<?php esc_html_e( 'Custom forbidden words', 'fe-search-ai' ); ?>
 									<ul>
-										<li><?php esc_html_e( 'Mask specific words and add extra protection against prompt injection', 'fe-search-ai' ); ?></li>
+										<li><?php esc_html_e( 'Mask configured terms in user input, AI output, and logs; the list is encrypted at rest', 'fe-search-ai' ); ?></li>
 									</ul>
 								</li>
 								<li>
-									<?php esc_html_e( 'API usage limits (rate limiting)', 'fe-search-ai' ); ?>
+									<?php esc_html_e( 'Configurable API rate limits', 'fe-search-ai' ); ?>
 									<ul>
-										<li><?php esc_html_e( 'Limit the number of requests per IP address per hour', 'fe-search-ai' ); ?></li>
-										<li><?php esc_html_e( 'Limit the total number of requests per site per day', 'fe-search-ai' ); ?></li>
-										<li><?php esc_html_e( 'Configure thresholds for sending notifications to administrators', 'fe-search-ai' ); ?></li>
-										<li><?php esc_html_e( 'Configure notification email addresses', 'fe-search-ai' ); ?></li>
+										<li><?php esc_html_e( 'Adjust per-IP hourly and site-wide daily limits, the notification threshold, and the notification email address', 'fe-search-ai' ); ?></li>
 									</ul>
 								</li>
 							</ul>
@@ -204,22 +251,21 @@ class FE_Search_AI_License_Settings {
 							<h4><?php esc_html_e( 'Advanced settings', 'fe-search-ai' ); ?></h4>
 							<ul>
 								<li>
-									<?php esc_html_e( 'MCP server feature', 'fe-search-ai' ); ?>
+									<?php esc_html_e( 'MCP server integration', 'fe-search-ai' ); ?>
 									<ul>
-										<li><?php esc_html_e( 'Provide a set of tools for AI agents to use', 'fe-search-ai' ); ?></li>
+										<li><?php esc_html_e( 'Expose the site_search tool to AI agents through Streamable HTTP with Bearer token authentication', 'fe-search-ai' ); ?></li>
 									</ul>
 								</li>
 								<li>
-									<?php esc_html_e( 'API token management', 'fe-search-ai' ); ?>
+									<?php esc_html_e( 'External API access', 'fe-search-ai' ); ?>
 									<ul>
-										<li><?php esc_html_e( 'Enable use from external clients such as headless CMS or mobile apps', 'fe-search-ai' ); ?></li>
+										<li><?php esc_html_e( 'Generate and revoke API tokens, store only their hashes, and use the /query endpoint from headless CMSs or external applications', 'fe-search-ai' ); ?></li>
 									</ul>
 								</li>
 								<li>
-									<?php esc_html_e( 'Detailed logging', 'fe-search-ai' ); ?>
+									<?php esc_html_e( 'Logs and feedback analysis', 'fe-search-ai' ); ?>
 									<ul>
-										<li><?php esc_html_e( 'Log not only API communication but also AI responses and user feedback', 'fe-search-ai' ); ?></li>
-										<li><?php esc_html_e( 'Provide a log viewer with list view, filtering, and CSV export', 'fe-search-ai' ); ?></li>
+										<li><?php esc_html_e( 'Search, filter, and export system and conversation logs as CSV, including good/bad feedback ratings when conversation logging is enabled', 'fe-search-ai' ); ?></li>
 									</ul>
 								</li>
 							</ul>
