@@ -257,10 +257,28 @@ textarea {
 	background: #fff;
 	margin-bottom: -2px;
 	line-height: 1.9;
+	border-bottom: none;
+	box-shadow: inset 0 1px 0 var(--wp-admin-theme-color);
 }
 
 a.nav-tab:last-of-type {
 	border-right: none !important;
+}
+
+/* Keep the flat tab design when a tab link is focused: WordPress core
+   a:focus adds border-radius and a focus ring box-shadow. */
+.nav-tab:focus,
+.nav-tab:focus-visible {
+	border-radius: 0;
+}
+
+/* Preserve both the accent line and a visible focus indication when the
+   active tab itself is focused. */
+.nav-tab.nav-tab-active:focus,
+.nav-tab.nav-tab-active:focus-visible {
+	box-shadow:
+		inset 0 1px 0 var(--wp-admin-theme-color),
+		0 0 0 var(--wp-admin-border-width-focus, 1.5px) var(--wp-admin-theme-color);
 }
 
 /* CodeMirror Editor */
