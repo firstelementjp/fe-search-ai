@@ -252,11 +252,6 @@ class FE_Search_AI_Settings {
 							<?php do_settings_fields( 'fe-search-ai', 'fe_search_ai_sync_ui_section' ); ?>
 						</table>
 
-						<?php do_settings_sections( 'fe_search_ai_auto_sync_section' ); ?>
-						<table class="form-table">
-							<?php do_settings_fields( 'fe-search-ai', 'fe_search_ai_auto_sync_section' ); ?>
-						</table>
-
 						<?php do_settings_sections( 'fe_search_ai_sync_advanced_section' ); ?>
 						<table class="form-table">
 							<?php do_settings_fields( 'fe-search-ai', 'fe_search_ai_sync_advanced_section' ); ?>
@@ -448,7 +443,7 @@ class FE_Search_AI_Settings {
 			<?php esc_html_e( 'Register search data in the background when posts are created or updated', 'fe-search-ai' ); ?>
 		</label>
 		<p class="description">
-			<?php esc_html_e( 'Deleting or unpublishing a post always removes it from the index regardless of this setting. When disabled, use the Search Data Management controls above to update the index manually.', 'fe-search-ai' ); ?>
+			<?php esc_html_e( 'Deleting or unpublishing a post always removes it from the index regardless of this setting. When disabled, update the index manually using the Search Data Management controls.', 'fe-search-ai' ); ?>
 			<?php self::render_help_icon( __( 'When enabled, saving a post queues it for background indexing via WP-Cron.', 'fe-search-ai' ) ); ?>
 		</p>
 		<input type="hidden" name="fe_search_ai_settings[sync][import_sync]" value="0">
@@ -545,16 +540,13 @@ class FE_Search_AI_Settings {
 		add_settings_section( 'fe_search_ai_sync_ui_section', __( 'Synchronization', 'fe-search-ai' ), null, $page_slug );
 		add_settings_field( 'fe_search_ai_sync_ui', __( 'Search Data Management', 'fe-search-ai' ), [ $this, 'sync_ui_field_html' ], $page_slug, 'fe_search_ai_sync_ui_section' );
 
-		// Automatic Sync Section
-		add_settings_section( 'fe_search_ai_auto_sync_section', __( 'Automatic Sync', 'fe-search-ai' ), null, $page_slug );
-		add_settings_field( 'fe_search_ai_auto_sync', __( 'Automatic Search Data Registration', 'fe-search-ai' ), [ $this, 'auto_sync_field_html' ], $page_slug, 'fe_search_ai_auto_sync_section' );
-
 		// Sync Targets Section
 		add_settings_section( 'fe_search_ai_sync_options_section', __( 'Content to Sync', 'fe-search-ai' ), null, $page_slug );
 		add_settings_field( 'fe_search_ai_sync_options', __( 'Search Targets', 'fe-search-ai' ), [ $this, 'sync_options_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
 		add_settings_field( 'fe_search_ai_post_id_filter', __( 'Specific Post IDs', 'fe-search-ai' ), [ $this, 'post_id_filter_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
 		add_settings_field( 'fe_search_ai_vector_store', __( 'Data Storage', 'fe-search-ai' ), [ $this, 'vector_store_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
 		add_settings_field( 'fe_search_ai_use_summary_for_embedding', __( 'Improved Question Matching', 'fe-search-ai' ), [ $this, 'use_summary_for_embedding_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
+		add_settings_field( 'fe_search_ai_auto_sync', __( 'Automatic Search Data Registration', 'fe-search-ai' ), [ $this, 'auto_sync_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
 		add_settings_field( 'fe_search_ai_sync_limit', __( 'Search Data Limit', 'fe-search-ai' ), [ $this, 'sync_limit_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
 		add_settings_field( 'fe_search_ai_batch_size', __( 'Batch Size', 'fe-search-ai' ), [ $this, 'batch_size_field_html' ], $page_slug, 'fe_search_ai_sync_options_section' );
 
