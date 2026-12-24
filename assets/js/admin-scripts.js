@@ -905,6 +905,15 @@ document.addEventListener('DOMContentLoaded', () => {
 			}
 		});
 
+		// React to in-page hash changes (e.g. license warning icon links) that do
+		// not reload the page, so the initial-load logic alone cannot handle them.
+		window.addEventListener('hashchange', () => {
+			const hash = window.location.hash;
+			if (hash && tabsWrapper.querySelector(`a[href = "${hash}"]`)) {
+				activateTab(hash);
+			}
+		});
+
 		// On initial page load, activate the correct tab.
 		setTimeout(() => {
 			const hash = window.location.hash;

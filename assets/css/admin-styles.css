@@ -652,6 +652,13 @@ table.fe-search-ai-sync-targets-table th {
 	========================================================================== */
 
 /* License Warning Icon */
+a:has(.dashicons-warning),
+a:has(.dashicons-warning):hover,
+a:has(.dashicons-warning):focus {
+	text-decoration: none;
+	box-shadow: none;
+}
+
 a:has(.dashicons-warning) span {
 	color: #f59e0b;
 }
